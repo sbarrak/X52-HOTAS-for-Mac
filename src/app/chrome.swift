@@ -32,6 +32,8 @@ func pageHelp(_ title: String, _ position: Int) -> String {
     position < 10 ? "\(title) (Command-\((position + 1) % 10))" : title
 }
 
+let pluginSwitchHelp = "Switches the X-Plane plugin on or off. Off: the plugin does nothing in X-Plane, and X-Plane's own Joystick settings are in charge. Takes effect within a second and is kept until you switch it back on."
+
 struct PluginSwitch: View {
     @ObservedObject var m: Model
     var body: some View {
@@ -46,7 +48,7 @@ struct PluginSwitch: View {
             .frame(minWidth: 76)
         }
         .fixedSize()
-        .help("Switches the X-Plane plugin on or off. Off: the plugin does nothing in X-Plane, and X-Plane's own Joystick settings are in charge. Takes effect within a second and is kept until you switch it back on.")
+        .help(pluginSwitchHelp)
     }
 }
 

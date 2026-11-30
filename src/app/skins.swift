@@ -362,6 +362,70 @@ struct SkinPane: ViewModifier {
     }
 }
 
+/// Auto, Light or Dark as three small pictures of a window, as in the Mac's own settings.
+private struct AppearanceChooser: View {
+    @ObservedObject var m: Model
+    private static let looks = [("auto", "Auto"), ("light", "Light"), ("dark", "Dark")]
+    private func step(_ d: Int) {
+        guard let i = Self.looks.firstIndex(where: { $0.0 == m.lookInUse }) else { return }
+        let to = max(0, min(Self.looks.count - 1, i + d))
+        if to != i { m.chooseLook(Self.looks[to].0) }
+    }
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text("Appearance").font(.headline).frame(height: 54).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 12) {
+                ForEach(Self.looks, id: \.0) { look in choice(look.0, look.1) }
+            }
+            .arrowKeys(left: { step(-1) }, right: { step(1) })
+        }
+    }
+    private func choice(_ value: String, _ title: String) -> some View {
+        let on = m.lookInUse == value
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        return Button { m.chooseLook(value) } label: {
+            VStack(spacing: 5) {
+                ZStack {
+                    miniature(dark: value == "dark")
+                    // Auto: light on one half, dark on the other.
+                    if value == "auto" { miniature(dark: true).mask(HStack(spacing: 0) { Color.clear; Color.black }) }
+                }
+                .frame(width: 84, height: 54)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.18)))
+                .padding(3)
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(on ? Color.skinAccent : Color.clear, lineWidth: 3))
+                Text(title).font(.callout.weight(on ? .semibold : .regular))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).insideStop()
+        .help(value == "auto" ? "Follows the Mac, in every skin" : "\(title), in every skin")
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+    private func miniature(dark: Bool) -> some View {
+        let ink = dark ? Color.white : Color.black
+        return ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [Color.skinAccent.opacity(0.55), Color.skinAccent.opacity(0.2)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .background(dark ? Color.black : Color.white)
+            VStack(alignment: .leading, spacing: 4) {
+                Capsule().fill(Color.skinAccent).frame(width: 26, height: 5)
+                Capsule().fill(ink.opacity(0.45)).frame(width: 44, height: 4)
+                Capsule().fill(ink.opacity(0.25)).frame(width: 34, height: 4)
+            }
+            .padding(7)
+            .frame(width: 72, height: 42, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 5).fill(dark ? Color(white: 0.16) : Color.white))
+            .offset(x: 12, y: 12)
+        }
+        .frame(width: 84, height: 54)
+        .accessibilityHidden(true)
+    }
+}
+
 struct SkinsTab: View {
     @ObservedObject var m: Model
     @Environment(\.colorScheme) private var scheme
@@ -373,16 +437,7 @@ struct SkinsTab: View {
                 if !m.skinNotice.isEmpty {
                     Text(m.skinNotice).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 10) {
-                    Text("Appearance")
-                    Picker("Appearance", selection: Binding(get: { m.lookInUse }, set: { m.chooseLook($0) })) {
-                        Text("Auto").tag("auto")
-                        Text("Light").tag("light")
-                        Text("Dark").tag("dark")
-                    }
-                    .labelsHidden().pickerStyle(.segmented).fixedSize()
-                    .help("For every skin. Auto follows the Mac.")
-                }
+                AppearanceChooser(m: m)
                 // Four in a row in every skin, so each keeps its place wherever the skin puts its menu.
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150, maximum: 240), spacing: 12), count: 4),
                           alignment: .leading, spacing: 12) {

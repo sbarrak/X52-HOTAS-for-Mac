@@ -40,12 +40,14 @@ later, separate mockup.
 
 ## Home Base
 Follows mockup Claude MU 03: the board (throttle and stick around the stick's screen and mode, status card, five
-tiles a row with live pictures, the calibration last), and pages full window on one card with a back button. One
+tiles a row with live pictures, the calibration last), and pages full window on one card with a filled Home button.
+The status card switches the plugin with one large round power button. One
 colour throughout (the maintainer's choice; the mockup gave each page its own). Skins has a button at the top of
 the board rather than a tile.
 
 ## Appearance
-One choice for every skin on the Skins tab: Auto (follows the Mac), Light or Dark, shown at once. Until it is made,
+One choice for every skin on the Skins tab, drawn as three small windows: Auto (follows the Mac), Light or Dark,
+shown at once. Until it is made,
 each skin has the look of its file (Hangar is dark). In the skins other than Classic, dark is a deep shade of the
 skin's own colour. Briefing, a second menu-column skin, was merged into Navigator.
 

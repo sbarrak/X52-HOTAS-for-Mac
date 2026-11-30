@@ -31,6 +31,33 @@ private struct PageBadge: View {
     }
 }
 
+/// The plugin's switch on the board: one large round button, green when the plugin is on and red when it is off.
+private struct PowerButton: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        let colour: Color = m.pluginEnabled ? .green : .red
+        Button {
+            x52_set_plugin_enabled(m.pluginEnabled ? 0 : 1)
+            m.tick()
+        } label: {
+            Image(systemName: "power")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 62, height: 62)
+                .background(Circle().fill(colour))
+                .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                .padding(4)
+                .overlay(Circle().strokeBorder(colour.opacity(0.35), lineWidth: 3))
+                .shadow(color: colour.opacity(0.45), radius: m.pluginEnabled ? 9 : 3, y: 2)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(pluginSwitchHelp)
+        .accessibilityLabel("X-Plane plugin")
+        .accessibilityValue(m.pluginEnabled ? "On" : "Off")
+    }
+}
+
 struct HomeWindow: View {
     @ObservedObject var m: Model
     var body: some View {
@@ -59,7 +86,18 @@ private struct HomePage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                Button { m.showOverview() } label: { Image(systemName: "chevron.left") }
+                Button { m.showOverview() } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "chevron.left").font(.system(size: 15, weight: .bold))
+                        Text("Home").font(.system(.headline, design: .rounded))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.leading, 12).padding(.trailing, 15).frame(height: 42)
+                    .background(Capsule().fill(Color.skinAccent))
+                    .shadow(color: Color.skinAccent.opacity(0.4), radius: 5, y: 2)
+                    .contentShape(Capsule())
+                }
+                    .buttonStyle(.plain).fixedSize()
                     .keyboardShortcut("[", modifiers: .command)
                     .help("Back to Home (Command-[ or Escape)")
                     .accessibilityLabel("Home")
@@ -205,17 +243,17 @@ private struct HomeBoard: View {
     private var status: some View {
         VStack(alignment: .leading, spacing: 12) {
             Spacer(minLength: 0)
-            HStack(spacing: 10) {
-                PageBadge(symbol: "power", size: 36, colour: m.pluginEnabled ? .green : .red)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("X-Plane 12").font(.headline)
-                    Text(m.xplane.isEmpty ? "Not found" : m.pluginState == 2 ? "Plugin installed"
-                         : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed")
-                        .font(.callout).foregroundStyle(!m.xplane.isEmpty && m.pluginState == 2 ? Color.green : Color.orange)
+            HStack(spacing: 14) {
+                PowerButton(m: m)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(m.pluginEnabled ? "Plugin on" : "Plugin off").font(.system(.title3, design: .rounded).weight(.bold))
+                    Text(m.xplane.isEmpty ? "X-Plane 12 not found" : m.pluginState == 2 ? "Installed in X-Plane 12"
+                         : m.pluginState == 1 ? "Out of date in X-Plane 12" : "Not installed in X-Plane 12")
+                        .font(.callout).foregroundStyle(!m.xplane.isEmpty && m.pluginState == 2 ? Color.secondary : Color.orange)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
-                Spacer(minLength: 4)
-                PluginSwitch(m: m)
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
             }
             Divider()
             StickStatus(m: m).font(.callout)
