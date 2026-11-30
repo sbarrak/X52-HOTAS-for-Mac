@@ -13,6 +13,7 @@
 #include <map>
 #include <sstream>
 
+#include "../core/search.h"
 #include "../core/catalog.h"
 #include "../core/docxfill.h"
 #include "../core/manual.h"
@@ -965,6 +966,44 @@ int x52_hidden_settings(int tab) {
                a.zoomSteps != b.zoomSteps || a.wheelZoomSteps != b.wheelZoomSteps;
     }
     return 0;
+}
+
+namespace {
+// The search's lines; tabs and line breaks inside a name become spaces.
+std::string searchLines(const std::vector<SearchItem>& items, const std::vector<int>& which) {
+    auto clean = [](std::string t) {
+        for (char& c : t)
+            if (c == '\t' || c == '\n' || c == '\r') c = ' ';
+        return t;
+    };
+    std::string out;
+    for (int i : which) {
+        const SearchItem& it = items[i];
+        out += it.group + "\t" + clean(it.title) + "\t" + clean(it.detail) + "\t" + clean(it.target) + "\t" +
+               (it.advanced ? "1" : "0") + "\n";
+    }
+    return out;
+}
+}  // namespace
+
+const char* x52_search(const char* query, int layer) {
+    static std::string out;
+    out.clear();
+    if (!agent) return out.c_str();
+    std::vector<SearchItem> items = searchItems(agent->profile(), agent->key(), agent->profiles(), layer);
+    out = searchLines(items, searchFind(items, query ? query : ""));
+    return out.c_str();
+}
+
+const char* x52_search_all(int layer) {
+    static std::string out;
+    out.clear();
+    if (!agent) return out.c_str();
+    std::vector<SearchItem> items = searchItems(agent->profile(), agent->key(), agent->profiles(), layer);
+    std::vector<int> all(items.size());
+    for (size_t i = 0; i < all.size(); ++i) all[i] = (int)i;
+    out = searchLines(items, all);
+    return out.c_str();
 }
 
 const char* x52_axes(void) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0
+
+### Added
+- **Search (#145).** A field at the top of the app's window, **/help with search**, also opened with **Command-K**. It finds tabs, buttons (by name, number, name on the screen or what they run, in every layer), lights, live lights, alarms, screen pages, settings, actions and profiles. Choosing one goes there: a setting opens its tab, a live light or alarm opens, a button is selected in its layer. Something the Basic view hides switches to Advanced. Typing **/help** opens a window listing everything that can be found. Searching never changes a profile.
+
 ## 1.8.1
 
 ### Fixed
