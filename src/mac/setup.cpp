@@ -296,7 +296,20 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
     readRecord(p, rec);
     if (choice.guides) {
         const size_t failedBefore = r.failed.size();
-        for (const Doc& d : bundledDocs(p)) copyInto(d.from, d.to, r);
+        const std::vector<Doc> docs = bundledDocs(p);
+        for (const Doc& d : docs) copyInto(d.from, d.to, r);
+        // A skin an earlier version shipped and this one does not: its files go, and its folder if nothing else is in it.
+        const std::string skins = guidesDir(p) + "/Skins/";
+        rec.files.erase(std::remove_if(rec.files.begin(), rec.files.end(),
+                                       [&](const std::string& f) {
+                                           if (f.compare(0, skins.size(), skins) != 0 ||
+                                               std::any_of(docs.begin(), docs.end(), [&](const Doc& d) { return d.to == f; }))
+                                               return false;
+                                           if (unlink(f.c_str()) != 0 && errno != ENOENT) return false;
+                                           rmdir(f.substr(0, f.rfind('/')).c_str());
+                                           return true;
+                                       }),
+                        rec.files.end());
         // Earlier versions wrote everything at the top of the folder. Once the new copies are all in place, the
         // files the app itself wrote there go.
         if (r.failed.size() == failedBefore) {

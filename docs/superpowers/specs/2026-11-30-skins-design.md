@@ -17,8 +17,9 @@ Let the user pick how the app looks, with at least the usability of 1.9.2. Visua
 | 3 | Navigator | `sidebar` | Mac sidebar |
 | 4 | Hangar | `workbench` | dark, stick photo on view |
 | 5 | Home Base | `home` | tiles that open pages |
-| 6 | Instrument Deck | `deck` | monitoring panel |
-| 7 | Briefing | `menu` | menu column, sliding pages |
+| 6 | Briefing | `menu` | menu column, sliding pages |
+
+Instrument Deck was dropped after a hands-on try: apart from its first screen it looked like the others.
 
 ## Approaches considered
 1. Each skin redraws the pages: most freedom, every feature built seven times. Rejected.
@@ -69,10 +70,10 @@ background, selected and programmed states included, in light and dark. Numbers 
 No blue system box. The focused control gets a soft wash of the skin's colour that is brighter for a moment when
 it arrives; shown while the keyboard is used, and on a text field being typed in. In every skin, Classic too.
 
-## Page animation (nice to have)
-In layouts that animate page changes (some mockups do), the direction follows the move: a page later in the order
-comes in from the right, an earlier one from the left, and closing a page sends it back the way it came. It never
-always slides the same way. With Reduce Motion there is no slide. It is dropped if it costs smoothness.
+## Page animation
+In layouts that animate page changes, only the arriving page moves: a later page comes in from the right, an earlier
+one (and an overview) from the left. The page it replaces is gone at once; two pages are never drawn over each other.
+With Reduce Motion there is no movement.
 
 ## Refresh rate
 The stick work (`x52_tick`) and the window refresh are separate.

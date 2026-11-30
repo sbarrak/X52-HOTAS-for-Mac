@@ -31,7 +31,7 @@ std::string clean(std::string s) {
 }  // namespace
 
 bool knownLayout(const std::string& layout) {
-    static const char* const known[] = {"classic", "glass", "sidebar", "workbench", "home", "deck", "menu"};
+    static const char* const known[] = {"classic", "glass", "sidebar", "workbench", "home", "menu"};
     return std::any_of(std::begin(known), std::end(known), [&](const char* k) { return layout == k; });
 }
 

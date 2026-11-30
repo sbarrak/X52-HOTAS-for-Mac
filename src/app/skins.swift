@@ -21,12 +21,12 @@ struct SkinInfo: Identifiable, Equatable {
         switch layout {
         case "sidebar", "menu": return CGSize(width: 1120, height: 640)
         case "workbench": return CGSize(width: 940, height: 660)
-        case "home", "deck", "glass": return CGSize(width: 940, height: 680)
+        case "home", "glass": return CGSize(width: 940, height: 680)
         default: return CGSize(width: 900, height: 600)
         }
     }
     /// Opens on an overview rather than on a page.
-    var startsOnOverview: Bool { layout == "home" || layout == "deck" || layout == "menu" }
+    var startsOnOverview: Bool { layout == "home" || layout == "menu" }
     /// The Buttons page offers the picture of the stick.
     var pictures: Bool { layout != "classic" }
     var summary: String {
@@ -35,7 +35,6 @@ struct SkinInfo: Identifiable, Equatable {
         case "sidebar": return "A sidebar with every page, as in many Mac apps."
         case "workbench": return "The stick stays on view beside the pages."
         case "home": return "A board of tiles with live previews; a page opens full window."
-        case "deck": return "An instrument panel of what the stick is doing, and the pages above it."
         case "menu": return "A menu column; pages slide in and out."
         default: return "The X52 Pro window as it has been."
         }
@@ -121,7 +120,6 @@ struct SettingsView: View {
             case "sidebar": SidebarWindow(m: m)
             case "workbench": WorkbenchWindow(m: m)
             case "home": HomeWindow(m: m)
-            case "deck": DeckWindow(m: m)
             case "menu": MenuWindow(m: m)
             default: ClassicWindow(m: m)
             }
@@ -212,7 +210,6 @@ struct SidebarWindow: View {
 
 struct MenuWindow: View {
     @ObservedObject var m: Model
-    @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
@@ -239,8 +236,7 @@ struct MenuWindow: View {
                 HiddenPagesNotice(m: m)
                 ZStack {
                     if m.overview {
-                        cover.transition(still ? .identity : .asymmetric(
-                            insertion: .offset(x: -60).combined(with: .opacity), removal: .identity))
+                        cover.modifier(SlideIn(fromRight: false))
                     } else {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack {
@@ -255,7 +251,6 @@ struct MenuWindow: View {
                         }
                     }
                 }
-                .animation(still ? nil : .easeOut(duration: 0.22), value: m.overview)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
             }
@@ -447,6 +442,45 @@ struct GlassWindow: View {
     }
 }
 
+/// What a skin puts behind a window.
+struct SkinBackdrop: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        Group {
+            switch m.skin.layout {
+            case "glass":
+                LinearGradient(colors: [.clear, Color.accentSkin(m).opacity(0.22)], startPoint: .center, endPoint: .bottom)
+            case "menu", "home":
+                Color.accentSkin(m).opacity(0.06)
+            default:
+                Color.clear
+            }
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// The skin of the other windows (pages editor, calibration): its colour and backdrop, and in the glass skin the
+/// parts of the window on glass.
+struct SkinnedWindow: ViewModifier {
+    @ObservedObject var m: Model
+    func body(content: Content) -> some View {
+        content
+            .tint(Color(hex: m.skin.accent))
+            .background(SkinBackdrop(m: m))
+    }
+}
+struct SkinPane: ViewModifier {
+    @ObservedObject var m: Model
+    func body(content: Content) -> some View {
+        if m.skin.layout == "glass" {
+            content.padding(12).modifier(GlassSurface())
+        } else {
+            content
+        }
+    }
+}
+
 /// A card on an overview.
 private struct Panel<Content: View>: View {
     var fill = Color.secondary.opacity(0.1)
@@ -500,7 +534,6 @@ private struct TilePreview: View {
 
 struct HomeWindow: View {
     @ObservedObject var m: Model
-    @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
@@ -517,8 +550,7 @@ struct HomeWindow: View {
             HiddenPagesNotice(m: m)
             ZStack {
                 if m.overview {
-                    board.transition(still ? .identity : .asymmetric(
-                        insertion: .offset(x: -60).combined(with: .opacity), removal: .identity))
+                    board.modifier(SlideIn(fromRight: false))
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
                         TabStrip(m: m, symbols: true)
@@ -526,7 +558,6 @@ struct HomeWindow: View {
                     }
                 }
             }
-            .animation(still ? nil : .easeOut(duration: 0.22), value: m.overview)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             XPlaneFooter(m: m)
@@ -588,87 +619,6 @@ struct HomeWindow: View {
     }
 }
 
-struct DeckWindow: View {
-    @ObservedObject var m: Model
-    @Environment(\.accessibilityReduceMotion) private var still
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                PluginSwitch(m: m)
-                ProfileControls(m: m, minWidth: 180, maxWidth: 260)
-                SearchBar(m: m).frame(minWidth: 150, maxWidth: 280)
-                Spacer(minLength: 0)
-                TopControls(m: m, title: false)
-            }
-            .zIndex(1)
-            HStack(spacing: 8) {
-                Button { m.showOverview() } label: {
-                    Image(systemName: "gauge.with.dots.needle.50percent").frame(width: 24)
-                }
-                .keyboardShortcut("[", modifiers: .command)
-                .help("Controller monitor (Command-[)").accessibilityLabel("Controller monitor")
-                .disabled(m.overview)
-                TabStrip(m: m, symbols: true)
-            }
-            StatusStrip(m: m, pluginNote: true)
-            HiddenPagesNotice(m: m)
-            ZStack {
-                if m.overview {
-                    monitor.transition(still ? .identity : .asymmetric(
-                        insertion: .offset(x: -60).combined(with: .opacity), removal: .identity))
-                } else {
-                    SlidingPage(m: m)
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.25)))
-                }
-            }
-            .animation(still ? nil : .easeOut(duration: 0.22), value: m.overview)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-            StickStatus(m: m).font(.callout)
-            XPlaneFooter(m: m)
-        }
-        .padding(16)
-    }
-    private var monitor: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Controller monitor").font(.largeTitle.weight(.bold)).foregroundStyle(.white)
-            HStack(alignment: .top, spacing: 14) {
-                DevicePhoto(m: m, side: .stick).frame(maxWidth: .infinity, maxHeight: .infinity)
-                VStack(alignment: .leading, spacing: 12) {
-                    reading("Held now", m.held.isEmpty ? "Nothing" : m.held)
-                    reading("Last moved", m.moved.isEmpty ? "Nothing yet" : m.moved)
-                    reading("Mode", m.layerText)
-                }
-                .frame(width: 270, alignment: .leading)
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Stick display").font(.headline)
-                    StickScreen(lines: m.screen)
-                    Button("Open Test") { m.open(4) }
-                    Button("Open Axes") { m.open(7) }
-                }
-                .fixedSize(horizontal: true, vertical: false)
-            }
-            .foregroundStyle(.white)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 18).fill(LinearGradient(
-            colors: [Color(red: 0.1, green: 0.17, blue: 0.23), Color(red: 0.05, green: 0.09, blue: 0.14)],
-            startPoint: .top, endPoint: .bottom)))
-        .environment(\.colorScheme, .dark)
-    }
-    // A reading keeps its two lines of room whatever it says, so nothing below it moves.
-    private func reading(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(Color.accentSkin(m))
-            Text(value).font(.callout.monospacedDigit()).lineLimit(2).truncationMode(.tail)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .topLeading)
-        }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.08)))
-    }
-}
-
 struct SkinsTab: View {
     @ObservedObject var m: Model
     var body: some View {
@@ -679,7 +629,9 @@ struct SkinsTab: View {
                 if !m.skinNotice.isEmpty {
                     Text(m.skinNotice).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 250, maximum: 360), spacing: 12)], alignment: .leading, spacing: 12) {
+                // Four in a row in every skin, so each keeps its place wherever the skin puts its menu.
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150, maximum: 240), spacing: 12), count: 4),
+                          alignment: .leading, spacing: 12) {
                     ForEach(m.skins) { card($0) }
                 }
                 HStack {
@@ -696,30 +648,46 @@ struct SkinsTab: View {
         }
         .onAppear { m.reloadSkins() }
     }
+    /// A skin's button, in that skin's own colours: light or dark, with its accent.
     private func card(_ skin: SkinInfo) -> some View {
         let chosen = m.skin.folder == skin.folder
         let usable = skin.error.isEmpty
+        let accent = Color(hex: skin.accent) ?? .accentColor
+        let dark = skin.appearance == "dark"
+        let paper = dark ? Color(red: 0.13, green: 0.14, blue: 0.17) : Color(nsColor: .white)
+        let ink = dark ? Color.white : Color.black
         return Button { m.chooseSkin(skin.folder) } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Circle().fill(Color(hex: skin.accent) ?? .accentColor).frame(width: 12, height: 12)
-                        .overlay(Circle().strokeBorder(Color.primary.opacity(0.3)))
-                    Text(skin.name).font(.headline).lineLimit(1)
-                    Spacer()
-                    if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentSkin(m)) }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    Text(skin.name).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 2)
+                    Image(systemName: chosen ? "checkmark.circle.fill" : "circle").accessibilityHidden(true)
                 }
+                .foregroundStyle(Self.reads(on: skin.accent))
+                .padding(.horizontal, 10).frame(height: 36)
+                .background(accent)
                 Text(usable ? skin.summary : "Cannot be used: \(skin.error)")
-                    .font(.callout).foregroundStyle(usable ? Color.secondary : Color.orange)
+                    .font(.callout).foregroundStyle(usable ? ink.opacity(0.75) : Color.orange)
                     .lineLimit(3, reservesSpace: true).multilineTextAlignment(.leading)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .background(paper)
+                    .background(accent.opacity(0.5))
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(chosen ? 0.18 : 0.08)))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(chosen ? Color.accentSkin(m) : Color.clear, lineWidth: 2))
+            .background(paper)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(chosen ? accent : Color.primary.opacity(0.15),
+                                                                     lineWidth: chosen ? 3 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!usable)
         .accessibilityLabel("\(skin.name). \(usable ? skin.summary : "Cannot be used")")
         .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+    private static func reads(on accent: String) -> Color {
+        guard accent.count == 7, let v = UInt32(accent.dropFirst(), radix: 16) else { return .white }
+        let light = 0.299 * Double((v >> 16) & 255) + 0.587 * Double((v >> 8) & 255) + 0.114 * Double(v & 255)
+        return light > 150 ? .black : .white
     }
 }

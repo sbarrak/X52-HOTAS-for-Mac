@@ -136,6 +136,17 @@ struct HiddenPagesNotice: View {
     }
 }
 
+private final class Arrival: ObservableObject { @Published var strength = 0.55 }
+
+/// A mark in the skin's colour behind a line that has just moved: bright for a moment, then gentle.
+struct ArrivalMark: View {
+    @StateObject private var arrival = Arrival()
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6).fill(Color.skinAccent.opacity(arrival.strength))
+            .onAppear { withAnimation(.easeOut(duration: 0.9)) { arrival.strength = 0.18 } }
+    }
+}
+
 /// The page that is open. The same in every skin.
 struct PageContent: View {
     @ObservedObject var m: Model
@@ -161,21 +172,35 @@ struct PageContent: View {
     }
 }
 
-/// The page with a slide that follows the move: a later page comes in from the right, an earlier one (and the
-/// overview) from the left. No slide with Reduce Motion.
+private final class Slide: ObservableObject {
+    @Published var offset: CGFloat
+    init(_ offset: CGFloat) { self.offset = offset }
+}
+
+/// What appears glides into place from one side. What it replaces is gone at once, so two pages are never drawn on
+/// top of each other. No movement with Reduce Motion.
+struct SlideIn: ViewModifier {
+    @StateObject private var slide: Slide
+    init(fromRight: Bool) {
+        let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        _slide = StateObject(wrappedValue: Slide(still ? 0 : fromRight ? 90 : -90))
+    }
+    func body(content: Content) -> some View {
+        content
+            .offset(x: slide.offset)
+            .onAppear { withAnimation(.easeOut(duration: 0.28)) { slide.offset = 0 } }
+    }
+}
+
+/// The page, coming from the side that matches the move: a later page from the right, an earlier one from the left.
 struct SlidingPage: View {
     @ObservedObject var m: Model
-    @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
-        ZStack {
-            PageContent(m: m)
-                .padding(14)
-                .id(m.tab)
-                .transition(still ? .identity : .asymmetric(
-                    insertion: .offset(x: m.slideForward ? 60 : -60).combined(with: .opacity), removal: .identity))
-        }
-        .animation(still ? nil : .easeOut(duration: 0.22), value: m.tab)
-        .clipped()
+        PageContent(m: m)
+            .padding(14)
+            .modifier(SlideIn(fromRight: m.slideForward))
+            .id(m.tab)
+            .clipped()
     }
 }
 

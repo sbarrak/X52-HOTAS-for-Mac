@@ -419,6 +419,23 @@ TEST(a_top_file_the_app_never_wrote_stays) {
     CHECK_EQ(get(w.guides + "/Manual.docx"), std::string("the user's copy"));
 }
 
+TEST(a_skin_the_app_no_longer_ships_is_removed_by_setup) {
+    World w("retired");
+    install(w.p, w.xp, InstallChoice{});
+    put(w.skins + "/Glass Cockpit/stick.png", "my picture");
+    put(w.skins + "/Mine/skin.txt", "mine");
+    unlink((w.p.resources + "/skins/Glass Cockpit/skin.txt").c_str());
+    rmdir((w.p.resources + "/skins/Glass Cockpit").c_str());
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK(r.failed.empty());
+    CHECK(!there(w.skins + "/Glass Cockpit/skin.txt"));
+    CHECK_EQ(get(w.skins + "/Glass Cockpit/stick.png"), std::string("my picture"));
+    CHECK_EQ(get(w.skins + "/Mine/skin.txt"), std::string("mine"));
+    InstallRecord rec;
+    CHECK(readRecord(w.p, rec));
+    CHECK(!has(rec.files, w.skins + "/Glass Cockpit/skin.txt"));
+}
+
 TEST(uninstall_leaves_a_users_own_skin) {
     World w("ownskin");
     install(w.p, w.xp, InstallChoice{});

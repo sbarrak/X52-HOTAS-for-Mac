@@ -1563,7 +1563,7 @@ TEST(a_broken_skin_says_why) {
     CHECK(!parseSkin("a", "x52pro-skin 1\nlayout = glass\n").error.empty());
     CHECK(!parseSkin("a", "x52pro-skin 1\nname = A\n").error.empty());
     CHECK(!parseSkin("a", "x52pro-skin 1\nname = A\nlayout = spaceship\n").error.empty());
-    Skin bad = parseSkin("a", "x52pro-skin 1\nname = A\tB\nlayout = deck\nappearance = pink\naccent = blue\n");
+    Skin bad = parseSkin("a", "x52pro-skin 1\nname = A\tB\nlayout = home\nappearance = pink\naccent = blue\n");
     CHECK(bad.error.empty());
     CHECK_EQ(bad.name, std::string("A B"));
     CHECK_EQ(bad.appearance, std::string("auto"));
@@ -1593,9 +1593,9 @@ TEST(skins_are_listed_with_classic_first_even_without_files) {
 
 TEST(every_shipped_skin_can_be_used) {
     std::vector<Skin> all = listSkins("skins");
-    const char* const expected[] = {"Classic", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Instrument Deck", "Briefing"};
-    CHECK_EQ((int)all.size(), 7);
-    for (size_t i = 0; i < all.size() && i < 7; ++i) {
+    const char* const expected[] = {"Classic", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Briefing"};
+    CHECK_EQ((int)all.size(), 6);
+    for (size_t i = 0; i < all.size() && i < 6; ++i) {
         CHECK_EQ(all[i].name, std::string(expected[i]));
         CHECK(all[i].error.empty());
     }

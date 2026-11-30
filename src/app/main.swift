@@ -159,9 +159,7 @@ final class Model: ObservableObject {
         }
         let main = seen(app?.window), calibration = seen(app?.calibrationWindow)
         let visible = main || calibration || seen(app?.pagesWindow) || seen(app?.setupWindow) || seen(app?.searchHelpWindow)
-        // The deck's monitor shows what is held and moved, so it moves with the stick too.
-        let monitor = overview && skin.layout == "deck"
-        return (visible, calibration || (main && (monitor || (!overview && (tab == 4 || tab == 7)))))
+        return (visible, calibration || (main && !overview && (tab == 4 || tab == 7)))
     }
 
     private func schedule(_ interval: Double) {
@@ -1837,10 +1835,13 @@ struct ClearList: View {
         VStack(alignment: .leading, spacing: 0) {
             Button { open.toggle() } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption).foregroundStyle(.secondary)
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption.weight(open ? .bold : .regular))
+                        .foregroundStyle(open ? Color.skinAccent : Color.secondary)
                         .frame(width: 12).accessibilityHidden(true)
-                    Text(title)
+                    Text(title).fontWeight(open ? .semibold : .regular)
                 }
+                .padding(.horizontal, 6).padding(.vertical, 4)
+                .background { if open { ArrivalMark() } }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -2419,7 +2420,7 @@ struct CalibrationWizard: View {
                     Text("\(i + 1)  \(steps[i])")
                         .padding(.horizontal, 10).padding(.vertical, 4)
                         .background(Capsule().fill(i == Swift.min(m.calStep, 4) ? Color.skinAccent : Color.secondary.opacity(0.15)))
-                        .foregroundStyle(i == Swift.min(m.calStep, 4) ? Color.white : (i < m.calStep ? Color.primary : Color.secondary))
+                        .foregroundStyle(i == Swift.min(m.calStep, 4) ? Color.onSkinAccent : (i < m.calStep ? Color.primary : Color.secondary))
                 }
             }
             Divider()
@@ -3116,6 +3117,7 @@ struct PagesEditor: View {
                     PageListButtons(m: m)
                 }
                 .frame(width: 210)
+                .modifier(SkinPane(m: m))
                 Divider()
                 Group {
                     if m.pageSel.hasPrefix("#") {
@@ -3128,16 +3130,18 @@ struct PagesEditor: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .modifier(SkinPane(m: m))
                 Divider()
                 VStack(alignment: .leading, spacing: 12) {
                     PagePreview(m: m)
                     PageSource(m: m)
                 }
                 .frame(width: 250)
+                .modifier(SkinPane(m: m))
             }
         }
         .padding(16)
-        .frame(minWidth: 980, minHeight: 560)
+        .frame(minWidth: 1020, minHeight: 580)
         .onAppear { if pageIndex(m.pageSel) < 0 { m.pageSel = pageOutline().first.map { str(x52_page_id(Int32($0.0))) } ?? "" } }
     }
 }
@@ -3299,6 +3303,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     func applicationDidFinishLaunching(_ note: Notification) {
         FocusGlow.shared.start()
+        // Escape closes the pages editor (in a text being typed it keeps its usual meaning).
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53, let w = self?.pagesWindow, event.window === w, !(w.firstResponder is NSTextView),
+                  w.attachedSheet == nil else { return event }
+            w.performClose(nil)
+            return nil
+        }
         model.start()
         model.openPagesEditor = { [weak self] in self?.openPagesEditor() }
         model.openCalibration = { [weak self] in self?.openCalibration() }
@@ -3794,10 +3805,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion): Pages"
-            w.contentView = NSHostingView(rootView: PagesEditor(m: model).modifier(QuietFocus()))
+            w.contentView = NSHostingView(rootView: PagesEditor(m: model).modifier(SkinnedWindow(m: model)).modifier(QuietFocus()))
             w.isReleasedWhenClosed = false
             w.setContentSize(NSSize(width: 1320, height: 760))
-            w.contentMinSize = NSSize(width: 980, height: 560)
+            w.contentMinSize = NSSize(width: 1020, height: 580)
             w.setFrameAutosaveName("X52ProPages")
             if !w.setFrameUsingName("X52ProPages") { w.center() }
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
@@ -3821,7 +3832,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion): Calibrate stick"
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: CalibrationWizard(m: model, close: { [weak self] in self?.calibrationWindow?.close() }).modifier(QuietFocus()))
+            w.contentView = NSHostingView(rootView: CalibrationWizard(m: model, close: { [weak self] in self?.calibrationWindow?.close() }).modifier(SkinnedWindow(m: model)).modifier(QuietFocus()))
             w.setContentSize(NSSize(width: 600, height: 700))
             w.center()
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
