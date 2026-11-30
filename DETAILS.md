@@ -9,6 +9,15 @@ Logitech's programming software and X-Plane plugin for the Saitek / Logitech X52
 Windows. X52 Pro is a new, native Apple Silicon program that does the same job on a Mac: a plugin that runs
 inside X-Plane 12 and a menu bar app that works with or without the simulator.
 
+![The app in the Glass Cockpit skin: button A selected on a picture of the stick](docs/images/app-buttons.png)
+
+**Contents:** [What you get](#what-you-get) · [Skins](#skins) · [Install](#install) · [Uninstall](#uninstall) ·
+[The menu bar app](#the-menu-bar-app) · [Export a manual](#export-the-manual-of-a-profile) ·
+[Pinkie lights](#pinkie-lights) · [Live lights](#live-lights) · [Alarms](#alarms) ·
+[Screen pages](#your-own-screen-pages) · [Buttons](#programming-buttons-outside-x-plane) ·
+[Master switch](#master-switch) · [In X-Plane](#use) · [Testing](#test-the-stick) ·
+[Build](#build-and-test)
+
 ## What you get
 
 **Buttons that do more**
@@ -21,7 +30,8 @@ inside X-Plane 12 and a menu bar app that works with or without the simulator.
 - **Tap versus hold** – a short press and a long press can do different things. A button can also do something when it is let go, and a *Save* dataref step plus a *Restore* step put a setting back (the F-14 trigger selects the Gun while held and puts the weapon back).
 - **Commands, datarefs and keystrokes** – a button can run any X-Plane command, set, toggle or add to a dataref, or
   type a key or shortcut. Searches use X-Plane's own command and dataref lists, plus the add-on aircraft's own (the F-14's weapon select, ...), so the app works without the sim. Type several words to narrow the list; the Down and Up arrows move through the suggestions and Return picks one.
-- **Press to select** – with the Buttons tab open, pressing a button on the stick selects it in the list. Each button that has a light shows that light's colour next to its number.
+- **Press to select** – with the Buttons page open, pressing a button on the stick selects it. In the list, each button that has a light shows that light's colour next to its number.
+- **Pick it on a picture** – in every skin but Classic, choose a button on a photo of the stick or throttle: each number sits beside the device, joined to its button by a line, and a green dot marks the buttons that do something.
 - **Import what X-Plane has** – start from the buttons X-Plane already has on the stick instead of from nothing.
 
 **Lights that tell you something**
@@ -57,8 +67,8 @@ inside X-Plane 12 and a menu bar app that works with or without the simulator.
   dials on the throttle as the speed brake (in four steps: Armed, Retracted, Half, Full), the zoom, or a smooth
   lever for prop, mixture, rudder or aileron trim, cowl flaps or carb heat within the game's limits, chosen per
   profile; a view of every control the stick reports.
-- **Plugin on/off** – a switch in the app's status row turns the X-Plane plugin off completely (red light) and back
-  on (green light), for when you want X-Plane's own Joystick settings alone.
+- **Plugin on/off** – one switch in the app turns the X-Plane plugin off completely and back on, for when you want
+  X-Plane's own Joystick settings alone.
 - **Clutch safe mode** – while the clutch (i) is held, buttons only show their name, so you can look at the stick
   without doing anything.
 - **Test mode** – the screen names whatever you move or press.
@@ -72,6 +82,13 @@ inside X-Plane 12 and a menu bar app that works with or without the simulator.
 - **Plain text files** you can read, edit by hand, copy and share.
 - **Set aside, not deleted** – a deleted profile can be brought back with Undo delete.
 
+**An app that looks the way you like**
+
+- **Five skins** with the same pages and the same features, light, dark or as the Mac ([below](#skins)).
+- **Search** everything with Command-K, and **Basic** or **Advanced** to show as much as you want.
+- **Easy on the Mac** – it refreshes quickly only while there is something to watch (Test, Axes, calibration) and
+  slows right down when its window is hidden.
+
 **Two ways to work**
 
 - **A window inside X-Plane** (Plugins > X52 Pro) to program buttons while you fly.
@@ -80,6 +97,62 @@ inside X-Plane 12 and a menu bar app that works with or without the simulator.
 
 It is a new program, not a conversion: the Logitech installer contains no source code. The full
 [manual (Word)](docs/manual/X52-Pro-Manual.docx) describes the app, every window and the X-Plane plugin.
+
+## Skins
+
+A skin changes how the app's window looks. Every skin has the same pages, search, profile controls and plugin
+switch, and your profiles stay as they are. Choose one on the **Skins** page; the change shows at once.
+**Use the Classic skin**, in the menu bar icon's menu, always goes back.
+
+| Skin | The window |
+|---|---|
+| **Classic** (the default) | The pages in a row under the controls. |
+| **Glass Cockpit** | A colour for each page, its settings on cards, and a floating dock with the status, the pages and the stick's mode. |
+| **Navigator** | A sidebar with every page, one bar across the top and the button editor in its own column. |
+| **Hangar** | Dark graphite and amber: the stick stays on view beside the pages, with labels on the dials, slider and screen that open their settings. |
+| **Home Base** | A board of tiles with live previews around a picture of your stick; a page opens full window. |
+
+**Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**.
+
+![The Skins page: three appearances and five skins](docs/images/app-skins.png)
+
+**Glass Cockpit**, dark. It is the skin in most of the pictures on this page.
+
+![Glass Cockpit in dark](docs/images/skin-glass-dark.png)
+
+**Navigator**
+
+![Navigator: a sidebar, the picture of the stick and the editor in its own column](docs/images/skin-navigator.png)
+
+**Hangar**
+
+![Hangar: the stick on stage beside the list of buttons and the editor](docs/images/skin-hangar.png)
+
+**Home Base**
+
+![Home Base: a picture of the stick and throttle, the plugin switch and a tile for every page](docs/images/skin-home.png)
+
+**Classic**
+
+![Classic: the pages in a row under the controls](docs/images/skin-classic.png)
+
+**The photos** of the stick and throttle are X-Plane's own, read from your X-Plane folder; they are not part of the
+app. Without them the Buttons page keeps its list.
+
+**A skin of your own.** A skin is a folder in `Documents/X52 Pro/Skins` with a `skin.txt`. Copy one under a new name
+(the shipped ones are replaced by updates) and edit it. It holds no code; a broken or missing skin gives Classic.
+
+```
+x52pro-skin 1
+name = My cockpit
+layout = glass          # classic, glass, sidebar, workbench or home
+appearance = auto       # auto, light or dark
+accent = #F5B851        # the skin's colour; leave the line out for the Mac's own
+order = 10              # its place in the list
+```
+
+A folder may also hold your own `stick.png`, `throttle.png` and `throttle-top.png`. Give them the shape of X-Plane's
+(square, square, and 552 x 617) to keep the button numbers on them. Press **Read the folder again** after a change.
 
 ## Install
 
@@ -93,11 +166,15 @@ X52 Pro stick.
    macOS 15 or newer press **Done**, open **System Settings > Privacy & Security** and press **Open Anyway**; on
    macOS 13 or 14 right-click the app and choose **Open**.
 3. The **setup window** shows the X-Plane 12 folder it found (or asks you to choose it) and installs what you tick:
-   the plugin, the ready-made aircraft profiles and the guides (manual and button maps, in `Documents/X52 Pro`).
+   the plugin, the ready-made aircraft profiles and the guides. The guides go to `Documents/X52 Pro`: the button maps
+   in `Aircraft Guides`, the manual and the uninstall guide in `Manual`, the skins in `Skins`.
 4. Restart X-Plane.
 
 Setup comes back when a newer app finds older files, and any time from **Setup...** in the menu. A profile of your
-own is never overwritten, even under a ready-made profile's name. **Open guides** opens the guides folder.
+own is never overwritten, even under a ready-made profile's name. **Open guides** opens the guides folder. Setup
+moves what an earlier version put at the top of that folder; your own files stay where they are.
+
+![The first page of an aircraft's button map](docs/images/aircraft-guide.png)
 
 ## Uninstall
 
@@ -128,31 +205,34 @@ Control-click) for the menu: **Open settings...**, **Open guides**, **Setup...**
 app; **Command-H** hides it and it keeps running.
 The app is in the Dock only while a window is open: hiding it or closing the last window takes the Dock icon away.
 
-**Search.** The field at the top of the window (**/help with search**, or **Command-K**) finds tabs, buttons, lights,
+**Search.** The search field (**/help with search**, or **Command-K**) finds pages, buttons, lights,
 live lights, alarms, screen pages, settings, actions and profiles in the profile in use. Type any words, move with
 Up, Down or Tab, press Return to go there, Escape to close. `/help` opens a window listing everything that can be
 found. Choosing something Basic hides switches to Advanced; searching never changes a profile.
 
-**Basic and Advanced.** The switch at the top of the window sets how much it shows, and the app remembers it.
+**Basic and Advanced.** The **Basic / Advanced** switch sets how much the window shows, and the app remembers it.
 A new user starts in Basic; someone upgrading starts in Advanced. The switch never changes a profile.
 
-- **Basic** has the Buttons, Lights, Alarms, Screen & clock, Axes and Test tabs, and leaves out the rarely changed
+- **Basic** has the Buttons, Lights, Alarms, Screen & clock, Axes, Test and Skins pages, and leaves out the rarely changed
   settings: keystroke, dataref and wait steps and empty held and released sections, blank alarms and trigger
   editing, the mode name time, latched clutch and fast wheel turns, stick smoothing and damping, Steady, From/To,
   zoom steps, calibration values, the list of every control and the folder paths.
 - **Advanced** shows everything, including **Live lights**, **Pages** and **Master & brightness**. The sections
-  below that name one of these three tabs, or one of those settings, mean the Advanced view.
+  below that name one of these three pages, or one of those settings, mean the Advanced view.
 - In Basic a line says when the profile in use has something left out, with **Show** to switch. A button that
   already has a keystroke, wait or held action still shows it.
 - In both views the **(i)** buttons open the full explanation of a setting.
 
-In the window:
+The pages are the same in every skin, wherever the skin puts them (Hangar groups them under Assign, Lights,
+Display, Axes and Test). **Command-1** to **Command-9** and **Command-0** open them. For example:
 
 - **Lights** – a colour for every light in each of the three modes, and brightness.
 - **Screen and clock** – screen brightness, what Clock 1 shows (GMT, the simulator's local time, the Mac's
   local time or a fixed time zone), Clock 2 and 3 time zones (always from GMT), 12/24 hour, date order,
   latched clutch.
 - **Test** – what is held or moved right now, and three lines of your own on the screen.
+
+![The Test page](docs/images/app-test.png)
 
 The stick forgets its lights when it loses power, so the app sends them again whenever
 the stick is plugged in. Lights and screen settings hold in any program; button
@@ -208,7 +288,7 @@ field a template can show: [docs/manual-data.md](docs/manual-data.md). From the 
 
 Every light has two sets of colours: one per mode, and one per mode while the pinkie switch
 is held (Pinkie + 1, + 2, + 3). In X-Plane (**Lights** tab, *Pinkie held*) and in the app
-(**Lights** tab, *Pinkie released / Pinkie held*) choose which set you are editing. Both
+(**Lights** page, *Pinkie released / Pinkie held*) choose which set you are editing. Both
 show what is selected on the stick now ("Mode 2" or "Pinkie + 2"), and so does the app's
 status line. A profile from before this keeps its colours for the pinkie too.
 
@@ -216,12 +296,12 @@ status line. A profile from before this keeps its colours for the pinkie too.
 
 A live light follows the simulator instead of the mode: for example Button E red while the
 parking brake is on, green while it is off. A rule
-overrides the plain colours of the Lights tab; alarms (below) override rules. A light can have up to 3
+overrides the plain colours of the Lights page; alarms (below) override rules. A light can have up to 3
 levels: the first level whose test is true decides the colour, and the last level also says what to show
 when none is true (gear down green, moving amber, up off).
 
 - Set them in X-Plane (**Program buttons... > Live lights**) or in the menu bar app
-  (**Live lights** tab); both write the same profile file.
+  (**Live lights** page); both write the same profile file.
 - **Add rule** adds a line; click a line (its arrow) to open or close it. Tick the boxes and
   press **Remove selected** to delete several at once (*Select all* ticks every line).
 - A rule is: light, dataref, comparison, number, colour if true, colour if not. Up to three
@@ -246,7 +326,7 @@ when none is true (gear down green, moving amber, up off).
 
 ## Alarms
 
-The **Alarms** tab of the menu bar app (the plugin applies them inside X-Plane). Priority,
+The **Alarms** page of the menu bar app (the plugin applies them inside X-Plane). Priority,
 from highest: **alarms**, then **live lights**, then the plain **mode colours**.
 
 - The list is in priority order. The first alarm that is **triggered** decides its light; an
@@ -258,7 +338,7 @@ from highest: **alarms**, then **live lights**, then the plain **mode colours**.
 - **Add from template** adds stall, gear unsafe, low fuel, overspeed (Vne) and autopilot
   disconnect; change the light, colours or speed afterwards. **Move up / Move down** change
   the priority.
-- **Try on the stick** (also on the **Test** tab) shows an alarm for a few seconds whatever
+- **Try on the stick** (also on the **Test** page) shows an alarm for a few seconds whatever
   the simulator says, so you can see the blinking.
 - In the profile file:
   `alarm pov blink fast red amber "Stall" > 0 sim/cockpit2/annunciators/stall_warning`,
@@ -271,7 +351,7 @@ from highest: **alarms**, then **live lights**, then the plain **mode colours**.
 The screen's radio pages are built in and stay as they are. You can add pages of your own, in a tree.
 A page has rows, and a row is plain text, a dataref value, or a link that opens another page.
 
-**In the menu bar app:** the **Pages** tab lists your pages and shows the selected one as the stick shows it.
+**In the menu bar app:** the **Pages** page lists your pages and shows the selected one as the stick shows it.
 **Open pages editor...** opens a window of its own for the selected profile (picked at its top):
 
 - Left, the left wheel's pages in their order: the built-in ones (a lock: COM1 / NAV1, COM2 / NAV2, ADF, DME,
@@ -330,20 +410,20 @@ row fuel value "Tank 1" "%.0f kg" sim/cockpit2/fuel/fuel_quantity[0]
 
 ## Programming buttons outside X-Plane
 
-The **Buttons** tab of the menu bar app does what the X-Plane window's button editor does, without
+The **Buttons** page of the menu bar app does what the X-Plane window's button editor does, without
 starting the simulator. Pick the mode (or mode + pinkie) at the top, click a button in the list,
 and add steps under **When pressed**, **When held** and **When released**: **+ Command**, **+ Keystroke**,
 **+ Dataref** and **+ Wait**. While you type a command or dataref, the app suggests matches from
 X-Plane's own lists (`Resources/plugins/Commands.txt` and `DataRefs.txt`), so no sim is needed. The aircraft's own commands and datarefs are in the search too: they are read from the aircraft's xlua scripts (`Aircraft/**/plugins/xlua/scripts`, with the aircraft's name shown), and from the DataRefTool lists of X-Plane's last run (`Output/preferences/drt_last_run_commandrefs.txt` and `drt_last_run_datarefs.txt`, names only), when you have that plugin.
 Changes are saved at once; a running X-Plane applies them within a second.
 
-**Import what X-Plane has.** On the Buttons tab, **Import what X-Plane has...** asks which of X-Plane's joystick
+**Import what X-Plane has.** On the Buttons page, **Import what X-Plane has...** asks which of X-Plane's joystick
 profiles to import (the one for the aircraft last loaded is first) and suggests a name for the new profile.
 It makes a new profile whose buttons carry X-Plane's commands as Any mode assignments, and switches to it.
 An existing profile is never overwritten or changed; if the name is taken, pick another. Or start from an
 empty profile instead. Either way, set each button you program to Do nothing in X-Plane's Settings > Joystick.
 
-The Buttons tab also lists the buttons you program under **Set to Do nothing in X-Plane**. Once you
+The Buttons page also lists the buttons you program under **Set to Do nothing in X-Plane**. Once you
 have pressed a button with X-Plane running, the plugin learns X-Plane's own number for it (saved in
 `xplane-map.txt` next to the profiles), and the list shows what X-Plane has on that button, read from
 X-Plane's joystick settings file: green when it is Do nothing, orange when it is still set. This is
@@ -351,7 +431,7 @@ read-only; the plugin and the app never change X-Plane's joystick settings.
 
 ## Master switch
 
-The **Master switch** tab of the menu bar app keeps the screen, and separately every light,
+The **Master & brightness** page of the menu bar app keeps the screen, and separately every light,
 on only while a dataref has the value you choose, for example while the avionics are powered
 (**Use avionics power** fills that in). When the test is false the screen goes blank or the
 lights go dark. With no dataref chosen, or one X-Plane does not know, it stays on.
@@ -405,8 +485,8 @@ Other things to know:
   value, spinning the wheel quickly repeats each click (up to x10 by default: HDG moves 10 degrees, ALT 1000 ft),
   while slow turns still step by one. Tune or switch it off on the Settings tab (profile keys `dial_*`).
 - **Axes tab:** shows every control the stick reports with its value, and names the one that is moving, the
-  rotaries and slider included. X-Plane stays in charge of the flight axes by default. Tick *Process the flight
-  axes in this plugin* and the plugin reads roll, pitch, twist and throttle itself, applies a dead zone, an
+  rotaries and slider included. X-Plane stays in charge of the flight axes by default. Tick *The plugin drives the
+  stick and twist* or *The plugin drives the throttle* and the plugin reads those axes itself, applies a dead zone, an
   expo curve and optional inversion, and writes the result into X-Plane (it sets X-Plane's
   `override_joystick` / `override_throttles`, and releases them when you untick it). The throttle is only
   taken over once it has moved. While X-Plane's own autothrottle is on, the plugin leaves the throttle to it; once
@@ -427,7 +507,7 @@ Other things to know:
   8 carb heat), `rotary_lower_invert`, `rotary_upper_invert`, `rotary_zoom_steps` and
   `rotary_lower_range` / `rotary_upper_range` (`<from> <to>` in percent, `0 100` by default).
   An aircraft that does not take the armed position (the Citation X) stays retracted in the first step.
-- **Plugin on/off:** the button at the left of the status row (green *Plugin on*, red *Plugin off*). Off, the plugin
+- **Plugin on/off:** the app's plugin switch (*Plugin on* / *Plugin off*, a power button in Home Base). Off, the plugin
   does nothing in X-Plane (no buttons, axes, dials, screen or lights) and the status says "Stick connected, plugin
   off"; the app drives the stick's screen and lights instead. It takes effect within a second and lasts until you
   switch it back on (a file `plugin-off` in the profiles folder).
@@ -435,7 +515,7 @@ Other things to know:
   plugin stands in for them: soft default curves (expo 50 pitch, 40 roll, 30 twist), **Smoothing** (60 ms for
   small jitter; big moves such as letting go of the stick reach X-Plane at once) and a light pitch/roll
   **Damping** (30 %, capped at a few percent of the travel, near the centre only, off on the ground and with the
-  autopilot on). **Calibrate stick** on the Axes tab (in the app or the X-Plane window) measures the stick's own centre and ends
+  autopilot on). **Calibrate stick** on the Axes page (in the app or the X-Plane window) measures the stick's own centre and ends
   (`stick-calibration.txt` next to the profiles).
 - **Undo and redo:** the arrows next to the profile picker (and Edit > Undo / Redo, Command+Z and Shift+Command+Z)
   take back and bring back your changes to the profile in use, up to 50 steps; quick edits such as a slider drag
@@ -463,7 +543,7 @@ Other things to know:
 
 ## Test the stick
 
-**See what it can do:** press **Demo** at the top of the app's window. For about 12 seconds the lights change colour and
+**See what it can do:** press **Demo** in the app's window. For about 12 seconds the lights change colour and
 flash and the screen shows messages and scrolls a list; **Stop** ends it early. Your profile is not changed.
 
 **Without X-Plane:** double-click `Test Stick.command`. It opens a small menu:
@@ -502,8 +582,10 @@ presses) `tests/test_agent.cpp` (the menu bar app's saving rules), `tests/test_x
 (finding X-Plane and installing the plugin) and `tests/test_setup.cpp` (installing and uninstalling everything,
 in a made-up home folder). `make release` makes `bin/X52-Pro-<version>.dmg`; the version comes from the `VERSION` file.
 
-**Pictures and manual.** The pictures in `docs/images` are drawn by the app itself: `bin/X52Pro.app/Contents/MacOS/X52Pro
---snapshot <folder> --profile aircraft-Cessna_CitationX` writes one PNG per tab (`--basic` draws the Basic view). With `X52_SANDBOX=<folder>` in
+**Pictures and manual.** The pictures of the app in `docs/images` are drawn by the app itself:
+`bin/X52Pro.app/Contents/MacOS/X52Pro --snapshot <folder> --profile aircraft-Cessna_CitationX --skin "Glass Cockpit"
+--look light` writes one PNG per page (`--basic` draws the Basic view, `--size 1240x840` sets the window; the glass
+effects are drawn only partly this way). With `X52_SANDBOX=<folder>` in
 the environment, setup and uninstall see only that folder, so they can be tried without touching the real install. The Word manual is made from them by
 `node docs/manual/build_manual.js` (it needs the `docx` npm package).
 
@@ -532,15 +614,10 @@ Found a bug? Open an issue. For security problems see [SECURITY.md](SECURITY.md)
 | `src/app` | Menu bar app: C++ agent, C bridge, Swift window. |
 | `tools` | `x52probe`, the hardware check tool. |
 | `tests` | Unit tests. |
+| `skins` | The skins that come with the app. |
 | `docs` | The manual (`docs/manual`), pictures (`docs/images`), wording for the page (`docs/taglines-and-keywords.md`) and design notes. |
 | `third_party/XPSDK` | X-Plane plugin SDK 4.2.0 (headers and Mac link libraries). |
 | `bin` | Built programs: `X52Pro.app`, `X52Pro.xpl`, `x52probe` (made by `make`). |
 
 The USB commands and button numbering follow the open-source
 [libx52](https://github.com/nirenjan/libx52) project's documentation of the device.
-
-## License
-
-[MIT](LICENSE). The bundled X-Plane SDK keeps its own licence; see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Not affiliated with Laminar Research,
-Logitech or Saitek.

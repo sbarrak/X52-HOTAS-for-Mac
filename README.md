@@ -4,8 +4,8 @@
 
 ### Your joystick. Finally on your Mac.
 
-The Saitek / Logitech X52 and X52 Pro, fully alive in X-Plane 12.<br>
-Free. Open source. Three minutes to install.
+Program the Saitek / Logitech X52 and X52 Pro for X-Plane 12.<br>
+A plugin and a menu bar app. Free and open source.
 
 [![Download](https://img.shields.io/badge/Download%20for%20Mac-2f6fed?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)
 
@@ -13,71 +13,41 @@ Free. Open source. Three minutes to install.
 
 <br>
 
-<img src="docs/images/app-buttons.png" alt="X52 Pro: programming a button" width="780">
+<img src="docs/images/app-buttons.png" alt="The X52 Pro app in the Glass Cockpit skin: button A selected on a picture of the stick" width="820">
+
+<sub>The Glass Cockpit skin, one of <a href="DETAILS.md#skins">five looks</a> for the app.</sub>
 
 </div>
-
-<br>
-
-## Every button. Six jobs.
-
-Three modes. One pinkie shift. Takeoff, cruise, landing: the stick knows where you are in the flight.
-
-## Fly. Don't set up.
-
-A ready-made profile for every aircraft that comes with X-Plane 12. Pick one. Go.
-
-## Lights that tell the truth.
-
-Parking brake. Gear. Stall. Fire. The stick's lights follow your aircraft.
-
-<div align="center">
-<img src="docs/images/app-lights.png" alt="Light colours for each mode" width="700">
-</div>
-
-## A cockpit on the throttle.
-
-Radios. Autopilot. Heading. The little screen becomes your panel, tuned with two wheels.
-
-<div align="center">
-<img src="docs/images/app-pages-editor.png" alt="The stick's screen, designed on the Mac" width="700">
-</div>
-
-## One press. Many actions.
-
-Macros, tap and hold, any X-Plane command. Make the stick yours.
-
-Start simple: the **Basic** view shows the everyday settings, **Advanced** shows everything.
-
-## Every aircraft. Documented.
-
-Each ready-made profile comes with a printable button map and a full [guide](profiles/README.md): what every button does, in every mode.
-
-Want it your way? Start a new profile from any of them, change what you like, and keep it as your own **Signature Blueprint**. The originals never change, so you can always go back.
-
-Need a map of your own profile? **Export Current Template...** (in the menu next to the profile picker) fills a Word file with your buttons, lights, alarms and screen pages. Prefer another layout? Make your own template in Word: [how](docs/custom-manual-template.md).
-
-<br>
 
 ## Install
 
-1. **[Download](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)** the disk image. Open it. Drag **X52 Pro** to **Applications**.
+1. **[Download](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)** the disk image, open it and drag **X52 Pro** to **Applications**.
 2. Open it. If macOS blocks it the first time: **System Settings > Privacy & Security > Open Anyway** (macOS 13 and 14: right-click, then **Open**).
-3. The setup window shows your X-Plane folder. Press **Install**: plugin, aircraft profiles and guides.
-4. Restart X-Plane. **Done.**
+3. In the setup window, check the X-Plane 12 folder and press **Install**: plugin, aircraft profiles and guides.
+4. Restart X-Plane.
 
-To remove it, choose **Uninstall X52 Pro...** in the app's menu, or follow the [steps by hand](docs/install/uninstall-by-hand.txt).
+## Fly
 
-<sub>Tip: set the buttons you program to *Do nothing* in X-Plane's Settings > Joystick.</sub>
+- **Your aircraft is ready.** Each aircraft that comes with X-Plane 12 has a profile, and X-Plane picks it by itself.
+- **Change a button** in the app, or in X-Plane under **Plugins > X52 Pro > Program buttons...**. The mode dial and the pinkie switch give a button up to six jobs.
+- **Tell X-Plane to leave those buttons alone:** in **Settings > Joystick**, set the buttons you program to *Do nothing*, and the main hat and the mouse nub to *None*.
+- **Switch profiles from the stick:** hold the clutch (i), push the main hat up or down, then right.
+
+## A guide for every aircraft
+
+Each of those aircraft also has a printable map of the stick. **Open guides** in the app shows them.
+
+<div align="center">
+<img src="docs/images/aircraft-guide.png" alt="First page of the Cessna Citation X button map: the throttle and joystick with every assignment" width="820">
+</div>
 
 <br>
 
 <div align="center">
 
-**Want to know everything it can do?**<br>
-[Read the details →](DETAILS.md)
+**[Read the details →](DETAILS.md)**
 
-[Manual](docs/manual/X52-Pro-Manual.docx) · [Profiles](profiles/README.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues) · [Donate](https://paypal.me/sbarrak)
+[Manual](docs/manual/X52-Pro-Manual.docx) · [Profiles](profiles/README.md) · [Changelog](CHANGELOG.md) · [Uninstall](DETAILS.md#uninstall) · [Report a bug](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues) · [Donate](https://paypal.me/sbarrak)
 
 <sub>MIT License. Not affiliated with Laminar Research, Logitech or Saitek. X-Plane is a trademark of Laminar Research; Logitech, Saitek and X52 are trademarks of Logitech International S.A.</sub>
 
