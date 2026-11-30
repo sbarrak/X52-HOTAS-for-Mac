@@ -1947,7 +1947,35 @@ struct ButtonsTab: View {
     private var clearList: some View { ClearList(m: m, open: Binding(get: { m.clearOpen }, set: { m.clearOpen = $0 })) }
 
     var body: some View {
-        if glass { stage } else if inspector { columns } else { plain }
+        if glass { stage } else if inspector { columns } else if stageShown { bench } else { plain }
+    }
+
+    /// Hangar: the picture is on the window's stage, so the page is the list and the chosen button's editor.
+    private var bench: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                layerPicker
+                Spacer(minLength: 8)
+                if !m.importOpen { importer.fixedSize() }
+            }
+            if m.importOpen { importer } else if !m.importNote.isEmpty {
+                Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if !m.clearOpen {
+                HStack(alignment: .top, spacing: 12) {
+                    list.frame(width: 260)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    ScrollView {
+                        editor.padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.045)))
+                }
+            }
+            warning
+            clearList
+            if m.advanced { HelpLine(topic: "button numbers", short: "Button numbers", long: numbersHelp) }
+        }
     }
 
     /// Navigator: the picture or list with its controls above, and the editor in a column down the window's side.
@@ -2112,7 +2140,7 @@ struct ButtonsTab: View {
                         m.importOpen = true
                     }
                 }
-        if !glass && !inspector && !m.importNote.isEmpty {
+        if !glass && !inspector && !stageShown && !m.importNote.isEmpty {
             Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -2152,7 +2180,8 @@ struct ButtonsTab: View {
                                         .foregroundStyle(res ? Color.secondary : Color.green).lineLimit(1).truncationMode(.tail)
                                 }
                                 .padding(.vertical, 4).padding(.horizontal, 6)
-                                .background(sel ? Color.skinAccent.opacity(0.25) : Color.clear)
+                                .background(sel ? Color.skinAccent.opacity(0.25)
+                                            : Color.primary.opacity(stageShown ? (b % 2 == 0 ? 0.055 : 0.025) : 0))
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -2167,7 +2196,7 @@ struct ButtonsTab: View {
     @ViewBuilder private var editor: some View {
         let b = Int32(m.btn), l = Int32(m.btnLayer)
         VStack(alignment: .leading, spacing: 14) {
-            if glass || inspector {
+            if glass || inspector || stageShown {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
                         Text(str(x52_button_name(b))).font(.title2.weight(.bold))
@@ -3909,12 +3938,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     func fitWindow() {
         guard let w = window else { return }
         let area = (w.screen ?? NSScreen.main)?.visibleFrame ?? w.frame
-        // Navigator's sidebar and top bar reach the top of the window, where the title bar otherwise is.
-        let open = model.skin.layout == "sidebar"
+        // Navigator and Hangar reach the top of the window, where the title bar otherwise is.
+        let open = model.skin.reachesTop
         if w.styleMask.contains(.fullSizeContentView) != open {
+            let before = w.frame
             if open { w.styleMask.insert(.fullSizeContentView) } else { w.styleMask.remove(.fullSizeContentView) }
             w.titlebarAppearsTransparent = open
             w.titleVisibility = open ? .hidden : .visible
+            // The window stays as large as it was (macOS would keep the content's size and so change the window's).
+            w.setFrame(before, display: true)
         }
         let least = model.skin.minimum
         w.contentMinSize = NSSize(width: least.width, height: least.height)

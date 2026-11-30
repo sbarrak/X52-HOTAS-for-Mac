@@ -14,7 +14,7 @@ extension EnvironmentValues {
 
 /// The empty part of the top of the window, which moves it as a title bar does: the content reaches up to the
 /// top edge here, over the place of the title bar.
-private struct TitleDrag: NSViewRepresentable {
+struct TitleDrag: NSViewRepresentable {
     final class Area: NSView {
         override var mouseDownCanMoveWindow: Bool { false }
         override func mouseDown(with event: NSEvent) {

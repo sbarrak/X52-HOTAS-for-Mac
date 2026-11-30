@@ -18,8 +18,14 @@ struct SkinInfo: Identifiable, Equatable {
 
     /// The smallest window this layout works in.
     var minimum: CGSize {
-        layout == "classic" ? CGSize(width: 900, height: 600) : CGSize(width: 1120, height: 700)
+        switch layout {
+        case "classic": return CGSize(width: 900, height: 600)
+        case "workbench": return CGSize(width: 1220, height: 720)   // the stage and a page side by side
+        default: return CGSize(width: 1120, height: 700)
+        }
     }
+    /// What the window holds reaches its top edge, where the title bar otherwise is.
+    var reachesTop: Bool { layout == "sidebar" || layout == "workbench" }
     /// Opens on an overview rather than on a page.
     var startsOnOverview: Bool { layout == "home" }
     /// The Buttons page offers the picture of the stick.
@@ -40,16 +46,17 @@ extension Color {
     /// deep shade of the skin's colour when dark (not black). Set by applySkin.
     static var skinGround = Color(nsColor: .windowBackgroundColor)
     static var skinCard = Color(nsColor: .controlBackgroundColor)
-    static func shades(of accent: NSColor, tinted: Bool) {
+    static func shades(of accent: NSColor, tinted: Bool, graphite: Bool = false) {
         let hue = accent.usingColorSpace(.sRGB)?.hueComponent ?? 0.6
-        func shade(_ light: NSColor, _ saturation: CGFloat, _ brightness: CGFloat) -> Color {
+        func shade(_ light: NSColor, _ saturation: CGFloat, _ brightness: CGFloat, hue other: CGFloat? = nil) -> Color {
             Color(nsColor: NSColor(name: nil) { appearance in
                 guard tinted, appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua else { return light }
-                return NSColor(hue: hue, saturation: saturation, brightness: brightness, alpha: 1)
+                return NSColor(hue: other ?? hue, saturation: saturation, brightness: brightness, alpha: 1)
             })
         }
-        skinGround = shade(.windowBackgroundColor, 0.42, 0.17)
-        skinCard = shade(.controlBackgroundColor, 0.34, 0.235)
+        // Hangar's dark is a blue-black graphite, as in its mockup, so the amber stands out.
+        skinGround = graphite ? shade(.windowBackgroundColor, 0.27, 0.075, hue: 0.625) : shade(.windowBackgroundColor, 0.42, 0.17)
+        skinCard = graphite ? shade(.controlBackgroundColor, 0.21, 0.12, hue: 0.625) : shade(.controlBackgroundColor, 0.34, 0.235)
     }
     init?(hex: String) {
         guard hex.count == 7, hex.hasPrefix("#"), let v = UInt32(hex.dropFirst(), radix: 16) else { return nil }
@@ -127,7 +134,8 @@ extension Model {
         FocusGlow.shared.colour = Color.tint(skin.accent).map { NSColor($0) } ?? .controlAccentColor
         skinApplied = true
         // Classic keeps the Mac's own light and dark, as it always had.
-        Color.shades(of: Color(hex: skin.accent).map { NSColor($0) } ?? .controlAccentColor, tinted: skin.layout != "classic")
+        Color.shades(of: Color(hex: skin.accent).map { NSColor($0) } ?? .controlAccentColor, tinted: skin.layout != "classic",
+                     graphite: skin.layout == "workbench")
         let look = lookInUse
         let name: NSAppearance.Name? = look == "light" ? .aqua : look == "dark" ? .darkAqua : nil
         if NSApp.appearance?.name != name { NSApp.appearance = name.flatMap { NSAppearance(named: $0) } }
@@ -173,7 +181,7 @@ struct SettingsView: View {
             switch skin.layout {
             case "glass": GlassWindow(m: m)
             case "sidebar": NavigatorWindow(m: m)
-            case "workbench": WorkbenchWindow(m: m)
+            case "workbench": HangarWindow(m: m)
             case "home": HomeWindow(m: m)
             default: ClassicWindow(m: m)
             }
@@ -210,79 +218,6 @@ struct ClassicWindow: View {
             XPlaneFooter(m: m)
         }
         .padding(16)
-    }
-}
-
-/// The line of controls above the pages. It takes only the room it needs.
-private struct TopControls: View {
-    @ObservedObject var m: Model
-    var body: some View {
-        HStack(spacing: 10) {
-            UndoDeleteButton(m: m)
-            DemoButton(m: m)
-            UndoRedoButtons(m: m)
-            ViewSwitch(m: m)
-        }
-        .fixedSize()
-    }
-}
-
-struct WorkbenchWindow: View {
-    @ObservedObject var m: Model
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Text("X52 Pro").font(.title3.weight(.bold))
-                ProfileControls(m: m, minWidth: 170, maxWidth: 240)
-                SearchBar(m: m).frame(minWidth: 150, maxWidth: 260)
-                Spacer(minLength: 0)
-                StickStatus(m: m).font(.callout).frame(maxWidth: 240)
-                PluginSwitch(m: m)
-            }
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .zIndex(1)
-            Divider()
-            GeometryReader { g in
-                HStack(spacing: 0) {
-                    // The stage needs room of its own: a narrow window gives it all to the pages, which need 960.
-                    if g.size.width >= 1320 {
-                        stage.frame(width: min(420, g.size.width - 960))
-                        Divider()
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack { Spacer(minLength: 0); TopControls(m: m) }
-                        TabStrip(m: m, symbols: true)
-                        StatusStrip(m: m, pluginNote: true)
-                        HiddenPagesNotice(m: m)
-                        PageContent(m: m).environment(\.stageShown, g.size.width >= 1320)
-                    }
-                    .padding(14)
-                }
-            }
-            Divider()
-            XPlaneFooter(m: m).padding(.horizontal, 14).padding(.vertical, 8)
-        }
-        .background(Color.skinGround)
-    }
-    private var stage: some View {
-        VStack(spacing: 10) {
-            Picker("Side", selection: Binding(get: { m.side }, set: { m.side = $0 })) {
-                ForEach(DeviceSide.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            .labelsHidden().pickerStyle(.segmented).fixedSize()
-            // A click on a number opens that button in the Buttons page.
-            ButtonPicture(m: m, side: m.side) { m.open(6) }
-                .padding(6)
-                .background(RoundedRectangle(cornerRadius: 14).fill(
-                    RadialGradient(colors: [Color.gray.opacity(0.45), Color.gray.opacity(0.12)],
-                                   center: .center, startRadius: 0, endRadius: 420)))
-            PictureKey()
-            StickScreen(lines: m.screen)
-        }
-        .padding(12)
-        .onChange(of: m.btn) { now in
-            if !m.side.places.contains(where: { $0.0 == now }), let other = DeviceSide.of(now) { m.side = other }
-        }
     }
 }
 
@@ -431,6 +366,7 @@ struct SkinsTab: View {
         let dark = wanted == "dark" || (wanted == "auto" && scheme == .dark)
         let hue = NSColor(accent).usingColorSpace(.sRGB)?.hueComponent ?? 0.6
         let paper = !dark ? Color.white : skin.layout == "classic" ? Color(red: 0.16, green: 0.16, blue: 0.17)
+            : skin.layout == "workbench" ? Color(hue: 0.625, saturation: 0.21, brightness: 0.12)
             : Color(hue: hue, saturation: 0.4, brightness: 0.2)
         let ink = dark ? Color.white : Color.black
         return Button { m.chooseSkin(skin.folder) } label: {

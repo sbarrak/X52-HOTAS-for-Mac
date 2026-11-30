@@ -133,8 +133,8 @@ private struct HomePage: View {
     }
 }
 
-/// Command-1 to 9 and 0 while a page is open: the tiles that carry them are not on show.
-private struct PageKeys: View {
+/// Command-1 to 9 and 0 where no button of every page is on show (a page of Home Base, Hangar's groups).
+struct PageKeys: View {
     @ObservedObject var m: Model
     var body: some View {
         ZStack {

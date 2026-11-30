@@ -358,10 +358,37 @@ struct XPlaneFooter: View {
     @ObservedObject var m: Model
     var stacked = false   // one thing under the other, for a narrow column
     var compact = false   // one line without the folder paths, which are in the tips
+    var line = false      // one line with the folder paths, across a wide window
     // The folder paths: always in Advanced, and in Basic only while X-Plane (or its command list) is not found.
     private var showFolders: Bool { m.advanced || m.xplane.isEmpty || x52_catalog_size(0) == 0 }
     var body: some View {
-        if compact { oneLine } else { full }
+        if compact { oneLine } else if line { wideLine } else { full }
+    }
+    private var wideLine: some View {
+        HStack(spacing: 10) {
+            if showFolders && !m.xplane.isEmpty { xplanePath }
+            Text(m.xplane.isEmpty ? "X-Plane 12 was not found. Choose its folder to install the plugin."
+                 : m.pluginState == 2 ? "Plugin installed" : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed")
+                .font(.caption).foregroundStyle(!m.xplane.isEmpty && m.pluginState == 2 ? Color.green : Color.orange)
+                .lineLimit(1).fixedSize()
+            if !m.xplane.isEmpty && m.pluginState != 2 {
+                Button(m.pluginState == 1 ? "Update plugin" : "Install plugin") { m.installPlugin() }.controlSize(.small).fixedSize()
+            }
+            if !m.pluginMessage.isEmpty {
+                Text(m.pluginMessage).font(.caption).lineLimit(1).truncationMode(.tail).help(m.pluginMessage)
+            }
+            if showFolders {
+                Text(m.folder).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                    .help("Where the profiles are saved")
+            }
+            Spacer(minLength: 8)
+            Button("Open guides") { m.openGuides() }.controlSize(.small).fixedSize()
+                .help("The folder with the manual and the button maps (Documents/X52 Pro)")
+            if showFolders {
+                Button("X-Plane folder...") { m.chooseXPlaneFolder() }.controlSize(.small).fixedSize()
+                    .help("Profiles are saved in \(m.folder)")
+            }
+        }
     }
     private var oneLine: some View {
         HStack(spacing: 8) {

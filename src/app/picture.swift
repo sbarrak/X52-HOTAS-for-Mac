@@ -68,13 +68,28 @@ struct DevicePhoto: View {
     }
 }
 
+/// Something on a photo that opens a page, at a place in the picture's own pixels.
+struct PhotoZone: Identifiable {
+    let label: String
+    let symbol: String
+    let x: CGFloat
+    let y: CGFloat
+    let page: Int
+    var id: String { "\(label) \(x) \(y)" }
+}
+
 /// A photo with its buttons: a point on each button, and its number out in a column beside the device, joined by
 /// a line. A click on a number chooses the button; the arrows move to the nearest button in that direction.
 struct ButtonPicture: View {
     @ObservedObject var m: Model
     let side: DeviceSide
+    var zones: [PhotoZone] = []
     var onPick: () -> Void = {}
     @Environment(\.glass) private var glass
+    @Environment(\.colorScheme) private var scheme
+    /// Hangar: dark numbers ringed in the skin's colour, and a soft shadow under the device.
+    private var hangar: Bool { m.skin.layout == "workbench" }
+    private var shadowed: Bool { glass || hangar }
 
     var body: some View {
         if let found = DevicePictures.find(side, m) {
@@ -89,17 +104,22 @@ struct ButtonPicture: View {
                 ZStack(alignment: .topLeading) {
                     Image(nsImage: found.image).resizable()
                         .frame(width: side.size.width * scale, height: side.size.height * scale)
-                        .shadow(color: .black.opacity(glass ? 0.28 : 0), radius: glass ? 16 : 0, y: glass ? 10 : 0)
+                        .shadow(color: .black.opacity(!shadowed ? 0 : hangar && scheme == .dark ? 0.45 : hangar ? 0.2 : 0.28),
+                                radius: shadowed ? 16 : 0,
+                                y: shadowed ? 10 : 0)
                         .offset(x: origin.x, y: origin.y)
                         .accessibilityHidden(true)
                     if found.numbered {
                         marks(g.size, anchors: side.places.map { CGPoint(x: origin.x + $0.1 * scale, y: origin.y + $0.2 * scale) },
                               left: origin.x + box.minX * scale - gap, right: origin.x + box.maxX * scale + gap,
                               split: origin.x + side.split * scale, radius: radius)
+                        ForEach(zones) { zone in
+                            chip(zone).position(x: origin.x + zone.x * scale, y: origin.y + zone.y * scale)
+                        }
                     }
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
-                .modifier(ClipUnlessShadowed(shadowed: glass))
+                .modifier(ClipUnlessShadowed(shadowed: shadowed))
             }
             .modifier(QuietFocus())
             .arrowKeys(left: { move(-1, 0) }, right: { move(1, 0) }, up: { move(0, -1) }, down: { move(0, 1) })
@@ -149,13 +169,17 @@ struct ButtonPicture: View {
     private func number(_ button: Int, radius: CGFloat) -> some View {
         let chosen = m.btn == button
         let programmed = !str(x52_bind_summary(Int32(button), Int32(m.btnLayer))).isEmpty
+        // The skin's colour as it is, not deepened for a light window: the numbers bring their own ground.
+        let amber = Color(hex: m.skin.accent) ?? .accentColor
+        let ink: Color = hangar ? (chosen ? .black : .white) : chosen ? Color.onAccentSkin(m) : .black
+        let fill: Color = hangar ? (chosen ? amber : .black.opacity(0.78)) : chosen ? Color.accentSkin(m) : .white
         return Button { m.btn = button; onPick() } label: {
             Text("\(button)")
                 .font(.system(size: radius * 0.92, weight: .bold).monospacedDigit())
-                .foregroundStyle(chosen ? Color.onAccentSkin(m) : .black)
+                .foregroundStyle(ink)
                 .frame(width: radius * 2, height: radius * 2)
-                .background(Circle().fill(chosen ? Color.accentSkin(m) : .white))
-                .overlay(Circle().strokeBorder(.black.opacity(0.85), lineWidth: 1.5))
+                .background(Circle().fill(fill))
+                .overlay(Circle().strokeBorder(hangar ? amber : .black.opacity(0.85), lineWidth: 1.5))
                 .overlay(alignment: .topTrailing) {
                     if programmed {
                         Circle().fill(Color.green).frame(width: 8, height: 8)
@@ -167,6 +191,25 @@ struct ButtonPicture: View {
         .buttonStyle(.plain).insideStop()
         .help(str(x52_button_name(Int32(button))))
         .accessibilityLabel("Button \(button), \(str(x52_button_name(Int32(button))))\(programmed ? ", programmed" : "")")
+    }
+
+    private func chip(_ zone: PhotoZone) -> some View {
+        let on = m.tab == zone.page
+        let cyan = Color(red: 0.36, green: 0.82, blue: 0.95)
+        return Button { m.open(zone.page) } label: {
+            HStack(spacing: 4) {
+                Image(systemName: zone.symbol).font(.system(size: 9, weight: .semibold)).accessibilityHidden(true)
+                Text(zone.label).font(.system(size: 10, weight: .semibold)).lineLimit(1)
+            }
+            .fixedSize()
+            .foregroundStyle(on ? .black : cyan)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(Capsule().fill(on ? cyan : .black.opacity(0.72)))
+            .overlay(Capsule().strokeBorder(cyan, lineWidth: 1.2))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain).insideStop()
+        .help("\(zone.label): \(pageTitle(zone.page))")
     }
 
     private func move(_ dx: CGFloat, _ dy: CGFloat) {
