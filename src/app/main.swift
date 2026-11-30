@@ -47,7 +47,9 @@ final class Model: ObservableObject {
     @Published var key = "default"
     @Published var folder = ""
     @Published var xplane = ""          // the X-Plane 12 folder in use ("" when none was found)
-    @Published var tab = 0              // selected tab of the settings window
+    @Published var tab = 0 {            // selected tab of the settings window
+        didSet { if tab != oldValue { DispatchQueue.main.async { [weak self] in self?.sightChanged() } } }
+    }
     @Published var searchOpen = false   // the search panel is showing
     @Published var reveal = ""          // the place on a tab the search asked to scroll to
     // Basic or Advanced: how much the window shows. An app preference, never part of a profile. The first one is
@@ -114,7 +116,8 @@ final class Model: ObservableObject {
     private var ignoreCopyUntil = Date.distantPast
 
     private var timer: Timer?
-    private var slow = 0
+    private var stickDone = 0.0, refreshDone = 0.0, listDone = 0.0   // when each last ran (see schedule)
+    private var awake: NSObjectProtocol?   // held while the stick needs full speed, so macOS does not slow a hidden app
 
     func start() {
         let d = UserDefaults.standard
@@ -129,17 +132,71 @@ final class Model: ObservableObject {
         folder = str(x52_dir())
         loginItem = SMAppService.mainApp.status == .enabled
         revision = -1
-        if timer == nil {
-            let t = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in self?.tick() }
-            RunLoop.main.add(t, forMode: .common)   // keeps running while a menu or slider is tracked
-            timer = t
-        }
+        listDone = 0
         tick()
+        schedule(0.05)
+    }
+
+    // Whether any window of the app can be seen, and whether one that moves with the stick can.
+    private func sight() -> (visible: Bool, live: Bool) {
+        if snapshotMode { return (true, true) }
+        let app = NSApp.delegate as? AppDelegate
+        func seen(_ w: NSWindow?) -> Bool {
+            guard let w = w, !NSApp.isHidden else { return false }
+            return w.isVisible && !w.isMiniaturized && w.occlusionState.contains(.visible)
+        }
+        let main = seen(app?.window), calibration = seen(app?.calibrationWindow)
+        let visible = main || calibration || seen(app?.pagesWindow) || seen(app?.setupWindow) || seen(app?.searchHelpWindow)
+        return (visible, calibration || (main && (tab == 4 || tab == 7)))
+    }
+
+    private func schedule(_ interval: Double) {
+        if let t = timer, t.isValid, abs(t.timeInterval - interval) < 0.001 { return }
+        timer?.invalidate()
+        let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in self?.turn() }
+        t.tolerance = interval * 0.1
+        RunLoop.main.add(t, forMode: .common)   // keeps running while a menu or slider is tracked
+        timer = t
+    }
+
+    // One turn of the timer: the stick work and the window refresh, each at its own pace (core/refresh.h).
+    private func turn() {
+        let see = sight()
+        let stick = x52_interval(0, see.visible ? 1 : 0, see.live ? 1 : 0)
+        let window = x52_interval(1, see.visible ? 1 : 0, see.live ? 1 : 0)
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - stickDone >= stick * 0.8 {
+            stickDone = now
+            x52_tick()
+        }
+        if now - refreshDone >= window * 0.8 {
+            refreshDone = now
+            refresh()
+        }
+        let fast = stick <= 0.05
+        if fast && awake == nil {
+            awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Driving the X52")
+        } else if !fast, let a = awake {
+            ProcessInfo.processInfo.endActivity(a)
+            awake = nil
+        }
+        schedule(min(stick, window))
+    }
+
+    // A window appeared, disappeared or was uncovered: read everything at once and take up the right pace.
+    func sightChanged() {
+        guard timer != nil else { return }
+        refreshDone = 0
+        listDone = 0
+        stickDone = 0
+        turn()
     }
 
     func stop() {
         timer?.invalidate()
         timer = nil
+        if let a = awake { ProcessInfo.processInfo.endActivity(a) }
+        awake = nil
         x52_stop()
     }
 
@@ -164,8 +221,14 @@ final class Model: ObservableObject {
         }
     }
 
+    // After a change made in the window: do the stick work and refresh at once.
     func tick() {
         x52_tick()
+        refresh()
+    }
+
+    // Reads what the window shows. Only what changed is published.
+    private func refresh() {
         followPress()
         set(\.connected, x52_connected() != 0)
         set(\.isPro, x52_is_pro() != 0 || x52_connected() == 0)
@@ -217,8 +280,9 @@ final class Model: ObservableObject {
                 set(\.pagePreviewLive, x52_page_preview_live(i) != 0)
             }
         }
-        slow += 1
-        if slow % 40 == 1 {
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - listDone >= 2 {
+            listDone = now
             set(\.profiles, str(x52_profiles()).split(separator: "\n").map(String.init))
             set(\.standardKeys, Set(profiles.filter { x52_profile_standard($0) != 0 }))
             set(\.key, str(x52_key()))
@@ -3364,6 +3428,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit X52 Pro", action: #selector(quit), keyEquivalent: "q").target = self
         installEditMenu()
+        // Shown, hidden, minimised, covered or uncovered: the refresh pace follows.
+        for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification,
+                     NSWindow.didDeminiaturizeNotification, NSApplication.didHideNotification, NSApplication.didUnhideNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                DispatchQueue.main.async { self?.model.sightChanged() }
+            }
+        }
         // After the window has gone, see whether any is left.
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] _ in
             DispatchQueue.main.async { self?.leaveDockIfNoWindow() }
@@ -3518,6 +3589,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        model.tick()   // the window may be hidden and refreshed only now and then
         statusLine.title = model.statusText
         model.loginItem = SMAppService.mainApp.status == .enabled
         loginLine.state = model.loginItem ? .on : .off

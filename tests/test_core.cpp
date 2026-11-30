@@ -17,6 +17,7 @@
 #include "../src/core/mfd.h"
 #include "../src/core/pages.h"
 #include "../src/core/profile.h"
+#include "../src/core/refresh.h"
 #include "../src/core/search.h"
 #include "../src/core/skin.h"
 #include <sys/stat.h>
@@ -1597,6 +1598,36 @@ TEST(every_shipped_skin_can_be_used) {
         CHECK_EQ(all[i].name, std::string(expected[i]));
         CHECK(all[i].error.empty());
     }
+}
+
+TEST(driving_the_stick_stays_fast_even_when_hidden) {
+    Activity a;
+    a.driving = true;
+    CHECK_EQ(stickInterval(a), kFast);
+    CHECK_EQ(refreshInterval(a), kHidden);
+}
+
+TEST(calibration_and_demo_stay_fast_when_hidden) {
+    Activity a;
+    a.busy = true;
+    CHECK_EQ(stickInterval(a), kFast);
+}
+
+TEST(a_hidden_app_that_does_not_drive_the_stick_rests) {
+    Activity a;
+    a.live = true;   // the last page was Test, but nothing can be seen
+    CHECK_EQ(stickInterval(a), kStickIdle);
+    CHECK_EQ(refreshInterval(a), kHidden);
+}
+
+TEST(a_visible_window_refreshes_slower_unless_it_moves_with_the_stick) {
+    Activity a;
+    a.visible = true;
+    CHECK_EQ(stickInterval(a), kVisible);
+    CHECK_EQ(refreshInterval(a), kVisible);
+    a.live = true;
+    CHECK_EQ(stickInterval(a), kFast);
+    CHECK_EQ(refreshInterval(a), kFast);
 }
 
 int main() { return runAllTests(); }

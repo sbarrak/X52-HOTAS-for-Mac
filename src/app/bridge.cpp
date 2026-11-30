@@ -13,6 +13,7 @@
 #include <map>
 #include <sstream>
 
+#include "../core/refresh.h"
 #include "../core/search.h"
 #include "../core/skin.h"
 #include "../core/catalog.h"
@@ -237,6 +238,15 @@ void x52_stop(void) {
 
 void x52_tick(void) {
     if (agent) agent->tick();
+}
+
+double x52_interval(int which, int visible, int live) {
+    Activity a;
+    a.driving = agent && agent->connected() && !agent->pluginActive();
+    a.busy = agent && (agent->calibrating() || agent->demoRunning());
+    a.visible = visible != 0;
+    a.live = live != 0;
+    return which == 0 ? stickInterval(a) : refreshInterval(a);
 }
 
 int x52_connected(void) { return agent && agent->connected(); }

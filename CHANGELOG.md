@@ -6,6 +6,7 @@
 - **Skin files (#151).** `Documents/X52 Pro/Skins` holds one folder per skin, installed with the guides.
 
 ### Changed
+- **The app does less when there is less to see (#151).** The work for the stick and the refreshing of the window are now separate. Test, Axes and calibration refresh 20 times a second as before, other pages 5 times, and a minimised, hidden or covered window every 2 seconds; opening it reads everything at once. While the app drives the stick, calibrates or plays the Demo, the stick work stays at 20 times a second even when hidden, and macOS is asked not to slow it. While X-Plane's plugin drives the stick, or none is connected, a hidden app looks once a second.
 - **Documents/X52 Pro is organised in folders (#151).** The button maps are in `Aircraft Guides`, the manual and the uninstall guide in `Manual`, the skins in `Skins`. Running the setup moves what an earlier version put at the top; your own files stay where they are.
 
 ## 1.9.2
