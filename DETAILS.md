@@ -168,6 +168,8 @@ X-Plane aircraft, see `profiles/README.md`) say `standard = 1`, and the app and 
 you can always go back to the original. The settings window shows a lock and **Save as new profile...** while
 one is selected, and the profile pickers list them in their own **Ready-made profiles** group.
 
+- From the keyboard: Tab to the profile picker and press Return or Space. Up and Down move through the list, Right and
+  Left open and close a group, Return or Space chooses a profile and Escape closes the list (macOS 13: Tab and Space).
 - Change anything on a ready-made profile in the app (lights, alarms, buttons, screen pages, axes) and it asks
   for a name first: your change, and any after it, go into a new profile of yours, which the app switches to.
   Cancel drops the change.

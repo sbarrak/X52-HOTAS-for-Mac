@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.2
+
+### Changed
+- **Profile list from the keyboard (#149).** The list of profiles now works like the other lists: it opens on the profile in use, **Up** and **Down** move through it, **Right** and **Left** open and close a group, **Return** or **Space** chooses and **Escape** closes. **Return** also opens it. Moving does not change the profile; choosing does. On macOS 13, Tab and Space work as before.
+
 ## 1.9.1
 
 ### Fixed
