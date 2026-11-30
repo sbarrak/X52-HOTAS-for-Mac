@@ -26,12 +26,26 @@ final class FocusGlow {
             // Tab and the arrows move the keyboard; a click puts it away.
             if event.type != .keyDown { self?.keyboard = false }
             else if [48, 123, 124, 125, 126].contains(Int(event.keyCode)) { self?.keyboard = true }
+            if event.type == .keyDown && FocusGlow.tabbedOn(event) { return nil }
             return event
         }
         // Posted after each turn of events: the focus, scrolling and resizing are all followed from here.
         NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: .main) { [weak self] note in
             if let w = note.object as? NSWindow { self?.update(w) }
         }
+    }
+
+    /// Tab and Shift-Tab always move to the next or previous control, also out of a menu that is moved through with
+    /// the arrows (which otherwise kept the keyboard). A text being typed keeps its own handling of Tab, and so do
+    /// windows that are not drawn by this app (file panels).
+    private static func tabbedOn(_ event: NSEvent) -> Bool {
+        guard event.keyCode == 48, event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+              let window = event.window, let content = window.contentView,
+              String(describing: type(of: content)).contains("NSHostingView"),
+              !(window.firstResponder is NSTextView) else { return false }
+        let before = window.firstResponder
+        if event.modifierFlags.contains(.shift) { window.selectPreviousKeyView(nil) } else { window.selectNextKeyView(nil) }
+        return window.firstResponder !== before   // nowhere to go: let the system try
     }
 
     /// The control that has the keyboard in `window`, and whether it is a text being typed.

@@ -48,7 +48,7 @@ final class Model: ObservableObject {
     @Published var folder = ""
     @Published var xplane = ""          // the X-Plane 12 folder in use ("" when none was found)
     @Published var tab = 0 {            // selected tab of the settings window
-        didSet { if tab != oldValue { DispatchQueue.main.async { [weak self] in self?.sightChanged() } } }
+        didSet { if tab != oldValue { clearOpen = false; DispatchQueue.main.async { [weak self] in self?.sightChanged() } } }
     }
     @Published var searchOpen = false   // the search panel is showing
     @Published var reveal = ""          // the place on a tab the search asked to scroll to
@@ -94,6 +94,7 @@ final class Model: ObservableObject {
     @Published var calibrating = false
     @Published var calLive: [Int: CalAxis] = [:]   // the stick axes while the calibration window is open
     @Published var calibrationOpen = false
+    @Published var clearOpen = false              // the Buttons page's list of buttons to set to Do nothing is open
     @Published var skins = [SkinInfo()]           // what the skins folder offers, Classic first
     @Published var skinFolder = UserDefaults.standard.string(forKey: "skin") ?? "Classic"   // chooseSkin keeps it
     @Published var skinNotice = ""                // why the chosen skin is not shown
@@ -1824,13 +1825,28 @@ struct StepList: View {
 // The buttons this profile programs: each needs to be set to Do nothing in X-Plane's Settings > Joystick.
 struct ClearList: View {
     @ObservedObject var m: Model
+    @Binding var open: Bool
     var body: some View {
         let rows = str(x52_bound_buttons()).split(separator: "\n").map {
             $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
         }.filter { $0.count >= 5 }
         let still = rows.filter { !$0[4].isEmpty && $0[4] != "sim/none/none" }.count
-        DisclosureGroup("Set to Do nothing in X-Plane: \(rows.count) button\(rows.count == 1 ? "" : "s")"
-                        + (still > 0 ? ", \(still) still set in X-Plane" : "")) {
+        let title = "Set to Do nothing in X-Plane: \(rows.count) button\(rows.count == 1 ? "" : "s")"
+            + (still > 0 ? ", \(still) still set in X-Plane" : "")
+        // Not a DisclosureGroup: that gives its content all the height it asks for, so a long list would not scroll.
+        VStack(alignment: .leading, spacing: 0) {
+            Button { open.toggle() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption).foregroundStyle(.secondary)
+                        .frame(width: 12).accessibilityHidden(true)
+                    Text(title)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(open ? "open" : "closed")
+            if open {
+            ScrollView {
             VStack(alignment: .leading, spacing: 3) {
                 if rows.isEmpty {
                     Text("No button is programmed here yet.").foregroundStyle(.secondary)
@@ -1857,6 +1873,10 @@ struct ClearList: View {
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             }
             .padding(.top, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: .infinity)
+            }
         }
     }
 }
@@ -1949,6 +1969,8 @@ struct ButtonsTab: View {
                     .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("Show buttons as")
                 }
             }
+            // The open list takes the place of the buttons and their editor, so it never pushes anything out of the window.
+            if !m.clearOpen {
             HStack(alignment: .top, spacing: 14) {
                 if pictures && m.pictureView {
                     ButtonPicturePane(m: m).frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
@@ -1987,7 +2009,8 @@ struct ButtonsTab: View {
                 }
                 .frame(minWidth: pictures ? 420 : 330)
             }
-            ClearList(m: m)
+            }
+            ClearList(m: m, open: Binding(get: { m.clearOpen }, set: { m.clearOpen = $0 }))
             if m.advanced {
                 HelpLine(topic: "button numbers", short: "Button numbers", long: "The numbers are the usual X52 button numbers (JOY1 to JOY39 in Windows lists): 9 and 10 are toggle 1 up and down, 11 and 12 toggle 2, 13 and 14 toggle 3, 15 the trigger's second stage, 16 the mouse button, 17 to 19 the scroll wheel, 20 to 23 the stick's hat, 24 to 27 the throttle's hat, 40 to 43 the stick's main hat (POV 1, which the stick reports as a hat switch, not as buttons: a diagonal holds two), 44 to 47 the throttle's mouse nub (arrows), 48 to 51 the nub pushed all the way (Shift + arrows, a faster pan), 28 to 30 the mode dial, 31 the clutch.")
             }

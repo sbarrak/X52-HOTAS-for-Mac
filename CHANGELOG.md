@@ -2,6 +2,10 @@
 
 ## 2.0.0
 
+### Fixed
+- **The list of buttons to set to Do nothing trapped the window (#151).** Symptom: opening **Set to Do nothing in X-Plane** with many buttons filled the window with the list; the controls, the line that closes it and the other pages were out of sight. Cause: the expander gave the list all the height it asked for, so it did not scroll. Fix: the open list takes the place of the buttons and their editor and scrolls there. Fixed in 2.0.0.
+- **Tab stayed in a menu moved through with the arrows (#151).** Symptom: after the arrows in a skin's menu, Tab did not go on to the next control. Fix: Tab and Shift-Tab move to the next or previous control from anywhere outside a text being typed. Fixed in 2.0.0.
+
 ### Added
 - **Skins (#151).** A **Skins** tab chooses how the window looks: **Classic** (the window as before, and the default), **Glass Cockpit** (pages with a floating dock), **Navigator** (a sidebar), **Hangar** (dark, with the stick beside the pages), **Home Base** (tiles with previews), **Instrument Deck** (a monitor of what the stick is doing) and **Briefing** (a menu column with sliding pages). Every skin has the same pages, search, profile controls and plugin switch. **Use the Classic skin** in the menu bar icon's menu always goes back. A skin is a folder in `Documents/X52 Pro/Skins` with a `skin.txt` that picks a layout, light or dark, and a colour; it holds no code, and a broken or missing one gives Classic.
 - **The buttons on a picture (#151).** In every skin but Classic, the Buttons page can show the stick and throttle with each button's number in a column beside the device, joined to it by a line; a click or the arrow keys choose a button. The photos are X-Plane's own, read from your X-Plane folder, or your own `stick.png`, `throttle.png` and `throttle-top.png` of the same shape in a skin's folder.
