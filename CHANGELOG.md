@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1
+
+### Fixed
+- **Tab skipped buttons and check boxes in the app (#143).** Symptom: with **Keyboard navigation** off in System Settings, Tab moved only between text boxes, the tabs and the light colours; buttons, check boxes, steppers, dropdowns and the Basic / Advanced switch could not be reached. Cause: the app asked for full keyboard navigation in its own preferences, but macOS reads that setting only from the system-wide ones. Fix: X52 Pro answers AppKit's keyboard check for its own windows, using an undocumented macOS method; if a later macOS drops it, Tab behaves as the system setting says. No system setting is changed. Fixed in 1.8.1.
+
 ## 1.8.0
 
 ### Added

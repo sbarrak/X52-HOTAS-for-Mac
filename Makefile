@@ -20,6 +20,7 @@ MAC    = src/mac/x52device.cpp src/mac/x52input.cpp src/mac/keysend.cpp src/mac/
 PLUGIN = src/plugin/plugin.cpp src/plugin/ui.cpp src/plugin/store.cpp
 AGENT  = src/app/agent.cpp src/plugin/store.cpp
 SETUP  = src/mac/setup.cpp
+KEYBOARD = src/app/keyboard.cpp
 HEADERS = $(wildcard src/core/*.h src/mac/*.h src/plugin/*.h src/app/*.h)
 
 XPDEFS = -DXPLM200=1 -DXPLM210=1 -DXPLM300=1 -DXPLM301=1 -DXPLM303=1 -DXPLM400=1 -DAPL=1 -DIBM=0 -DLIN=0 \
@@ -32,7 +33,7 @@ XPL = $(BIN)/X52Pro.xpl
 
 APP = $(BIN)/X52Pro.app
 APPBIN = $(APP)/Contents/MacOS/X52Pro
-APPSRC = src/app/bridge.cpp $(AGENT) $(SETUP) $(CORE) $(DOCX) $(MAC)
+APPSRC = src/app/bridge.cpp $(KEYBOARD) $(AGENT) $(SETUP) $(CORE) $(DOCX) $(MAC)
 
 all: test $(XPL) $(BIN)/x52probe $(BIN)/x52manual app
 
@@ -61,13 +62,18 @@ build/test_simlink: tests/test_simlink.cpp tests/check.h src/mac/simlink.cpp src
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_simlink.cpp src/mac/simlink.cpp
 
+build/test_keyboard: tests/test_keyboard.cpp tests/check.h $(KEYBOARD) src/app/bridge.h
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -o $@ tests/test_keyboard.cpp $(KEYBOARD) -framework AppKit -lobjc
+
 build/test_setup: tests/test_setup.cpp tests/check.h $(SETUP) src/mac/xplane.cpp src/plugin/store.cpp $(CORE) $(HEADERS)
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_setup.cpp $(SETUP) src/mac/xplane.cpp src/plugin/store.cpp $(CORE)
 
-test: build/test_setup build/test_core build/test_plugin build/test_agent build/test_xplane build/test_simlink build/test_manual
+test: build/test_setup build/test_core build/test_plugin build/test_agent build/test_xplane build/test_simlink build/test_manual build/test_keyboard
 	./build/test_simlink
 	./build/test_xplane
+	./build/test_keyboard
 	./build/test_setup
 	./build/test_core
 	./build/test_manual
