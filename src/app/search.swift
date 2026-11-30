@@ -41,7 +41,7 @@ extension Model {
         guard let kind = parts.first else { return }
         let rest = parts.count > 1 ? parts[1] : ""
         func show(_ number: Int, _ place: String = "") {
-            tab = number
+            open(number)
             reveal = place
         }
         switch kind {
@@ -84,7 +84,7 @@ extension Model {
             importName = str(x52_import_suggest(importFrom))
             importNote = ""
             importOpen = true
-            tab = 6
+            open(6)
         case "new_blank": newBlank()
         case "save_as": x52_copy_ask()
         case "delete": if canDelete { deleteCurrent() }

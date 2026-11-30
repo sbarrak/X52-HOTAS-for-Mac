@@ -25,6 +25,9 @@ Let the user pick how the app looks, with at least the usability of 1.9.2. Visua
 2. Skins loaded as compiled bundles: new layouts without an app update, but fragile and a security risk. Rejected.
 3. **Chosen:** the app holds the pages and a few layouts; a skin file picks a layout, colours and pictures.
 
+Hangar shows the photo beside the pages from 1240 points of width; there the Buttons page keeps its list, so the
+stick is drawn once. In a narrower window the Buttons page offers the picture itself.
+
 ## Rules
 - All pages are shared. A layout only arranges the window around them.
 - Every layout offers: all pages (Basic/Advanced rules apply), ⌘1–⌘9, search and ⌘K, profile picker and menu,

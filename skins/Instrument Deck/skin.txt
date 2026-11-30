@@ -4,4 +4,3 @@ name = Instrument Deck
 layout = deck
 order = 6
 appearance = auto
-accent = #4FB8E8

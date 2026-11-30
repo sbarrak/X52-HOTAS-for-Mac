@@ -4,4 +4,3 @@ name = Glass Cockpit
 layout = glass
 order = 2
 appearance = auto
-accent = #2F7CF6

@@ -13,6 +13,7 @@
 #include <map>
 #include <sstream>
 
+#include "../core/callouts.h"
 #include "../core/refresh.h"
 #include "../core/search.h"
 #include "../core/skin.h"
@@ -160,6 +161,12 @@ const char* x52_setup_report(int which) {
     static std::string s;
     s = joined(which == 0 ? installReport.done : which == 1 ? installReport.kept : installReport.failed);
     return s.c_str();
+}
+void x52_callouts(const double* anchors, int count, double width, double height, double radius, double* out) {
+    std::vector<Spot> a;
+    for (int i = 0; i < count; ++i) a.push_back({anchors[2 * i], anchors[2 * i + 1]});
+    std::vector<Spot> n = placeCallouts(a, width, height, radius);
+    for (int i = 0; i < count; ++i) out[2 * i] = n[i].x, out[2 * i + 1] = n[i].y;
 }
 const char* x52_skins_dir(void) {
     static std::string s;

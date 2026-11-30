@@ -5,6 +5,7 @@
 #include "check.h"
 #include <cmath>
 #include "../src/core/axes.h"
+#include "../src/core/callouts.h"
 #include "../src/core/catalog.h"
 #include "../src/core/demo.h"
 #include "../src/core/xpjoy.h"
@@ -1628,6 +1629,39 @@ TEST(a_visible_window_refreshes_slower_unless_it_moves_with_the_stick) {
     a.live = true;
     CHECK_EQ(stickInterval(a), kFast);
     CHECK_EQ(refreshInterval(a), kFast);
+}
+
+TEST(picture_numbers_never_cover_a_button_or_each_other) {
+    // The stick picture's buttons, in its 750 x 750 pixels, shown at several sizes.
+    const double stick[][2] = {{498, 209}, {462, 214}, {449, 78}, {479, 72}, {466, 119}, {386, 131}, {395, 78}, {418, 142},
+                               {527, 56}, {455, 393}, {186, 577}, {153, 629}, {215, 588}, {189, 640}, {245, 596}, {223, 648}};
+    for (double size : {400.0, 520.0, 750.0, 1200.0}) {
+        std::vector<Spot> a;
+        for (auto& p : stick) a.push_back({p[0] * size / 750, p[1] * size / 750});
+        const double r = 10;
+        std::vector<Spot> n = placeCallouts(a, size, size, r);
+        CHECK_EQ(n.size(), a.size());
+        int overlaps = 0, covering = 0, outside = 0, far = 0;
+        for (size_t i = 0; i < n.size(); ++i) {
+            if (n[i].x < r || n[i].y < r || n[i].x > size - r || n[i].y > size - r) ++outside;
+            if (std::hypot(n[i].x - a[i].x, n[i].y - a[i].y) > r * 12) ++far;
+            for (size_t j = 0; j < n.size(); ++j) {
+                if (j > i && std::hypot(n[i].x - n[j].x, n[i].y - n[j].y) < r * 2) ++overlaps;
+                if (std::hypot(n[i].x - a[j].x, n[i].y - a[j].y) < r + 3) ++covering;
+            }
+        }
+        CHECK_EQ(overlaps, 0);
+        CHECK_EQ(covering, 0);
+        CHECK_EQ(outside, 0);
+        CHECK_EQ(far, 0);
+    }
+}
+
+TEST(skins_is_a_tab_search_finds) {
+    Profile p;
+    bool found = false;
+    for (const SearchItem& s : searchItems(p, "default", {"default"}, 0)) found |= s.target == "tab:9" && !s.advanced;
+    CHECK(found);
 }
 
 int main() { return runAllTests(); }

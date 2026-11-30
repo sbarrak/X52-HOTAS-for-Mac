@@ -1,0 +1,364 @@
+// The controls around the pages. Every skin's window is put together from these, so each one offers the same
+// things: the pages, search, the profile, the plugin switch, the status, Demo, undo, the view, and X-Plane.
+import AppKit
+import SwiftUI
+
+/// The pages the window offers now, as (number, title).
+func pageTitle(_ tab: Int) -> String { tabList.first { $0.0 == tab }?.1 ?? "" }
+
+func pageSymbol(_ tab: Int) -> String {
+    switch tab {
+    case 6: return "target"
+    case 0: return "lightbulb"
+    case 1: return "waveform.path.ecg"
+    case 2: return "bell"
+    case 3: return "clock"
+    case 8: return "square.stack"
+    case 5: return "sun.max"
+    case 7: return "arrow.up.and.down.and.arrow.left.and.right"
+    case 4: return "checkmark.seal"
+    default: return "paintpalette"
+    }
+}
+
+extension View {
+    /// Command-1 to Command-9 for the first nine pages shown, Command-0 for the one after them (Skins).
+    @ViewBuilder func pageShortcut(_ position: Int) -> some View {
+        if position < 10 { keyboardShortcut(KeyEquivalent(Character(String((position + 1) % 10))), modifiers: .command) }
+        else { self }
+    }
+}
+func pageHelp(_ title: String, _ position: Int) -> String {
+    position < 10 ? "\(title) (Command-\((position + 1) % 10))" : title
+}
+
+struct PluginSwitch: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        Button {   // the switch for the X-Plane plugin: green on, red off
+            x52_set_plugin_enabled(m.pluginEnabled ? 0 : 1)
+            m.tick()
+        } label: {
+            HStack(spacing: 6) {
+                Circle().fill(m.pluginEnabled ? Color.green : Color.red).frame(width: 9, height: 9)
+                Text(m.pluginEnabled ? "Plugin on" : "Plugin off").lineLimit(1)
+            }
+            .frame(minWidth: 76)
+        }
+        .fixedSize()
+        .help("Switches the X-Plane plugin on or off. Off: the plugin does nothing in X-Plane, and X-Plane's own Joystick settings are in charge. Takes effect within a second and is kept until you switch it back on.")
+    }
+}
+
+struct StickStatus: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle().fill(m.pluginActive ? Color.blue : m.connected ? Color.green : Color.gray).frame(width: 9, height: 9)
+            Text(m.statusText).lineLimit(1).truncationMode(.middle).help(m.statusText)
+        }
+    }
+}
+
+struct UndoDeleteButton: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        if !m.lastDeleted.isEmpty {
+            Button("Undo delete") { m.undoDelete() }
+                .fixedSize()
+                .help("Brings back “\(profileTitle(m.lastDeleted))”")
+        }
+    }
+}
+
+struct ViewSwitch: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        Picker("View", selection: Binding(get: { m.advanced }, set: { m.setAdvanced($0) })) {
+            Text("Basic").tag(false)
+            Text("Advanced").tag(true)
+        }
+        .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("View")
+        .help("Basic shows the everyday settings, Advanced shows everything. Your profiles are not changed.")
+    }
+}
+
+struct ProfileMenu: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        Menu {
+            Button("New blank profile...") { m.newBlank() }
+            Button("Save as new profile...") { x52_copy_ask(); m.tick() }
+            Divider()
+            Button("Export Current Template...") { m.exportManual() }
+                .help("Fills the manual template with the profile in use and saves it as a Word file (for a PDF, use Save as PDF in Word)")
+            Button("Save a Built-In Template Blank Copy...") { m.saveBuiltInTemplateCopy() }
+                .help("Saves a blank copy of the built-in template, to open in Word and make a template of your own from")
+            Button("Choose Custom Template...") { m.chooseManualTemplate() }
+                .help("Uses a Word template of your own when you export the manual")
+            if !m.customTemplate.isEmpty {
+                Button("Use the Built-In Template") { m.useBuiltInTemplate() }
+                    .help("Goes back to the template that comes with the app")
+            }
+            Divider()
+            Button("Delete this profile...") { m.deleteCurrent() }.disabled(!m.canDelete)
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .menuStyle(.borderlessButton).fixedSize()
+        .help(m.canDelete ? "New, copy or delete a profile, or export its manual (Export Current Template)" : "New or copy a profile, or export its manual with Export Current Template (Default and ready-made profiles are never deleted)")
+    }
+}
+
+/// The profile in use and what can be done with it.
+struct ProfileControls: View {
+    @ObservedObject var m: Model
+    var minWidth: CGFloat = 200
+    var maxWidth: CGFloat = 280
+    var body: some View {
+        HStack(spacing: 8) {
+            ProfilePicker(m: m) { m.select($0) }
+                .frame(minWidth: minWidth, maxWidth: maxWidth)
+            ProfileMenu(m: m)
+        }
+    }
+}
+
+/// In Basic: says which hidden pages the profile in use has something in.
+struct HiddenPagesNotice: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        if !m.advanced {
+            let used = Int(x52_hidden_tabs())
+            let names = tabList.filter { used & (1 << $0.0) != 0 }.map { $0.1 }
+            if !names.isEmpty { AdvancedNotice(m: m, text: "In Advanced: " + names.joined(separator: ", ")) }
+        }
+    }
+}
+
+/// The page that is open. The same in every skin.
+struct PageContent: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !m.advanced && x52_hidden_settings(Int32(m.tab)) != 0 {
+                AdvancedNotice(m: m, text: "Advanced settings in use")
+            }
+            switch m.tab {
+            case 6: ButtonsTab(m: m)
+            case 0: LightsTab(m: m)
+            case 1: LiveTab(m: m)
+            case 2: AlarmsTab(m: m)
+            case 3: ScreenTab(m: m)
+            case 5: MasterTab(m: m)
+            case 7: AxesTab(m: m)
+            case 8: PagesTab(m: m)
+            case 9: SkinsTab(m: m)
+            default: TestTab(m: m)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// The page with a slide that follows the move: a later page comes in from the right, an earlier one (and the
+/// overview) from the left. No slide with Reduce Motion.
+struct SlidingPage: View {
+    @ObservedObject var m: Model
+    @Environment(\.accessibilityReduceMotion) private var still
+    var body: some View {
+        ZStack {
+            PageContent(m: m)
+                .padding(14)
+                .id(m.tab)
+                .transition(still ? .identity : .asymmetric(
+                    insertion: .offset(x: m.slideForward ? 60 : -60).combined(with: .opacity), removal: .identity))
+        }
+        .animation(still ? nil : .easeOut(duration: 0.22), value: m.tab)
+        .clipped()
+    }
+}
+
+/// The row of page buttons.
+struct TabStrip: View {
+    @ObservedObject var m: Model
+    var symbols = false
+    private func stepTab(_ d: Int) {
+        let tabs = visibleTabs(m.advanced)
+        guard let i = tabs.firstIndex(where: { $0.0 == m.tab }) else { return }
+        m.open(tabs[max(0, min(tabs.count - 1, i + d))].0)
+    }
+    var body: some View {
+        // With symbols when they all fit; otherwise as tightly as it takes; and in a window narrower still it
+        // scrolls, so no tab is ever hidden behind a ">>" menu.
+        if symbols {
+            ViewThatFits(in: .horizontal) {
+                row(symbols: true, padding: 9, spacing: 6)
+                row(symbols: false, padding: 10, spacing: 5)
+                scrolling
+            }
+        } else {
+            scrolling
+        }
+    }
+    private var scrolling: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                row(symbols: false, padding: symbols ? 9 : 12, spacing: 6)
+            }
+            .onChange(of: m.tab) { now in proxy.scrollTo(now) }
+        }
+    }
+    private func row(symbols: Bool, padding: CGFloat, spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(Array(visibleTabs(m.advanced).enumerated()), id: \.element.0) { n, entry in
+                let on = m.tab == entry.0 && !m.overview
+                Button { m.open(entry.0) } label: {
+                    HStack(spacing: 5) {
+                        if symbols { Image(systemName: pageSymbol(entry.0)).accessibilityHidden(true) }
+                        Text(entry.1).lineLimit(1).fixedSize()
+                    }
+                    .padding(.horizontal, padding).frame(height: 26)
+                    .background(on ? Color.accentSkin(m) : Color.secondary.opacity(0.15))
+                    .foregroundStyle(on ? Color.onAccentSkin(m) : Color.primary)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).insideStop()
+                .pageShortcut(n)
+                .help(pageHelp(entry.1, n))
+                .id(entry.0)
+            }
+        }
+        .arrowKeys(left: { stepTab(-1) }, right: { stepTab(1) })
+    }
+}
+
+/// A column of page buttons, in groups. `chevrons`: each row says it opens (and closes) its page.
+struct SkinPageList: View {
+    @ObservedObject var m: Model
+    var chevrons = false
+    private static let groups: [(String, [Int])] = [
+        ("Program", [6]), ("Lights", [0, 1, 2]), ("Screen", [3, 8, 5]), ("Stick", [7, 4]), ("App", [9])
+    ]
+    private func step(_ d: Int) {
+        let order = Self.groups.flatMap { $0.1 }.filter { id in visibleTabs(m.advanced).contains { $0.0 == id } }
+        guard let i = order.firstIndex(of: m.tab) else { return }
+        m.open(order[max(0, min(order.count - 1, i + d))])
+    }
+    var body: some View {
+        let tabs = visibleTabs(m.advanced)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Self.groups, id: \.0) { group in
+                    let ids = group.1.filter { id in tabs.contains { $0.0 == id } }
+                    if !ids.isEmpty {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(group.0).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                .padding(.leading, 8).accessibilityAddTraits(.isHeader)
+                            ForEach(ids, id: \.self) { id in row(id, tabs) }
+                        }
+                    }
+                }
+            }
+            .arrowKeys(up: { step(-1) }, down: { step(1) })
+        }
+    }
+    private func row(_ id: Int, _ tabs: [(Int, String)]) -> some View {
+        let n = tabs.firstIndex { $0.0 == id } ?? 10
+        let on = m.tab == id && !m.overview
+        return Button { chevrons && on ? m.showOverview() : m.open(id) } label: {
+            HStack(spacing: 8) {
+                Image(systemName: pageSymbol(id)).frame(width: 18).accessibilityHidden(true)
+                Text(pageTitle(id)).lineLimit(1)
+                Spacer(minLength: 4)
+                if chevrons { Image(systemName: on ? "chevron.down" : "chevron.right").font(.caption2).accessibilityHidden(true) }
+            }
+            .padding(.horizontal, 8).frame(height: 28)
+            .foregroundStyle(on ? Color.onAccentSkin(m) : Color.primary)
+            .background(RoundedRectangle(cornerRadius: 7).fill(on ? Color.accentSkin(m) : Color.clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).insideStop()
+        .pageShortcut(n)
+        .help(pageHelp(pageTitle(id), n))
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// X-Plane: the plugin's state, the messages, the folders and the guides.
+struct XPlaneFooter: View {
+    @ObservedObject var m: Model
+    var stacked = false   // one thing under the other, for a narrow column
+    var compact = false   // one line without the folder paths, which are in the tips
+    // The folder paths: always in Advanced, and in Basic only while X-Plane (or its command list) is not found.
+    private var showFolders: Bool { m.advanced || m.xplane.isEmpty || x52_catalog_size(0) == 0 }
+    var body: some View {
+        if compact { oneLine } else { full }
+    }
+    private var oneLine: some View {
+        HStack(spacing: 8) {
+            if !m.pluginMessage.isEmpty {
+                Text(m.pluginMessage).font(.caption).lineLimit(1).truncationMode(.tail).help(m.pluginMessage)
+            }
+            Text(m.xplane.isEmpty ? "X-Plane 12 was not found" : m.pluginState == 2 ? "Plugin installed"
+                 : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed")
+                .font(.caption).foregroundStyle(!m.xplane.isEmpty && m.pluginState == 2 ? Color.green : Color.orange)
+                .lineLimit(1).fixedSize().help(m.xplane.isEmpty ? "Choose its folder to install the plugin" : "X-Plane: \(m.xplane)")
+            if !m.xplane.isEmpty && m.pluginState != 2 {
+                Button(m.pluginState == 1 ? "Update plugin" : "Install plugin") { m.installPlugin() }.controlSize(.small).fixedSize()
+            }
+            Button("Open guides") { m.openGuides() }.controlSize(.small).fixedSize()
+                .help("The folder with the manual and the button maps (Documents/X52 Pro)")
+            if showFolders {
+                Button("X-Plane folder...") { m.chooseXPlaneFolder() }.controlSize(.small).fixedSize()
+                    .help("Profiles are saved in \(m.folder)")
+            }
+        }
+    }
+    private var full: some View {
+        VStack(alignment: .leading, spacing: stacked ? 6 : 12) {
+            HStack {
+                if m.xplane.isEmpty {
+                    Text("X-Plane 12 was not found. Choose its folder to install the plugin.")
+                        .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    if showFolders && !stacked { xplanePath }
+                    Text(m.pluginState == 2 ? "Plugin installed" : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed")
+                        .font(.caption).foregroundStyle(m.pluginState == 2 ? Color.green : Color.orange)
+                    if m.pluginState != 2 {
+                        Button(m.pluginState == 1 ? "Update plugin" : "Install plugin") { m.installPlugin() }
+                            .controlSize(.small)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            if stacked && showFolders && !m.xplane.isEmpty { xplanePath }
+            if !m.pluginMessage.isEmpty {
+                Text(m.pluginMessage).font(.caption).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                if showFolders {
+                    if stacked {
+                        // In a narrow column the profiles folder is in the button's tip.
+                    } else {
+                        Text(m.folder).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                            .help("Where the profiles are saved")
+                    }
+                }
+                if !stacked { Spacer() }
+                Button("Open guides") { m.openGuides() }.controlSize(.small).fixedSize()
+                    .help("The folder with the manual and the button maps (Documents/X52 Pro)")
+                if showFolders {
+                    Button("X-Plane folder...") { m.chooseXPlaneFolder() }.controlSize(.small).fixedSize()
+                        .help("Profiles are saved in \(m.folder)")
+                }
+                if stacked { Spacer(minLength: 0) }
+            }
+        }
+    }
+    private var xplanePath: some View {
+        Text("X-Plane: \(m.xplane)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            .truncationMode(.head).help("The X-Plane 12 folder in use")
+    }
+}

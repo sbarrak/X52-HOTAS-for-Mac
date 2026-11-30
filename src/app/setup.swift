@@ -102,6 +102,7 @@ final class SetupState: ObservableObject {
         kept = lines(x52_setup_report(1))
         failed = lines(x52_setup_report(2))
         step = 2
+        (NSApp.delegate as? AppDelegate)?.model.reloadSkins()   // the skins may be new
     }
 }
 

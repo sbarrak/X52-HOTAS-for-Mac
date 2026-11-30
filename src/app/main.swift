@@ -94,6 +94,15 @@ final class Model: ObservableObject {
     @Published var calibrating = false
     @Published var calLive: [Int: CalAxis] = [:]   // the stick axes while the calibration window is open
     @Published var calibrationOpen = false
+    @Published var skins = [SkinInfo()]           // what the skins folder offers, Classic first
+    @Published var skinFolder = UserDefaults.standard.string(forKey: "skin") ?? "Classic"   // chooseSkin keeps it
+    @Published var skinNotice = ""                // why the chosen skin is not shown
+    @Published var overview = false               // a layout's overview is showing instead of a page
+    @Published var slideForward = true            // which side the next page slides in from
+    @Published var side = DeviceSide.stick        // the photo shown
+    @Published var pictureView = UserDefaults.standard.object(forKey: "pictureView") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(pictureView, forKey: "pictureView") }
+    }
     @Published var calStep = 0           // calibration window: 0 start, 1 stick, 2 twist, 3 let go, 4 save, 5 saved
     @Published var calTwistSkipped = false
     @Published var calProblem = ""       // why Save was refused
@@ -132,6 +141,8 @@ final class Model: ObservableObject {
         folder = str(x52_dir())
         loginItem = SMAppService.mainApp.status == .enabled
         revision = -1
+        reloadSkins()
+        if timer == nil { overview = skin.startsOnOverview }   // the app opening, not a change of X-Plane folder
         listDone = 0
         tick()
         schedule(0.05)
@@ -147,7 +158,9 @@ final class Model: ObservableObject {
         }
         let main = seen(app?.window), calibration = seen(app?.calibrationWindow)
         let visible = main || calibration || seen(app?.pagesWindow) || seen(app?.setupWindow) || seen(app?.searchHelpWindow)
-        return (visible, calibration || (main && (tab == 4 || tab == 7)))
+        // The deck's monitor shows what is held and moved, so it moves with the stick too.
+        let monitor = overview && skin.layout == "deck"
+        return (visible, calibration || (main && (monitor || (!overview && (tab == 4 || tab == 7)))))
     }
 
     private func schedule(_ interval: Double) {
@@ -501,6 +514,11 @@ final class Model: ObservableObject {
         start()
     }
     // Opens the guides folder; when it is not there, the setup window, which installs it.
+    func openSkinsFolder() {
+        let dir = str(x52_skins_dir())
+        if FileManager.default.fileExists(atPath: dir) { NSWorkspace.shared.open(URL(fileURLWithPath: dir)) }
+        else { (NSApp.delegate as? AppDelegate)?.openSetup() }
+    }
     func openGuides() {
         let dir = str(x52_setup_guides_dir())
         if FileManager.default.fileExists(atPath: dir) { NSWorkspace.shared.open(URL(fileURLWithPath: dir)) }
@@ -1869,6 +1887,8 @@ struct ButtonLightDot: View {
 
 struct ButtonsTab: View {
     @ObservedObject var m: Model
+    @Environment(\.stageShown) private var stageShown
+    private var pictures: Bool { m.skin.pictures && !stageShown }
     var body: some View {
         let layer = Binding<Int>(get: { m.btnLayer }, set: { m.btnLayer = $0 })
         VStack(alignment: .leading, spacing: 10) {
@@ -1921,8 +1941,18 @@ struct ButtonsTab: View {
                 }
                 .labelsHidden().frame(width: 190)
                 Spacer()
+                if pictures {
+                    Picker("Show", selection: Binding(get: { m.pictureView }, set: { m.pictureView = $0 })) {
+                        Text("Picture").tag(true)
+                        Text("List").tag(false)
+                    }
+                    .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("Show buttons as")
+                }
             }
             HStack(alignment: .top, spacing: 14) {
+                if pictures && m.pictureView {
+                    ButtonPicturePane(m: m).frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+                } else {
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
@@ -1951,9 +1981,11 @@ struct ButtonsTab: View {
                 }
                 .frame(width: 275)
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25)))
+                }
                 ScrollView {
                     editor.padding(.trailing, 8)
                 }
+                .frame(minWidth: pictures ? 420 : 330)
             }
             ClearList(m: m)
             if m.advanced {
@@ -3116,11 +3148,11 @@ struct PageSource: View {
 // MARK: - Window
 
 let tabList: [(Int, String)] = [(6, "Buttons"), (0, "Lights"), (1, "Live lights"), (2, "Alarms"), (3, "Screen & clock"),
-                                (8, "Pages"), (5, "Master & brightness"), (7, "Axes"), (4, "Test")]
+                                (8, "Pages"), (5, "Master & brightness"), (7, "Axes"), (4, "Test"), (9, "Skins")]
 
 // Basic shows fewer tabs, in the same order.
 func visibleTabs(_ advanced: Bool) -> [(Int, String)] {
-    advanced ? tabList : tabList.filter { [6, 0, 2, 3, 7, 4].contains($0.0) }
+    advanced ? tabList : tabList.filter { [6, 0, 2, 3, 7, 4, 9].contains($0.0) }
 }
 
 // Basic says when the profile in use has something it hides, so nothing acts unseen.
@@ -3149,151 +3181,6 @@ struct DemoButton: View {
         .help(m.pluginActive ? "The Demo is not available while X-Plane drives the stick."
               : !m.connected ? "Connect the stick to see the Demo."
               : "See what the stick can do: lights, colours and the screen, for a few seconds. Your profile is not changed.")
-    }
-}
-
-struct SettingsView: View {
-    @ObservedObject var m: Model
-    // The folder paths: always in Advanced, and in Basic only while X-Plane (or its command list) is not found.
-    private var showFolders: Bool { m.advanced || m.xplane.isEmpty || x52_catalog_size(0) == 0 }
-    private func stepTab(_ d: Int) {
-        let tabs = visibleTabs(m.advanced)
-        guard let i = tabs.firstIndex(where: { $0.0 == m.tab }) else { return }
-        m.tab = tabs[max(0, min(tabs.count - 1, i + d))].0
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SearchBar(m: m)
-            HStack {
-                Button {   // the switch for the X-Plane plugin: green on, red off
-                    x52_set_plugin_enabled(m.pluginEnabled ? 0 : 1)
-                    m.tick()
-                } label: {
-                    HStack(spacing: 6) {
-                        Circle().fill(m.pluginEnabled ? Color.green : Color.red).frame(width: 9, height: 9)
-                        Text(m.pluginEnabled ? "Plugin on" : "Plugin off")
-                    }
-                }
-                .help("Switches the X-Plane plugin on or off. Off: the plugin does nothing in X-Plane, and X-Plane's own Joystick settings are in charge. Takes effect within a second and is kept until you switch it back on.")
-                Divider().frame(height: 14)
-                Circle().fill(m.pluginActive ? Color.blue : m.connected ? Color.green : Color.gray).frame(width: 9, height: 9)
-                Text(m.statusText).lineLimit(1).truncationMode(.middle).help(m.statusText)
-                DemoButton(m: m)
-                Spacer()
-                if !m.lastDeleted.isEmpty {
-                    Button("Undo delete") { m.undoDelete() }
-                        .help("Brings back “\(profileTitle(m.lastDeleted))”")
-                }
-                UndoRedoButtons(m: m)
-                Picker("View", selection: Binding(get: { m.advanced }, set: { m.setAdvanced($0) })) {
-                    Text("Basic").tag(false)
-                    Text("Advanced").tag(true)
-                }
-                .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("View")
-                .help("Basic shows the everyday settings, Advanced shows everything. Your profiles are not changed.")
-                ProfilePicker(m: m) { m.select($0) }
-                    .frame(minWidth: 200, maxWidth: 280)
-                Menu {
-                    Button("New blank profile...") { m.newBlank() }
-                    Button("Save as new profile...") { x52_copy_ask(); m.tick() }
-                    Divider()
-                    Button("Export Current Template...") { m.exportManual() }
-                        .help("Fills the manual template with the profile in use and saves it as a Word file (for a PDF, use Save as PDF in Word)")
-                    Button("Save a Built-In Template Blank Copy...") { m.saveBuiltInTemplateCopy() }
-                        .help("Saves a blank copy of the built-in template, to open in Word and make a template of your own from")
-                    Button("Choose Custom Template...") { m.chooseManualTemplate() }
-                        .help("Uses a Word template of your own when you export the manual")
-                    if !m.customTemplate.isEmpty {
-                        Button("Use the Built-In Template") { m.useBuiltInTemplate() }
-                            .help("Goes back to the template that comes with the app")
-                    }
-                    Divider()
-                    Button("Delete this profile...") { m.deleteCurrent() }.disabled(!m.canDelete)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .menuStyle(.borderlessButton).fixedSize()
-                .help(m.canDelete ? "New, copy or delete a profile, or export its manual (Export Current Template)" : "New or copy a profile, or export its manual with Export Current Template (Default and ready-made profiles are never deleted)")
-            }
-            .zIndex(1)
-            StatusStrip(m: m, pluginNote: true)
-            // A scrolling strip of tabs, so a narrow window never hides some behind a ">>" menu.
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(Array(visibleTabs(m.advanced).enumerated()), id: \.element.0) { n, entry in
-                        let on = m.tab == entry.0
-                        Button { m.tab = entry.0 } label: {
-                            Text(entry.1).lineLimit(1).padding(.horizontal, 12).frame(height: 26)
-                                .background(on ? Color.accentColor : Color.secondary.opacity(0.15))
-                                .foregroundStyle(on ? Color.white : Color.primary)
-                                .clipShape(RoundedRectangle(cornerRadius: 6))
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).insideStop()
-                        .keyboardShortcut(KeyEquivalent(Character(String(n + 1))), modifiers: .command)
-                        .help("\(entry.1) (Command-\(n + 1))")
-                    }
-                }
-                .arrowKeys(left: { stepTab(-1) }, right: { stepTab(1) })
-            }
-            if !m.advanced {
-                let used = Int(x52_hidden_tabs())
-                let names = tabList.filter { used & (1 << $0.0) != 0 }.map { $0.1 }
-                if !names.isEmpty { AdvancedNotice(m: m, text: "In Advanced: " + names.joined(separator: ", ")) }
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                if !m.advanced && x52_hidden_settings(Int32(m.tab)) != 0 {
-                    AdvancedNotice(m: m, text: "Advanced settings in use")
-                }
-                switch m.tab {
-                case 6: ButtonsTab(m: m)
-                case 0: LightsTab(m: m)
-                case 1: LiveTab(m: m)
-                case 2: AlarmsTab(m: m)
-                case 3: ScreenTab(m: m)
-                case 5: MasterTab(m: m)
-                case 7: AxesTab(m: m)
-                case 8: PagesTab(m: m)
-                default: TestTab(m: m)
-                }
-            }
-            .padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.25)))
-            HStack {
-                if m.xplane.isEmpty {
-                    Text("X-Plane 12 was not found. Choose its folder to install the plugin.")
-                        .font(.caption).foregroundStyle(.orange)
-                } else {
-                    if showFolders {
-                        Text("X-Plane: \(m.xplane)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            .truncationMode(.head).help("The X-Plane 12 folder in use")
-                    }
-                    Text(m.pluginState == 2 ? "Plugin installed" : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed")
-                        .font(.caption).foregroundStyle(m.pluginState == 2 ? Color.green : Color.orange)
-                    if m.pluginState != 2 {
-                        Button(m.pluginState == 1 ? "Update plugin" : "Install plugin") { m.installPlugin() }
-                            .controlSize(.small)
-                    }
-                }
-                Spacer()
-            }
-            if !m.pluginMessage.isEmpty {
-                Text(m.pluginMessage).font(.caption).fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                if showFolders {
-                    Text(m.folder).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
-                        .help("Where the profiles are saved")
-                }
-                Spacer()
-                Button("Open guides") { m.openGuides() }.controlSize(.small)
-                    .help("The folder with the manual and the button maps (Documents/X52 Pro)")
-                if showFolders { Button("X-Plane folder...") { m.chooseXPlaneFolder() }.controlSize(.small) }
-            }
-        }
-        .padding(16)
-        .frame(minWidth: 900, maxWidth: .infinity, minHeight: 600, maxHeight: .infinity)
-        .overlay { if m.searchOpen { SearchPanel(m: m) } }
     }
 }
 
@@ -3422,6 +3309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         menu.addItem(withTitle: "Calibrate stick...", action: #selector(openCalibration), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Open guides", action: #selector(openGuides), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Setup...", action: #selector(openSetup), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Use the Classic skin", action: #selector(useClassicSkin), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Uninstall X52 Pro...", action: #selector(openUninstall), keyEquivalent: "").target = self
         loginLine.target = self
         menu.addItem(loginLine)
@@ -3611,17 +3499,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         model.snapshotMode = true
         model.setAdvanced(!CommandLine.arguments.contains("--basic"))
         if let p = profile { model.select(p) }
+        // `--skin <folder>` draws that skin (without keeping the choice), `--size 1440x900` at that size.
+        func option(_ name: String) -> String? {
+            CommandLine.arguments.firstIndex(of: name).flatMap { i in i + 1 < CommandLine.arguments.count ? CommandLine.arguments[i + 1] : nil }
+        }
+        model.skinFolder = option("--skin") ?? "Classic"
+        let asked = (option("--size") ?? "").split(separator: "x").compactMap { Double($0) }
         openSettings()
-        window?.setContentSize(NSSize(width: 960, height: 800))
+        window?.setFrameAutosaveName("")   // the pictures do not move the user's window
+        model.reloadSkins()
+        let width = asked.count == 2 ? asked[0] : max(960, model.skin.minimum.width)
+        let height = asked.count == 2 ? asked[1] : max(800, model.skin.minimum.height)
+        window?.setContentSize(NSSize(width: width, height: height))
+        if model.skin.startsOnOverview {
+            model.overview = true
+        }
         let all: [(String, Int)] = [("buttons", 6), ("lights", 0), ("live-lights", 1), ("alarms", 2), ("screen", 3),
-                                    ("pages", 8), ("master", 5), ("axes", 7), ("test", 4)]
+                                    ("pages", 8), ("master", 5), ("axes", 7), ("test", 4), ("skins", 9)]
         let shots = all.filter { shot in visibleTabs(model.advanced).contains { $0.0 == shot.1 } }
         var n = 0
+        var overviewDrawn = !model.skin.startsOnOverview
         func next() {
-            if n < shots.count {
+            if !overviewDrawn {
+                overviewDrawn = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [self] in draw(window, to: dir + "/overview.png"); next() }
+            } else if n < shots.count {
                 let (name, tab) = shots[n]; n += 1
-                model.tab = tab
-                window?.setContentSize(NSSize(width: 960, height: tab == 7 ? 1000 : 800))   // Axes is taller than the rest
+                model.open(tab)
+                // Axes is taller than the rest
+                window?.setContentSize(NSSize(width: width, height: tab == 7 && asked.count != 2 ? max(1000, height) : height))
                 if tab == 6 { model.btn = 4; model.btnLayer = 1 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [self] in
                     draw(window, to: dir + "/" + name + ".png"); next()
@@ -3764,12 +3670,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             w.setFrameAutosaveName("X52ProSettings")   // comes back where it was left
             if !w.setFrameUsingName("X52ProSettings") { w.center() }
             window = w
+            fitWindow()
         }
         showInDock()
         NSApp.unhide(nil)   // it may be hidden (Command+H)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
+
+    /// Keeps the window at least as large as the skin's layout needs, and on the screen.
+    func fitWindow() {
+        guard let w = window else { return }
+        let area = (w.screen ?? NSScreen.main)?.visibleFrame ?? w.frame
+        let least = model.skin.minimum
+        w.contentMinSize = NSSize(width: least.width, height: least.height)
+        let now = w.contentRect(forFrameRect: w.frame).size
+        guard now.width < least.width || now.height < least.height else { return }
+        var frame = w.frameRect(forContentRect: NSRect(origin: .zero, size: NSSize(width: max(now.width, least.width),
+                                                                                   height: max(now.height, least.height))))
+        frame.origin = NSPoint(x: max(area.minX, min(w.frame.minX, area.maxX - frame.width)),
+                               y: max(area.minY, min(w.frame.maxY - frame.height, area.maxY - frame.height)))
+        w.setFrame(frame, display: true)
+    }
+
+    @objc func useClassicSkin() { model.chooseSkin("Classic") }
 
     var setupWindow: NSWindow?
     let setupState = SetupState()

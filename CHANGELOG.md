@@ -3,7 +3,9 @@
 ## 2.0.0
 
 ### Added
-- **Skin files (#151).** `Documents/X52 Pro/Skins` holds one folder per skin, installed with the guides.
+- **Skins (#151).** A **Skins** tab chooses how the window looks: **Classic** (the window as before, and the default), **Glass Cockpit** (pages with a floating dock), **Navigator** (a sidebar), **Hangar** (dark, with the stick beside the pages), **Home Base** (tiles with previews), **Instrument Deck** (a monitor of what the stick is doing) and **Briefing** (a menu column with sliding pages). Every skin has the same pages, search, profile controls and plugin switch. **Use the Classic skin** in the menu bar icon's menu always goes back. A skin is a folder in `Documents/X52 Pro/Skins` with a `skin.txt` that picks a layout, light or dark, and a colour; it holds no code, and a broken or missing one gives Classic.
+- **The buttons on a picture (#151).** In every skin but Classic, the Buttons page can show the stick and throttle with each button's number set a little way off and joined to it by a line; a click or the arrow keys choose a button. The photos are X-Plane's own, read from your X-Plane folder, or your own `stick.png`, `throttle.png` and `throttle-top.png` of the same shape in a skin's folder.
+- **Page slides (#151).** In Glass Cockpit, Home Base, Instrument Deck and Briefing a later page comes in from the right and an earlier one from the left; there is no slide with Reduce Motion.
 
 ### Changed
 - **The app does less when there is less to see (#151).** The work for the stick and the refreshing of the window are now separate. Test, Axes and calibration refresh 20 times a second as before, other pages 5 times, and a minimised, hidden or covered window every 2 seconds; opening it reads everything at once. While the app drives the stick, calibrates or plays the Demo, the stick work stays at 20 times a second even when hidden, and macOS is asked not to slow it. While X-Plane's plugin drives the stick, or none is connected, a hidden app looks once a second.
