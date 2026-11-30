@@ -21,7 +21,8 @@ struct SkinInfo: Identifiable, Equatable {
         switch layout {
         case "sidebar", "menu": return CGSize(width: 1120, height: 640)
         case "workbench": return CGSize(width: 940, height: 660)
-        case "home", "glass": return CGSize(width: 940, height: 680)
+        case "glass": return CGSize(width: 1100, height: 700)
+        case "home": return CGSize(width: 940, height: 680)
         default: return CGSize(width: 900, height: 600)
         }
     }
@@ -327,118 +328,6 @@ struct WorkbenchWindow: View {
         .onChange(of: m.btn) { now in
             if !m.side.places.contains(where: { $0.0 == now }), let other = DeviceSide.of(now) { m.side = other }
         }
-    }
-}
-
-struct GlassSurface: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var solid
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        if solid {
-            content.background(shape.fill(Color(nsColor: .windowBackgroundColor)))
-                .overlay(shape.strokeBorder(Color.primary.opacity(0.2)))
-        } else {
-            glass(content, shape)
-        }
-    }
-    @ViewBuilder private func glass(_ content: Content, _ shape: RoundedRectangle) -> some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *) {
-            content.glassEffect(.regular, in: shape)
-        } else {
-            frosted(content, shape)
-        }
-        #else
-        frosted(content, shape)
-        #endif
-    }
-    private func frosted(_ content: Content, _ shape: RoundedRectangle) -> some View {
-        content.background(.ultraThinMaterial, in: shape).overlay(shape.strokeBorder(Color.primary.opacity(0.12)))
-    }
-}
-
-struct GlassWindow: View {
-    @ObservedObject var m: Model
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                SearchBar(m: m).frame(minWidth: 160, maxWidth: 300)
-                ProfileControls(m: m, minWidth: 180, maxWidth: 260)
-                Spacer(minLength: 0)
-                TopControls(m: m, title: false)
-            }
-            .zIndex(1)
-            StatusStrip(m: m, pluginNote: true)
-            HiddenPagesNotice(m: m)
-            HStack {
-                Text(pageTitle(m.tab)).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                Spacer()
-            }
-            SlidingPage(m: m)
-            HStack(spacing: 10) {
-                StickStatus(m: m).font(.caption)
-                Spacer(minLength: 8)
-                XPlaneFooter(m: m, compact: true)
-            }
-            HStack(spacing: 10) {
-                HStack(spacing: 8) { PluginSwitch(m: m) }
-                    .padding(.horizontal, 12).frame(height: 46).modifier(GlassSurface())
-                Spacer(minLength: 0)
-                dock
-                Spacer(minLength: 0)
-                mode
-            }
-        }
-        .padding(14)
-        .background(alignment: .bottom) {
-            LinearGradient(colors: [.clear, Color.accentSkin(m).opacity(0.18)], startPoint: .center, endPoint: .bottom)
-                .allowsHitTesting(false).accessibilityHidden(true)
-        }
-    }
-    private var dock: some View {
-        let tabs = visibleTabs(m.advanced)
-        return HStack(spacing: 2) {
-            ForEach(Array(tabs.enumerated()), id: \.element.0) { n, entry in
-                let on = m.tab == entry.0
-                Button { m.open(entry.0) } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: pageSymbol(entry.0)).font(.system(size: 15, weight: .medium))
-                        if on { Text(entry.1).font(.callout.weight(.semibold)).lineLimit(1).fixedSize() }
-                    }
-                    .padding(.horizontal, on ? 10 : 7).frame(minWidth: 30, minHeight: 32)
-                    .foregroundStyle(on ? Color.onAccentSkin(m) : Color.primary)
-                    .background(Capsule().fill(on ? Color.accentSkin(m) : Color.clear))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain).insideStop()
-                .pageShortcut(n)
-                .help(pageHelp(entry.1, n))
-                .accessibilityLabel(entry.1)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .arrowKeys(left: { step(-1) }, right: { step(1) })
-        .padding(.horizontal, 8).frame(height: 46).modifier(GlassSurface())
-    }
-    private func step(_ d: Int) {
-        let tabs = visibleTabs(m.advanced)
-        guard let i = tabs.firstIndex(where: { $0.0 == m.tab }) else { return }
-        m.open(tabs[max(0, min(tabs.count - 1, i + d))].0)
-    }
-    /// The mode the stick's dial is in. It only shows it: the dial is on the stick.
-    private var mode: some View {
-        HStack(spacing: 6) {
-            Text("MODE").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
-            ForEach(1...3, id: \.self) { n in
-                Text("\(n)").font(.callout.weight(.bold).monospacedDigit()).frame(width: 22, height: 22)
-                    .foregroundStyle(m.mode == n ? Color.onAccentSkin(m) : Color.secondary)
-                    .background(Circle().fill(m.mode == n ? Color.accentSkin(m) : Color.clear))
-            }
-        }
-        .padding(.horizontal, 12).frame(height: 46).modifier(GlassSurface())
-        .help("The mode the stick's mode dial is in")
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Stick mode \(m.mode)")
     }
 }
 

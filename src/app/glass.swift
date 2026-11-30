@@ -1,0 +1,314 @@
+// Glass Cockpit, after mockup "Claude MU 04": the page fills the window over a glow of its own colour, and what
+// you steer with floats below it on glass (status and plugin switch, a dock with the pages, the mode). The pages
+// are the shared ones; here their groups sit on cards, and Buttons is a stage with the editor on glass beside it.
+// Liquid Glass needs macOS 26; older systems get a plain material.
+import AppKit
+import SwiftUI
+
+private struct GlassKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// The page is being drawn for the glass skin.
+    var glass: Bool {
+        get { self[GlassKey.self] }
+        set { self[GlassKey.self] = newValue }
+    }
+}
+
+/// A group of a page: on a card in the glass skin, as it is elsewhere. `title` heads the card there.
+struct SkinCard: ViewModifier {
+    var title = ""
+    var wide = true
+    @Environment(\.glass) private var glass
+    func body(content: Content) -> some View {
+        if glass {
+            VStack(alignment: .leading, spacing: 6) {
+                if !title.isEmpty {
+                    Text(title).font(.headline).padding(.leading, 4).accessibilityAddTraits(.isHeader)
+                }
+                content
+                    .padding(14)
+                    .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.045)))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.09)))
+            }
+        } else {
+            content
+        }
+    }
+}
+extension View {
+    func skinCard(_ title: String = "", wide: Bool = true) -> some View { modifier(SkinCard(title: title, wide: wide)) }
+}
+
+/// The line between two groups; the glass skin's cards need none.
+struct SkinDivider: View {
+    @Environment(\.glass) private var glass
+    var body: some View { if !glass { Divider() } }
+}
+
+/// Which colours win, shown above the Lights page in the glass skin.
+struct LightPriority: View {
+    @Environment(\.glass) private var glass
+    var body: some View {
+        if glass {
+            HStack(spacing: 8) {
+                Text("Light priority").foregroundStyle(.secondary)
+                chip("Alarms", false)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+                chip("Live lights", false)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+                chip("Lights", true)
+            }
+            .help("An alarm overrules the live lights, and those overrule these colours")
+        }
+    }
+    private func chip(_ text: String, _ here: Bool) -> some View {
+        Text(text).fontWeight(here ? .semibold : .regular).padding(.horizontal, 10).padding(.vertical, 3)
+            .background(Capsule().fill(here ? pageTint(0).opacity(0.25) : Color.primary.opacity(0.07)))
+    }
+}
+
+/// Each page's colour in the glass skin.
+func pageTint(_ tab: Int) -> Color {
+    switch tab {
+    case 6: return .blue
+    case 0: return .yellow
+    case 1: return .green
+    case 2: return .red
+    case 3: return .teal
+    case 8: return .indigo
+    case 5: return .gray
+    case 7: return .pink
+    case 4: return .orange
+    default: return .purple
+    }
+}
+
+func pageSubtitle(_ tab: Int) -> String {
+    switch tab {
+    case 6: return "Give any button an action, for every layer."
+    case 8: return "Choose what the stick's screen shows, and in which order."
+    case 0: return "A colour for every light, in every mode."
+    case 1: return "Lights that follow the simulator instead of the mode dial."
+    case 2: return "Warnings that blink on a light and overrule everything else."
+    case 3: return "Clocks, brightness, mode names and the clutch."
+    case 5: return "Dim or switch off the screen and the lights with the aircraft's power."
+    case 7: return "Dead zone, curve and direction for every axis."
+    case 4: return "See what the stick sends and write on its screen."
+    default: return "How the window looks."
+    }
+}
+
+struct GlassSurface: ViewModifier {
+    var radius: CGFloat = 22
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if solid {
+            content.background(shape.fill(Color(nsColor: .windowBackgroundColor)))
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.2)))
+        } else {
+            glass(content, shape)
+        }
+    }
+    @ViewBuilder private func glass(_ content: Content, _ shape: RoundedRectangle) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            frosted(content, shape)
+        }
+        #else
+        frosted(content, shape)
+        #endif
+    }
+    private func frosted(_ content: Content, _ shape: RoundedRectangle) -> some View {
+        content.background(.regularMaterial, in: shape).overlay(shape.strokeBorder(Color.primary.opacity(0.1)))
+    }
+}
+
+/// A quiet ground, with a glow of the page's colour rising from behind the dock.
+struct GlassBackdrop: View {
+    let tint: Color
+    var body: some View {
+        ZStack {
+            Color(nsColor: .windowBackgroundColor)
+            RadialGradient(colors: [tint.opacity(0.30), .clear], center: UnitPoint(x: 0.5, y: 1.08), startRadius: 0, endRadius: 780)
+            RadialGradient(colors: [tint.opacity(0.10), .clear], center: .topTrailing, startRadius: 0, endRadius: 560)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .animation(.easeInOut(duration: 0.45), value: tint)
+    }
+}
+
+struct GlassWindow: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: pageSymbol(m.tab)).font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(pageTint(m.tab)).accessibilityHidden(true)
+                    Text(pageSubtitle(m.tab)).font(.title3).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 12)
+                    if m.tab == 7 || m.tab == 4 {
+                        Button { m.openCalibration() } label: { Label("Calibrate stick...", systemImage: "scope") }
+                            .fixedSize()
+                    }
+                    ProfileControls(m: m, minWidth: 190, maxWidth: 240)
+                }
+                .zIndex(1)
+                StatusStrip(m: m, pluginNote: true)
+                HiddenPagesNotice(m: m)
+                SlidingPage(m: m)
+                    .environment(\.glass, true)
+                    // What scrolls on towards the bar fades out rather than ending in a straight edge.
+                    .mask(VStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                    })
+            }
+            .padding(.horizontal, 16).padding(.top, 10)
+            bar
+        }
+        .background(GlassBackdrop(tint: pageTint(m.tab)))
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(pageTitle(m.tab)).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Text(profileTitle(m.key)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .frame(minWidth: 150, alignment: .leading)
+            Spacer(minLength: 8)
+            SearchBar(m: m).frame(width: 220)
+            UndoDeleteButton(m: m)
+            DemoButton(m: m)
+            UndoRedoButtons(m: m)
+            ViewSwitch(m: m)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 9)
+    }
+
+    private var bar: some View {
+        ZStack {
+            HStack(spacing: 0) {
+                GlassStatus(m: m)
+                Spacer(minLength: 0)
+                GlassMode(m: m)
+            }
+            GlassDock(m: m)
+        }
+        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 14)
+    }
+}
+
+private final class Popped: ObservableObject { @Published var shown = false }
+
+/// Bottom left: the connection, the plugin switch, and behind the (i) the full status and X-Plane.
+private struct GlassStatus: View {
+    @ObservedObject var m: Model
+    @StateObject private var details = Popped()
+    private var short: String {
+        !m.pluginEnabled ? "Plugin off" : m.pluginActive ? "X-Plane drives" : m.connected ? "Connected" : "No stick"
+    }
+    private var colour: Color {
+        !m.pluginEnabled ? .red : m.pluginActive ? .blue : m.connected ? .green : .gray
+    }
+    private var attention: Bool { m.xplane.isEmpty || m.pluginState != 2 || !m.pluginMessage.isEmpty }
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle().fill(colour).frame(width: 9, height: 9).shadow(color: colour.opacity(0.7), radius: 4)
+            Text(short).font(.callout.weight(.medium)).lineLimit(1).fixedSize()
+            Toggle("Plugin", isOn: Binding(get: { m.pluginEnabled }, set: { x52_set_plugin_enabled($0 ? 1 : 0); m.tick() }))
+                .toggleStyle(.switch).labelsHidden().controlSize(.small)
+                .help("Switches the X-Plane plugin on or off. Off: X-Plane's own Joystick settings are in charge.")
+            Button { details.shown.toggle() } label: {
+                Image(systemName: attention ? "exclamationmark.circle.fill" : "info.circle")
+                    .font(.system(size: 15)).foregroundStyle(attention ? Color.orange : Color.primary)
+            }
+            .buttonStyle(.plain)
+            .help(attention ? "X-Plane or the plugin needs attention" : "Status, X-Plane folder and guides")
+            .accessibilityLabel(attention ? "X-Plane needs attention" : "Status and X-Plane")
+            .popover(isPresented: $details.shown, arrowEdge: .top) {
+                VStack(alignment: .leading, spacing: 10) {
+                    StickStatus(m: m)
+                    Divider()
+                    XPlaneFooter(m: m, stacked: true)
+                }
+                .padding(14).frame(width: 340, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, 14).frame(height: 50)
+        .modifier(GlassSurface(radius: 25))
+        .help(m.statusText)
+    }
+}
+
+/// The pages in their groups. The open one shows its name; the others are an icon.
+private struct GlassDock: View {
+    @ObservedObject var m: Model
+    private static let groups = [[6], [0, 1, 2], [3, 8, 5], [7, 4], [9]]
+    private func step(_ d: Int) {
+        let order = Self.groups.flatMap { $0 }.filter { id in visibleTabs(m.advanced).contains { $0.0 == id } }
+        guard let i = order.firstIndex(of: m.tab) else { return }
+        m.open(order[max(0, min(order.count - 1, i + d))])
+    }
+    var body: some View {
+        let tabs = visibleTabs(m.advanced)
+        let shown = Self.groups.map { $0.filter { id in tabs.contains { $0.0 == id } } }.filter { !$0.isEmpty }
+        return HStack(spacing: 2) {
+            ForEach(Array(shown.enumerated()), id: \.element) { g, group in
+                if g > 0 { Capsule().fill(Color.primary.opacity(0.14)).frame(width: 1, height: 22).padding(.horizontal, 4) }
+                ForEach(group, id: \.self) { id in item(id, tabs) }
+            }
+        }
+        .arrowKeys(left: { step(-1) }, right: { step(1) })
+        .padding(5)
+        .modifier(GlassSurface(radius: 25))
+    }
+    private func item(_ id: Int, _ tabs: [(Int, String)]) -> some View {
+        let n = tabs.firstIndex { $0.0 == id } ?? 10
+        let on = m.tab == id
+        return Button { m.open(id) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: pageSymbol(id)).font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(on ? pageTint(id) : Color.primary.opacity(0.7))
+                    .frame(width: 22)
+                if on { Text(pageTitle(id)).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize() }
+            }
+            .padding(.horizontal, on ? 12 : 5).frame(height: 40)
+            .background(Capsule().fill(on ? pageTint(id).opacity(0.22) : Color.clear))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain).insideStop()
+        .pageShortcut(n)
+        .help(pageHelp(pageTitle(id), n))
+        .accessibilityLabel(pageTitle(id))
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// The mode the stick's dial is in. It only shows it: the dial is on the stick.
+private struct GlassMode: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(m.shift ? "PINKIE" : "MODE").font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(.secondary)
+            ForEach(1...3, id: \.self) { n in
+                Text("\(n)").font(.system(size: 14, weight: .semibold, design: .rounded)).frame(width: 30, height: 30)
+                    .foregroundStyle(m.mode == n ? Color.white : Color.primary.opacity(0.6))
+                    .background(Circle().fill(m.mode == n ? Color.accentColor : Color.clear))
+            }
+        }
+        .padding(.horizontal, 12).frame(height: 50)
+        .modifier(GlassSurface(radius: 25))
+        .help("The mode the stick's mode dial is in")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Stick mode \(m.mode)\(m.shift ? ", pinkie held" : "")")
+    }
+}

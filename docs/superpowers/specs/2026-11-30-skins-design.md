@@ -29,6 +29,16 @@ Instrument Deck was dropped after a hands-on try: apart from its first screen it
 Hangar shows the photo beside the pages from 1320 points of width; there the Buttons page keeps its list, so the
 stick is drawn once. In a narrower window the Buttons page offers the picture itself.
 
+## Glass Cockpit
+Follows mockup Claude MU 04: a header with the page and profile, a line saying what the page is for, the page's
+groups on cards over a glow of the page's colour, and a bar below with the status and plugin switch (full status and
+X-Plane behind the (i), which turns into a warning when the plugin needs attention), the dock of pages in groups, and
+the stick's mode. Buttons is a stage: picture or list on the left, the editor on glass on the right. Kept from the
+app rather than the mockup: the numbers in side columns, and the mode shown but not changed.
+
+A translucent window, showing what is behind it only in the frame while cards stay nearly solid, is an idea for a
+later, separate mockup.
+
 ## Rules
 - All pages are shared. A layout only arranges the window around them.
 - Every layout offers: all pages (Basic/Advanced rules apply), ⌘1–⌘9, search and ⌘K, profile picker and menu,

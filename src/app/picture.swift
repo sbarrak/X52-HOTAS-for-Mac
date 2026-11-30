@@ -74,6 +74,7 @@ struct ButtonPicture: View {
     @ObservedObject var m: Model
     let side: DeviceSide
     var onPick: () -> Void = {}
+    @Environment(\.glass) private var glass
 
     var body: some View {
         if let found = DevicePictures.find(side, m) {
@@ -88,6 +89,7 @@ struct ButtonPicture: View {
                 ZStack(alignment: .topLeading) {
                     Image(nsImage: found.image).resizable()
                         .frame(width: side.size.width * scale, height: side.size.height * scale)
+                        .shadow(color: .black.opacity(glass ? 0.28 : 0), radius: glass ? 16 : 0, y: glass ? 10 : 0)
                         .offset(x: origin.x, y: origin.y)
                         .accessibilityHidden(true)
                     if found.numbered {
@@ -97,7 +99,7 @@ struct ButtonPicture: View {
                     }
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
-                .clipped()
+                .modifier(ClipUnlessShadowed(shadowed: glass))
             }
             .modifier(QuietFocus())
             .arrowKeys(left: { move(-1, 0) }, right: { move(1, 0) }, up: { move(0, -1) }, down: { move(0, 1) })
@@ -193,15 +195,31 @@ struct PictureKey: View {
     }
 }
 
+/// Cut to its room, except on the glass stage, where the photo's soft shadow must not end in a straight edge.
+private struct ClipUnlessShadowed: ViewModifier {
+    let shadowed: Bool
+    func body(content: Content) -> some View {
+        if shadowed { content } else { content.clipped() }
+    }
+}
+
+struct SidePicker: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        Picker("Side", selection: Binding(get: { m.side }, set: { m.side = $0 })) {
+            ForEach(DeviceSide.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .labelsHidden().pickerStyle(.segmented).fixedSize()
+    }
+}
+
 /// The Buttons page's picture: which side is shown follows the chosen button (from the list, search or the stick).
 struct ButtonPicturePane: View {
     @ObservedObject var m: Model
+    var sides = true   // false where the layout puts the side picker elsewhere
     var body: some View {
         VStack(spacing: 8) {
-            Picker("Side", selection: Binding(get: { m.side }, set: { m.side = $0 })) {
-                ForEach(DeviceSide.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            .labelsHidden().pickerStyle(.segmented).fixedSize()
+            if sides { SidePicker(m: m) }
             ButtonPicture(m: m, side: m.side)
             PictureKey()
             Text("Buttons without a number here are in the List.").font(.caption).foregroundStyle(.secondary)

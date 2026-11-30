@@ -147,6 +147,14 @@ struct ArrivalMark: View {
     }
 }
 
+/// In the glass skin a form keeps to a readable width, in the middle of the window.
+struct NarrowColumn: ViewModifier {
+    @Environment(\.glass) private var glass
+    func body(content: Content) -> some View {
+        if glass { content.frame(maxWidth: 760).frame(maxWidth: .infinity) } else { content }
+    }
+}
+
 /// The page that is open. The same in every skin.
 struct PageContent: View {
     @ObservedObject var m: Model

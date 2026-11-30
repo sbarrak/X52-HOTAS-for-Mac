@@ -977,6 +977,7 @@ struct LightsTab: View {
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 10) {
+            LightPriority()
             HStack {
                 Text("Colours for").lineLimit(1).fixedSize()
                 Picker("", selection: $m.lightsPinkie) {
@@ -1006,6 +1007,7 @@ struct LightsTab: View {
                     }
                 }
             }
+            .skinCard()
             HStack {
                 Text("Copy to all modes from").foregroundStyle(.secondary)
                 ForEach(1...3, id: \.self) { mode in
@@ -1013,8 +1015,8 @@ struct LightsTab: View {
                 }
             }
             .padding(.top, 4)
-            Divider()
-            BrightnessRow(m: m, title: "Light brightness", name: "led_brightness").id("lights.brightness")
+            SkinDivider()
+            BrightnessRow(m: m, title: "Light brightness", name: "led_brightness").id("lights.brightness").skinCard()
             HelpLine(topic: "the light columns", short: "The mode dial and the pinkie pick the column.", long: "The mode dial on the stick picks the column, and holding the pinkie switch picks the Pinkie set. Changing the lights of another mode does not change what the stick shows now; it shows them when you turn the dial to that mode.")
             if !m.isPro {
                 Text("This stick is a standard X52: button colours need the X52 Pro.").foregroundStyle(.orange)
@@ -1268,7 +1270,7 @@ struct LiveTab: View {
             if !m.liveNotice.isEmpty {
                 Text(m.liveNotice).font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
-            Divider()
+            SkinDivider()
             if count == 0 {
                 Text("No live lights yet. Press Add rule.").foregroundStyle(.secondary)
             }
@@ -1301,6 +1303,7 @@ struct LiveTab: View {
                 }
             }
             .revealing(m)
+            .skinCard()
         }
     }
 }
@@ -1432,7 +1435,7 @@ struct AlarmsTab: View {
                 Spacer()
                 Text(count == 1 ? "1 alarm" : "\(count) alarms").foregroundStyle(.secondary)
             }
-            Divider()
+            SkinDivider()
             if count == 0 {
                 Text("No alarms yet. Pick a template, for example the stall alarm" + (m.advanced ? ", or add a blank one." : ".")).foregroundStyle(.secondary)
             }
@@ -1468,6 +1471,7 @@ struct AlarmsTab: View {
                 }
             }
             .revealing(m)
+            .skinCard()
         }
     }
 }
@@ -1549,8 +1553,9 @@ struct ScreenTab: View {
         let latched = Binding<Bool>(get: { m.get("clutch_latched") != 0 }, set: { m.set("clutch_latched", $0 ? 1 : 0) })
         ScrollView {
         VStack(alignment: .leading, spacing: 12) {
-            BrightnessRow(m: m, title: "Screen brightness", name: "mfd_brightness").id("screen.brightness")
-            Divider()
+            BrightnessRow(m: m, title: "Screen brightness", name: "mfd_brightness").id("screen.brightness").skinCard()
+            SkinDivider()
+            VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(1...3, id: \.self) { ClockRow(m: m, number: $0) }
             }
@@ -1565,10 +1570,13 @@ struct ScreenTab: View {
                 .labelsHidden().frame(width: 190)
                 InfoButton(topic: "the clocks", text: "On the stick, the Start/Stop and Reset buttons under the screen switch between the three clocks. Function switches to the stopwatch. Clock 2 and 3 are always set from GMT, whatever Clock 1 shows. Simulator local time follows X-Plane's clock; while X-Plane is not running, Clock 1 shows the Mac's local time instead, and GMT the Mac's GMT.")
             }
-            Divider()
-            ModeNamesRow(m: m).id("screen.names")
+            }
+            .skinCard("Clocks")
+            SkinDivider()
+            ModeNamesRow(m: m).id("screen.names").skinCard("Mode names")
             if m.advanced {
-            Divider()
+            SkinDivider()
+            VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 Toggle("Latched clutch: one press of the clutch (i) turns safe mode on, the next turns it off", isOn: latched).id("screen.clutch")
                 InfoButton(topic: "safe mode", text: "Safe mode applies in X-Plane: buttons only show their name on the screen. The clutch and POV lights flash while it is on.")
@@ -1584,7 +1592,10 @@ struct ScreenTab: View {
                 Stepper("Fast jump: x \(factor.wrappedValue)", value: factor, in: 2...50).frame(width: 200, alignment: .leading)
             }
             }
+            .skinCard("Clutch and wheel")
+            }
         }
+        .modifier(NarrowColumn())
         .padding(.trailing, 8)
         }
         .revealing(m)
@@ -1810,11 +1821,13 @@ struct StepList: View {
                 if m.advanced {
                     Button("+ Keystroke") { _ = x52_step_add(b, l, h, 1); m.tick() }
                     Button("+ Dataref") { _ = x52_step_add(b, l, h, 3); m.tick() }
-                    if hold == 2 {
-                        Text("remember a dataref when pressed, put it back here").font(.caption).foregroundStyle(.secondary)
-                    }
                     Button("+ Wait") { _ = x52_step_add(b, l, h, 2); m.tick() }
                 }
+            }
+            // Under the buttons, so it never squeezes their names.
+            if m.advanced && hold == 2 {
+                Text("A dataref here can put back the value remembered when pressed.").font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -1909,12 +1922,100 @@ struct ButtonLightDot: View {
 struct ButtonsTab: View {
     @ObservedObject var m: Model
     @Environment(\.stageShown) private var stageShown
+    @Environment(\.glass) private var glass
     private var pictures: Bool { m.skin.pictures && !stageShown }
+    private var layer: Binding<Int> { Binding(get: { m.btnLayer }, set: { m.btnLayer = $0 }) }
+    private let numbersHelp = "The numbers are the usual X52 button numbers (JOY1 to JOY39 in Windows lists): 9 and 10 are toggle 1 up and down, 11 and 12 toggle 2, 13 and 14 toggle 3, 15 the trigger's second stage, 16 the mouse button, 17 to 19 the scroll wheel, 20 to 23 the stick's hat, 24 to 27 the throttle's hat, 40 to 43 the stick's main hat (POV 1, which the stick reports as a hat switch, not as buttons: a diagonal holds two), 44 to 47 the throttle's mouse nub (arrows), 48 to 51 the nub pushed all the way (Shift + arrows, a faster pan), 28 to 30 the mode dial, 31 the clutch."
+    private var clearList: some View { ClearList(m: m, open: Binding(get: { m.clearOpen }, set: { m.clearOpen = $0 })) }
+
     var body: some View {
-        let layer = Binding<Int>(get: { m.btnLayer }, set: { m.btnLayer = $0 })
+        if glass { stage } else { plain }
+    }
+
+    private var plain: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 6) {
-                HelpLine(topic: "programming buttons", short: "Set each button you program here to Do nothing in X-Plane's Settings > Joystick.", long: "To use the buttons here, start from a blank profile (New blank profile in the menu next to the profile picker), or import what X-Plane has on the stick's buttons into a new profile. Each button you program here must then be set to Do nothing in X-Plane's Settings > Joystick, or X-Plane and the plugin both act on it.\n\nSearches use X-Plane's own lists of commands and datarefs, so this works without X-Plane running. A button you program here must be set to Do nothing in X-Plane's Settings > Joystick.")
+                warning
+                importer
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8).background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.1)))
+            HStack(spacing: 8) {
+                layerPicker
+                Spacer()
+                if pictures { showPicker }
+            }
+            // The open list takes the place of the buttons and their editor, so it never pushes anything out of the window.
+            if !m.clearOpen {
+            HStack(alignment: .top, spacing: 14) {
+                if pictures && m.pictureView {
+                    ButtonPicturePane(m: m).frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    list.frame(width: 275)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25)))
+                }
+                ScrollView {
+                    editor.padding(.trailing, 8)
+                }
+                .frame(minWidth: pictures ? 420 : 330)
+            }
+            }
+            clearList
+            if m.advanced { HelpLine(topic: "button numbers", short: "Button numbers", long: numbersHelp) }
+        }
+    }
+
+    /// Glass: the picture or list on the left with its controls above, the editor on glass on the right.
+    private var stage: some View {
+        HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    if pictures {
+                        showPicker
+                        if m.pictureView && !m.clearOpen { SidePicker(m: m) }
+                    }
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 8) {
+                    layerPicker
+                    Spacer(minLength: 8)
+                    if !m.importOpen { importer }
+                }
+                if m.importOpen { importer.skinCard() } else if !m.importNote.isEmpty {
+                    Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                warning
+                if !m.clearOpen {
+                    if pictures && m.pictureView {
+                        ButtonPicturePane(m: m, sides: false).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        list.clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.09)))
+                    }
+                }
+                HStack(alignment: .top) {
+                    clearList
+                    Spacer(minLength: 0)
+                    if m.advanced && !m.clearOpen { InfoButton(topic: "button numbers", text: numbersHelp) }
+                }
+            }
+            ScrollView {
+                editor.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(width: 420)
+            .frame(maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .modifier(GlassSurface(radius: 24))
+            .shadow(color: .black.opacity(0.12), radius: 18, y: 8)
+        }
+        .padding(.bottom, 4)
+    }
+
+    private var warning: some View {
+        HelpLine(topic: "programming buttons", short: "Set each button you program here to Do nothing in X-Plane's Settings > Joystick.", long: "To use the buttons here, start from a blank profile (New blank profile in the menu next to the profile picker), or import what X-Plane has on the stick's buttons into a new profile. Each button you program here must then be set to Do nothing in X-Plane's Settings > Joystick, or X-Plane and the plugin both act on it.\n\nSearches use X-Plane's own lists of commands and datarefs, so this works without X-Plane running. A button you program here must be set to Do nothing in X-Plane's Settings > Joystick.")
+    }
+
+    @ViewBuilder private var importer: some View {
                 if m.importOpen {
                     let names = str(x52_xplane_profiles()).split(separator: "\n").map(String.init)
                     HStack {
@@ -1949,33 +2050,30 @@ struct ButtonsTab: View {
                         m.importOpen = true
                     }
                 }
-                if !m.importNote.isEmpty {
-                    Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
+        if !glass && !m.importNote.isEmpty {
+            Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var layerPicker: some View {
+        HStack(spacing: 8) {
+            Text("Programming for").foregroundStyle(.secondary).fixedSize()
+            Picker("", selection: layer) {
+                ForEach(0..<7, id: \.self) { Text(str(x52_layer_name(Int32($0)))).tag($0) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8).background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.1)))
-            HStack(spacing: 8) {
-                Text("Programming for").foregroundStyle(.secondary)
-                Picker("", selection: layer) {
-                    ForEach(0..<7, id: \.self) { Text(str(x52_layer_name(Int32($0)))).tag($0) }
-                }
-                .labelsHidden().frame(width: 190)
-                Spacer()
-                if pictures {
-                    Picker("Show", selection: Binding(get: { m.pictureView }, set: { m.pictureView = $0 })) {
-                        Text("Picture").tag(true)
-                        Text("List").tag(false)
-                    }
-                    .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("Show buttons as")
-                }
-            }
-            // The open list takes the place of the buttons and their editor, so it never pushes anything out of the window.
-            if !m.clearOpen {
-            HStack(alignment: .top, spacing: 14) {
-                if pictures && m.pictureView {
-                    ButtonPicturePane(m: m).frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
-                } else {
+            .labelsHidden().frame(width: 190)
+        }
+    }
+
+    private var showPicker: some View {
+        Picker("Show", selection: Binding(get: { m.pictureView }, set: { m.pictureView = $0 })) {
+            Text("Picture").tag(true)
+            Text("List").tag(false)
+        }
+        .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("Show buttons as")
+    }
+
+    private var list: some View {
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
@@ -2002,25 +2100,24 @@ struct ButtonsTab: View {
                 }
                 .onChange(of: m.btn) { now in proxy.scrollTo(now) }   // a press on the stick may pick a row out of view
                 }
-                .frame(width: 275)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25)))
-                }
-                ScrollView {
-                    editor.padding(.trailing, 8)
-                }
-                .frame(minWidth: pictures ? 420 : 330)
-            }
-            }
-            ClearList(m: m, open: Binding(get: { m.clearOpen }, set: { m.clearOpen = $0 }))
-            if m.advanced {
-                HelpLine(topic: "button numbers", short: "Button numbers", long: "The numbers are the usual X52 button numbers (JOY1 to JOY39 in Windows lists): 9 and 10 are toggle 1 up and down, 11 and 12 toggle 2, 13 and 14 toggle 3, 15 the trigger's second stage, 16 the mouse button, 17 to 19 the scroll wheel, 20 to 23 the stick's hat, 24 to 27 the throttle's hat, 40 to 43 the stick's main hat (POV 1, which the stick reports as a hat switch, not as buttons: a diagonal holds two), 44 to 47 the throttle's mouse nub (arrows), 48 to 51 the nub pushed all the way (Shift + arrows, a faster pan), 28 to 30 the mode dial, 31 the clutch.")
-            }
-        }
     }
+
     @ViewBuilder private var editor: some View {
         let b = Int32(m.btn), l = Int32(m.btnLayer)
         VStack(alignment: .leading, spacing: 14) {
-            Text("\(m.btn)  \(str(x52_button_name(b)))  -  \(str(x52_layer_name(l)))").font(.headline)
+            if glass {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(str(x52_button_name(b))).font(.title2.weight(.bold))
+                        if x52_bind_exists(b, l) != 0 {
+                            Circle().fill(Color.green).frame(width: 10, height: 10).accessibilityLabel("Programmed")
+                        }
+                    }
+                    Text("Button \(m.btn) · \(str(x52_layer_name(l)))").foregroundStyle(.secondary)
+                }
+            } else {
+                Text("\(m.btn)  \(str(x52_button_name(b)))  -  \(str(x52_layer_name(l)))").font(.headline)
+            }
             if x52_button_reserved(b) != 0 {
                 Text("The mode dial, the pinkie switch and the clutch work as switches and cannot carry assignments.")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -2158,14 +2255,14 @@ struct MasterTab: View {
         ScrollView {
         VStack(alignment: .leading, spacing: 14) {
             HelpLine(topic: "master switches", short: "The screen and lights can follow a dataref.", long: "A master switch keeps the screen, or every light, on only while a dataref has the value you choose, for example while the avionics are powered. When it is false the screen goes blank or the lights go dark. With no dataref chosen, or if X-Plane does not know it, it stays on.")
-            MasterBlock(m: m, which: 0, title: "Screen").id("master.screen")
-            Divider()
-            MasterBlock(m: m, which: 1, title: "Lights").id("master.lights")
-            Divider()
+            MasterBlock(m: m, which: 0, title: "Screen").id("master.screen").skinCard()
+            SkinDivider()
+            MasterBlock(m: m, which: 1, title: "Lights").id("master.lights").skinCard()
+            SkinDivider()
             HelpLine(topic: "brightness", short: "Brightness can follow a dataref too.", long: "Brightness can follow a dataref instead of the fixed sliders, for example the panel light dial: the value runs between the two points and the brightness between dimmest and brightest. With no dataref, or one X-Plane does not know, the slider on the Lights and Screen tabs applies.")
-            BrightBlock(m: m, which: 0, title: "Screen brightness").id("master.bright.screen")
-            Divider()
-            BrightBlock(m: m, which: 1, title: "Light brightness").id("master.bright.lights")
+            BrightBlock(m: m, which: 0, title: "Screen brightness").id("master.bright.screen").skinCard()
+            SkinDivider()
+            BrightBlock(m: m, which: 1, title: "Light brightness").id("master.bright.lights").skinCard()
         }
         .padding(.trailing, 8)
         }
@@ -2201,7 +2298,9 @@ struct TestTab: View {
                     Text(m.moved.isEmpty ? "Move the stick, throttle, a rotary or the slider" : m.moved)
                 }
             }
-            Divider()
+            .skinCard()
+            SkinDivider()
+            VStack(alignment: .leading, spacing: 8) {
             Text("Write on the stick's screen (16 characters a line)").foregroundStyle(.secondary)
             ForEach(0..<3, id: \.self) { i in
                 TextField("Line \(i + 1)", text: Binding(get: { m.testLines[i] }, set: { m.testLines[i] = String($0.prefix(16)) }))
@@ -2212,7 +2311,9 @@ struct TestTab: View {
                 Button("Back to normal") { x52_clear_text(); m.tick() }
             }
             .disabled(m.pluginActive || !m.connected)
-            Divider()
+            }
+            .skinCard()
+            SkinDivider()
             Text("Alarms: see how each one looks on the stick").foregroundStyle(.secondary)
             let alarms = Int(x52_alarm_count())
             if alarms == 0 {
@@ -2592,6 +2693,7 @@ struct AxesTab: View {
         // Scrolls: the tab is taller than the window at its smallest size.
         ScrollView {
         VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
             Toggle("The plugin drives the stick and twist (overrides X-Plane's own axis settings)", isOn: on).id("axes.drive")
             HelpLine(topic: "the stick override",
                      short: on.wrappedValue ? "Dead zone, expo and invert below apply." : "Off: X-Plane reads the stick itself.",
@@ -2603,10 +2705,16 @@ struct AxesTab: View {
                     .help("Engine power and the cockpit levers follow the X52 lever whatever X-Plane's own axis assignment is. The stick and twist stay X-Plane's.")
                 InfoButton(topic: "the throttle", text: "The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls.")
             }
+            }
+            .skinCard()
+            VStack(alignment: .leading, spacing: 10) {
             AxisCurveRow(m: m, title: "Stick left/right", key: "roll", usage: 0x30).id("axes.curves")
             AxisCurveRow(m: m, title: "Stick fwd/back", key: "pitch", usage: 0x31)
             AxisCurveRow(m: m, title: "Stick twist", key: "yaw", usage: 0x35)
             AxisCurveRow(m: m, title: "Throttle", key: "throttle", usage: 0x32)
+            }
+            .skinCard("Stick and throttle")
+            VStack(alignment: .leading, spacing: 10) {
             if m.advanced {
             HStack(spacing: 16) {
                 let sm = Binding<Int>(get: { m.get("stick_smoothing") }, set: { m.set("stick_smoothing", $0) })
@@ -2620,6 +2728,9 @@ struct AxesTab: View {
             }
             }
             CalibrationRow(m: m).id("axes.calibration")
+            }
+            .skinCard("Handling and calibration")
+            VStack(alignment: .leading, spacing: 10) {
             if m.advanced {
                 HelpLine(topic: "Steady", short: "Dials and slider", long: "Dials and slider: a change smaller than Steady is ignored, so the value does not flicker. Saved in the aircraft's profile.")
             }
@@ -2652,8 +2763,11 @@ struct AxesTab: View {
                     .disabled(m.get("slider_flaps") == 0)
             }
             HelpLine(topic: "the flap slider", short: "Set the slider to None in X-Plane if X-Plane also uses it.", long: "In X-Plane the slider moves the flap lever to the aircraft's own stops. With Invert flaps off (as in the ready-made profiles), pushed away from you deploys the flaps and towards you retracts them; Invert flaps reverses that. This works whether the axes above are on or off. Flap buttons still work in between. Set the slider to None in X-Plane's Joystick settings if X-Plane uses it for something else.")
+            }
+            .skinCard("Dials, wheel and slider")
             if m.advanced {
-            Divider()
+            SkinDivider()
+            VStack(alignment: .leading, spacing: 10) {
             let moving = m.axes.first { $0.moving }
             Text(moving.map { "Moving now: \($0.name)   \($0.text)" } ?? "Moving now: move a control to see which one it is")
                 .foregroundStyle(.orange)
@@ -2669,6 +2783,8 @@ struct AxesTab: View {
                 }
                 if m.axes.isEmpty { Text("The stick is not reporting anything yet.").foregroundStyle(.secondary) }
             }
+            }
+            .skinCard()
             }
         }
         .padding(.trailing, 8)
@@ -3083,6 +3199,7 @@ struct PagesTab: View {
                 Text("Side by side: COM 1+2, NAV 1+2, ADF 1+2").tag(1)
             }
             .pickerStyle(.radioGroup)
+            .skinCard()
             HStack(spacing: 10) {
                 Button("Open pages editor...") { m.openPagesEditor() }.keyboardShortcut(.defaultAction)
                 RestorePagesButton(m: m)
@@ -3093,6 +3210,7 @@ struct PagesTab: View {
                 PagePreview(m: m)
             }
             .frame(maxHeight: .infinity, alignment: .top)
+            .skinCard()
         }
     }
 }
