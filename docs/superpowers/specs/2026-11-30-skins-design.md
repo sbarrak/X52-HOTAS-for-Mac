@@ -6,7 +6,7 @@ Let the user pick how the app looks, with at least the usability of 1.9.2. Visua
 ## Non-goals
 - No change in what the X-Plane plugin does.
 - No code in skin files, no downloaded skins.
-- The presentation of skins in the manual and README comes later, on a branch based on `feat/skins`.
+- The presentation of skins in the manual and README is made on a branch based on `feat/skins` (issue #152).
 - A visual change that is in no mockup is agreed with the maintainer first.
 
 ## Skins, in list order
