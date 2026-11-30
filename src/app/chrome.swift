@@ -189,8 +189,8 @@ private final class Slide: ObservableObject {
 /// top of each other. No movement with Reduce Motion.
 struct SlideIn: ViewModifier {
     @StateObject private var slide: Slide
-    init(fromRight: Bool) {
-        let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    init(fromRight: Bool, moving: Bool = true) {
+        let still = !moving || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         _slide = StateObject(wrappedValue: Slide(still ? 0 : fromRight ? 90 : -90))
     }
     func body(content: Content) -> some View {
@@ -206,7 +206,7 @@ struct SlidingPage: View {
     var body: some View {
         PageContent(m: m)
             .padding(14)
-            .modifier(SlideIn(fromRight: m.slideForward))
+            .modifier(SlideIn(fromRight: m.slideForward, moving: m.slides))
             .id(m.tab)
             .clipped()
     }

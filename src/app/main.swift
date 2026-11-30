@@ -100,6 +100,8 @@ final class Model: ObservableObject {
     @Published var skinNotice = ""                // why the chosen skin is not shown
     @Published var overview = false               // a layout's overview is showing instead of a page
     @Published var slideForward = true            // which side the next page slides in from
+    var slides = false                            // the next page to appear was moved to, so it slides in
+    var skinApplied = false
     @Published var side = DeviceSide.stick        // the photo shown
     @Published var pictureView = UserDefaults.standard.object(forKey: "pictureView") as? Bool ?? true {
         didSet { UserDefaults.standard.set(pictureView, forKey: "pictureView") }
@@ -238,6 +240,9 @@ final class Model: ObservableObject {
         x52_tick()
         refresh()
     }
+
+    /// Everything the page just opened shows, read at once.
+    func readPage() { refresh() }
 
     // Reads what the window shows. Only what changed is published.
     private func refresh() {
@@ -835,6 +840,7 @@ struct ProfilePicker: View {
 // Shown above the tabs while a ready-made profile is selected.
 struct StandardBanner: View {
     @ObservedObject var m: Model
+    @Environment(\.glass) private var glass
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "lock.fill")
@@ -844,7 +850,7 @@ struct StandardBanner: View {
         }
         .padding(.horizontal, 8)
         .frame(maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color.skinAccent.opacity(0.12)))
+        .background(RoundedRectangle(cornerRadius: 6).fill(glass ? Color.primary.opacity(0.055) : Color.skinAccent.opacity(0.12)))
     }
 }
 
@@ -1071,8 +1077,10 @@ struct ConditionRow: View {
                 // Searches X-Plane's own list of datarefs (and the add-on aircraft's), also without X-Plane running.
                 CatalogField(kind: 1, placeholder: "e.g. sim/flightmodel/controls/parkbrake, or name[3]", text: ref)
             }
-            if let status = m.liveStatus[statusKey(kind, index, which)], !status.isEmpty {
-                Text(status).font(.callout).foregroundStyle(.secondary).padding(.leading, 118)
+            if !ref.wrappedValue.isEmpty {
+                // Its line is there before X-Plane has answered, so nothing below moves when it does.
+                Text(m.liveStatus[statusKey(kind, index, which)].flatMap { $0.isEmpty ? nil : $0 } ?? " ")
+                    .font(.callout).foregroundStyle(.secondary).padding(.leading, 118)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
@@ -1607,7 +1615,8 @@ struct ScreenTab: View {
 // A text field for an X-Plane command (kind 0) or dataref (kind 1) that suggests matches from X-Plane's own
 // lists (Commands.txt / DataRefs.txt) while you type.
 final class DraftText: ObservableObject {
-    @Published var value = ""
+    @Published var value: String
+    init(_ value: String = "") { self.value = value }
     @Published var selected: Int? = nil   // the suggestion the arrow keys are on
     private var monitor: Any?
     // While the field has the keyboard: the handler gets each key code first and says whether it used it.
@@ -1628,8 +1637,14 @@ struct CatalogField: View {
     @Binding var text: String
     // What is typed here is a search until it is picked or committed: the step keeps no blanks in a name, so the
     // field must not write every keystroke into it ("f14 weapon" would become "f14weapon").
-    @StateObject private var draftText = DraftText()
+    @StateObject private var draftText: DraftText
     @FocusState private var focused: Bool
+    init(kind: Int, placeholder: String, text: Binding<String>) {
+        self.kind = kind
+        self.placeholder = placeholder
+        _text = text
+        _draftText = StateObject(wrappedValue: DraftText(text.wrappedValue))   // filled from the first drawing
+    }
     private let rowHeight: CGFloat = 24
     private var draft: String {
         get { draftText.value }
@@ -2205,8 +2220,9 @@ struct BrightBlock: View {
                 Text("Dataref").frame(width: 110, alignment: .leading)
                 TextField("empty: the fixed brightness slider applies", text: ref).textFieldStyle(.roundedBorder)
             }
-            if let status = m.liveStatus[statusKey(3, which, 0)], !status.isEmpty {
-                Text(status).font(.callout).foregroundStyle(.secondary).padding(.leading, 118)
+            if on {
+                Text(m.liveStatus[statusKey(3, which, 0)].flatMap { $0.isEmpty ? nil : $0 } ?? " ")
+                    .font(.callout).foregroundStyle(.secondary).padding(.leading, 118)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if on {
@@ -3421,6 +3437,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     func applicationDidFinishLaunching(_ note: Notification) {
         FocusGlow.shared.start()
+        // Escape in a Home Base page goes back to the board.
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53, let self = self, let w = event.window, w === self.window,
+                  self.model.skin.layout == "home", !self.model.overview, !self.model.searchOpen,
+                  !(w.firstResponder is NSTextView), w.attachedSheet == nil else { return event }
+            self.model.showOverview()
+            return nil
+        }
         // Escape closes the pages editor and the calibration (in a text being typed it keeps its usual meaning). A
         // calibration closed half way changes nothing.
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in

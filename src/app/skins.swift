@@ -18,13 +18,7 @@ struct SkinInfo: Identifiable, Equatable {
 
     /// The smallest window this layout works in.
     var minimum: CGSize {
-        switch layout {
-        case "sidebar", "menu": return CGSize(width: 1120, height: 640)
-        case "workbench": return CGSize(width: 940, height: 660)
-        case "glass": return CGSize(width: 1100, height: 700)
-        case "home": return CGSize(width: 940, height: 680)
-        default: return CGSize(width: 900, height: 600)
-        }
+        layout == "classic" ? CGSize(width: 900, height: 600) : CGSize(width: 1120, height: 700)
     }
     /// Opens on an overview rather than on a page.
     var startsOnOverview: Bool { layout == "home" || layout == "menu" }
@@ -69,21 +63,27 @@ extension Model {
             let f = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
             return f.count == 6 ? SkinInfo(folder: f[0], name: f[1], layout: f[2], appearance: f[3], accent: f[4], error: f[5]) : nil
         }
+        let before = skin
         DevicePictures.forget()
         if found != skins { skins = found }
         let missing = skinFolder != "Classic" && skin.folder != skinFolder
         let note = missing ? "The skin “\(skinFolder)” cannot be used now, so Classic is shown." : ""
         if note != skinNotice { skinNotice = note }
         if overview && !skin.startsOnOverview { overview = false }
-        applySkin()
+        if skin != before || !skinApplied { applySkin() }
     }
 
     func chooseSkin(_ folder: String) {
-        skinFolder = folder
-        UserDefaults.standard.set(folder, forKey: "skin")
-        skinNotice = ""
-        overview = false   // stay on the page: the choice was made on one
-        applySkin()
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            slides = false   // the new window appears as it is
+            skinFolder = folder
+            UserDefaults.standard.set(folder, forKey: "skin")
+            skinNotice = ""
+            overview = false   // stay on the page: the choice was made on one
+            applySkin()
+        }
     }
 
     /// Light or dark for every window of the app, and a window no smaller than the layout needs.
@@ -91,18 +91,23 @@ extension Model {
         Color.skinAccent = Color.accentSkin(self)
         Color.onSkinAccent = Color.onAccentSkin(self)
         FocusGlow.shared.colour = Color(hex: skin.accent).map { NSColor($0) } ?? .controlAccentColor
+        skinApplied = true
         let look = skin.appearance
-        NSApp.appearance = look == "light" ? NSAppearance(named: .aqua) : look == "dark" ? NSAppearance(named: .darkAqua) : nil
+        let name: NSAppearance.Name? = look == "light" ? .aqua : look == "dark" ? .darkAqua : nil
+        if NSApp.appearance?.name != name { NSApp.appearance = name.flatMap { NSAppearance(named: $0) } }
         (NSApp.delegate as? AppDelegate)?.fitWindow()
     }
 
     /// Opens a page.
     func open(_ number: Int) {
+        slides = true
         slideForward = overview || position(number) >= position(tab)
         overview = false
         tab = number
+        readPage()   // before the page is drawn, so nothing arrives late and pushes it about
     }
     func showOverview() {
+        slides = true
         slideForward = false
         overview = true
         sightChanged()
@@ -237,7 +242,7 @@ struct MenuWindow: View {
                 HiddenPagesNotice(m: m)
                 ZStack {
                     if m.overview {
-                        cover.modifier(SlideIn(fromRight: false))
+                        cover.modifier(SlideIn(fromRight: false, moving: m.slides))
                     } else {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack {
@@ -366,144 +371,6 @@ struct SkinPane: ViewModifier {
             content.padding(12).modifier(GlassSurface())
         } else {
             content
-        }
-    }
-}
-
-/// A card on an overview.
-private struct Panel<Content: View>: View {
-    var fill = Color.secondary.opacity(0.1)
-    @ViewBuilder let content: Content
-    var body: some View {
-        content
-            .padding(14)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 14).fill(fill))
-    }
-}
-
-/// What a tile says about its page, from the profile in use and the stick.
-private struct TilePreview: View {
-    @ObservedObject var m: Model
-    let tab: Int
-    var body: some View {
-        switch tab {
-        case 6:
-            let layer = Int32(max(1, min(3, m.mode)))
-            let count = (1...51).filter { !str(x52_bind_summary(Int32($0), layer)).isEmpty }.count
-            text("\(count) programmed", "in Mode \(layer)")
-        case 3: screen
-        case 7: text("Response curves", "and calibration")
-        case 4: text(m.held.isEmpty ? "Nothing held" : m.held, "Held now")
-        case 0: text("Colours", "for each mode")
-        case 1: text("Lights that follow", "the simulator")
-        case 2: text("Warnings", "on the stick")
-        case 8: text("The stick's", "screen pages")
-        case 5: text("Master switches", "and dimming")
-        default: text(m.skin.name, "in use")
-        }
-    }
-    private var screen: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            ForEach(0..<3, id: \.self) { i in
-                Text(i < m.screen.count && !m.screen[i].isEmpty ? m.screen[i] : " ").lineLimit(1)
-            }
-        }
-        .font(.system(.caption, design: .monospaced)).foregroundStyle(Color.green)
-        .padding(6).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.85)))
-    }
-    private func text(_ big: String, _ small: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(big).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.tail)
-            Text(small).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-        }
-    }
-}
-
-struct HomeWindow: View {
-    @ObservedObject var m: Model
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Button { m.showOverview() } label: { Label("Home", systemImage: "house") }
-                    .keyboardShortcut("[", modifiers: .command)
-                    .help("Home (Command-[)").disabled(m.overview)
-                ProfileControls(m: m, minWidth: 180, maxWidth: 260)
-                SearchBar(m: m).frame(minWidth: 150, maxWidth: 280)
-                Spacer(minLength: 0)
-                TopControls(m: m, title: false)
-            }
-            .zIndex(1)
-            StatusStrip(m: m, pluginNote: true)
-            HiddenPagesNotice(m: m)
-            ZStack {
-                if m.overview {
-                    board.modifier(SlideIn(fromRight: false))
-                } else {
-                    VStack(alignment: .leading, spacing: 4) {
-                        TabStrip(m: m, symbols: true)
-                        SlidingPage(m: m)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-            XPlaneFooter(m: m)
-        }
-        .padding(16)
-    }
-    private var board: some View {
-        let tabs = visibleTabs(m.advanced)
-        return ScrollView {
-            VStack(spacing: 12) {
-                HStack(spacing: 12) {
-                    HStack(spacing: 12) {
-                        DevicePhoto(m: m, side: .throttle)
-                        VStack(spacing: 8) {
-                            Text("YOUR X52 PRO").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.7))
-                            StickScreen(lines: m.screen)
-                            Text(m.layerText).font(.callout.weight(.semibold)).foregroundStyle(.white)
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        DevicePhoto(m: m, side: .stick)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(LinearGradient(
-                        colors: [Color(red: 0.2, green: 0.27, blue: 0.42), Color(red: 0.05, green: 0.06, blue: 0.1)],
-                        startPoint: .bottomLeading, endPoint: .topTrailing)))
-                    Panel {
-                        VStack(alignment: .leading, spacing: 10) {
-                            PluginSwitch(m: m)
-                            StickStatus(m: m).font(.callout)
-                        }
-                    }
-                    .frame(width: 240)
-                }
-                .frame(height: 260)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 5), spacing: 12) {
-                    ForEach(Array(tabs.enumerated()), id: \.element.0) { n, entry in
-                        Button { m.open(entry.0) } label: {
-                            Panel {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    HStack(spacing: 7) {
-                                        Image(systemName: pageSymbol(entry.0)).foregroundStyle(Color.accentSkin(m))
-                                        Text(entry.1).font(.callout.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
-                                    }
-                                    TilePreview(m: m, tab: entry.0)
-                                }
-                            }
-                            .frame(height: 112)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).insideStop()
-                        .pageShortcut(n)
-                        .help(pageHelp(entry.1, n))
-                        .accessibilityLabel(entry.1)
-                    }
-                }
-            }
         }
     }
 }

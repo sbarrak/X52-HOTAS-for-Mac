@@ -6,8 +6,14 @@ import AppKit
 import SwiftUI
 
 private struct GlassKey: EnvironmentKey { static let defaultValue = false }
+private struct FlatKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
-    /// The page is being drawn for the glass skin.
+    /// The page's panels are plain surfaces (Home Base) rather than glass.
+    var flatPanels: Bool {
+        get { self[FlatKey.self] }
+        set { self[FlatKey.self] = newValue }
+    }
+    /// The page's groups are drawn on cards (the glass skin, and Home Base).
     var glass: Bool {
         get { self[GlassKey.self] }
         set { self[GlassKey.self] = newValue }
@@ -19,6 +25,7 @@ struct SkinCard: ViewModifier {
     var title = ""
     var wide = true
     @Environment(\.glass) private var glass
+    @Environment(\.flatPanels) private var flat
     func body(content: Content) -> some View {
         if glass {
             VStack(alignment: .leading, spacing: 6) {
@@ -28,7 +35,9 @@ struct SkinCard: ViewModifier {
                 content
                     .padding(14)
                     .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.045)))
+                    // Nearly the window's own paper over the glow, so colours on the card stay true.
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(flat ? Color.primary.opacity(0.04) : Color(nsColor: .textBackgroundColor).opacity(0.72)))
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.09)))
             }
         } else {
@@ -49,6 +58,7 @@ struct SkinDivider: View {
 /// Which colours win, shown above the Lights page in the glass skin.
 struct LightPriority: View {
     @Environment(\.glass) private var glass
+    @Environment(\.flatPanels) private var flat
     var body: some View {
         if glass {
             HStack(spacing: 8) {
@@ -64,7 +74,7 @@ struct LightPriority: View {
     }
     private func chip(_ text: String, _ here: Bool) -> some View {
         Text(text).fontWeight(here ? .semibold : .regular).padding(.horizontal, 10).padding(.vertical, 3)
-            .background(Capsule().fill(here ? pageTint(0).opacity(0.25) : Color.primary.opacity(0.07)))
+            .background(Capsule().fill(here ? (flat ? Color.skinAccent : pageTint(0)).opacity(0.2) : Color.primary.opacity(0.07)))
     }
 }
 
@@ -102,9 +112,12 @@ func pageSubtitle(_ tab: Int) -> String {
 struct GlassSurface: ViewModifier {
     var radius: CGFloat = 22
     @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.flatPanels) private var flat
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if solid {
+        if flat {
+            content.background(shape.fill(Color.primary.opacity(0.04))).overlay(shape.strokeBorder(Color.primary.opacity(0.07)))
+        } else if solid {
             content.background(shape.fill(Color(nsColor: .windowBackgroundColor)))
                 .overlay(shape.strokeBorder(Color.primary.opacity(0.2)))
         } else {
@@ -133,8 +146,8 @@ struct GlassBackdrop: View {
     var body: some View {
         ZStack {
             Color(nsColor: .windowBackgroundColor)
-            RadialGradient(colors: [tint.opacity(0.30), .clear], center: UnitPoint(x: 0.5, y: 1.08), startRadius: 0, endRadius: 780)
-            RadialGradient(colors: [tint.opacity(0.10), .clear], center: .topTrailing, startRadius: 0, endRadius: 560)
+            RadialGradient(colors: [tint.opacity(0.17), .clear], center: UnitPoint(x: 0.5, y: 1.08), startRadius: 0, endRadius: 700)
+            RadialGradient(colors: [tint.opacity(0.05), .clear], center: .topTrailing, startRadius: 0, endRadius: 520)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -161,7 +174,7 @@ struct GlassWindow: View {
                     ProfileControls(m: m, minWidth: 190, maxWidth: 240)
                 }
                 .zIndex(1)
-                StatusStrip(m: m, pluginNote: true)
+                StatusStrip(m: m, pluginNote: true).environment(\.glass, true)
                 HiddenPagesNotice(m: m)
                 SlidingPage(m: m)
                     .environment(\.glass, true)

@@ -39,6 +39,12 @@ app rather than the mockup: the numbers in side columns, and the mode shown but 
 A translucent window, showing what is behind it only in the frame while cards stay nearly solid, is an idea for a
 later, separate mockup.
 
+## Home Base
+Follows mockup Claude MU 03: the board (throttle and stick around the stick's screen and mode, status card, five
+tiles a row with live pictures, the calibration last), and pages full window on one card with a back button. One
+colour throughout (the maintainer's choice; the mockup gave each page its own). Skins has a button at the top of
+the board rather than a tile.
+
 ## Rules
 - All pages are shared. A layout only arranges the window around them.
 - Every layout offers: all pages (Basic/Advanced rules apply), ⌘1–⌘9, search and ⌘K, profile picker and menu,
