@@ -1527,6 +1527,23 @@ TEST(search_does_not_offer_to_delete_a_profile_that_cannot_be_deleted) {
     CHECK(!has(searchItems(p, "aircraft-Mine", {"default", "aircraft-Mine"}, 0), "action:delete"));
 }
 
+// ---- once a day: the update check and its window
+
+TEST(a_new_day_begins_at_local_midnight) {
+    auto at = [](int year, int month, int day, int hour, int minute) {
+        std::tm t{};
+        t.tm_year = year - 1900, t.tm_mon = month - 1, t.tm_mday = day, t.tm_hour = hour, t.tm_min = minute, t.tm_isdst = -1;
+        return std::mktime(&t);
+    };
+    std::time_t noon = at(2026, 11, 30, 12, 0);
+    CHECK(onNewDay(0, noon));                                        // never done
+    CHECK(!onNewDay(noon, noon));
+    CHECK(!onNewDay(at(2026, 11, 30, 0, 1), at(2026, 11, 30, 23, 59)));
+    CHECK(onNewDay(at(2026, 11, 30, 23, 59), at(2026, 12, 1, 0, 1)));  // minutes apart, but the next day
+    CHECK(onNewDay(at(2025, 11, 30, 12, 0), noon));                  // the same date a year before
+    CHECK(onNewDay(at(2026, 12, 2, 12, 0), noon));                   // the clock was set back: ask again
+}
+
 int main() { return runAllTests(); }
 
 // ---- the Demo show

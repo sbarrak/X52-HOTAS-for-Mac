@@ -275,6 +275,8 @@ int x52_redo(void);
 
 // Update check: 1 when `latest` (a release tag such as "v1.3.0") is a higher version than `current`.
 int x52_version_newer(const char* current, const char* latest);
+// 1 when `now` is on another local day than `last` (seconds since 1970; 0: never).
+int x52_new_day(double last, double now);
 int x52_standard(void);                        // the profile being edited is a ready-made one
 int x52_profile_standard(const char* key);
 int x52_copy_needed(void);
