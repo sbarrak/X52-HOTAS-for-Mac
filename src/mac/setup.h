@@ -8,11 +8,11 @@ namespace x52 {
 
 struct SetupPaths {
     std::string home;        // the user's home folder
-    std::string resources;   // the app's Contents/Resources (X52Pro.xpl, profiles/, guides/)
+    std::string resources;   // the app's Contents/Resources (X52Pro.xpl, profiles/, guides/, skins/)
 };
 
 std::string supportDir(const SetupPaths& p);   // <home>/Library/Application Support/X52Pro
-std::string guidesDir(const SetupPaths& p);    // <home>/Documents/X52 Pro
+std::string guidesDir(const SetupPaths& p);    // <home>/Documents/X52 Pro (Aircraft Guides/, Manual/, Skins/)
 // <X-Plane>/Output/preferences/X52Pro; the support folder when there is no X-Plane ("").
 std::string profilesDir(const SetupPaths& p, const std::string& xplaneDir);
 

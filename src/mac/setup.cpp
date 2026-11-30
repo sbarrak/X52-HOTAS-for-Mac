@@ -89,10 +89,21 @@ std::vector<std::string> bundledProfiles(const SetupPaths& p) {
     return out;
 }
 
-std::vector<std::string> bundledGuides(const SetupPaths& p) {
-    std::vector<std::string> out;
+// What the app puts in Documents/X52 Pro: where each file comes from and where it goes.
+struct Doc {
+    std::string from, to;
+};
+std::vector<Doc> bundledDocs(const SetupPaths& p) {
+    std::vector<Doc> out;
+    const std::string root = guidesDir(p);
     for (const std::string& n : namesIn(p.resources + "/guides"))
-        if (n[0] != '.' && isFile(p.resources + "/guides/" + n)) out.push_back(n);
+        if (n[0] != '.' && isFile(p.resources + "/guides/" + n))
+            out.push_back({p.resources + "/guides/" + n,
+                           root + (endsWith(n, " map.pdf") ? "/Aircraft Guides/" : "/Manual/") + n});
+    for (const std::string& skin : namesIn(p.resources + "/skins"))
+        for (const std::string& n : namesIn(p.resources + "/skins/" + skin))
+            if (n[0] != '.' && isFile(p.resources + "/skins/" + skin + "/" + n))
+                out.push_back({p.resources + "/skins/" + skin + "/" + n, root + "/Skins/" + skin + "/" + n});
     return out;
 }
 
@@ -182,16 +193,28 @@ void planProfiles(const std::string& dir, UninstallPlan& plan) {
     }
 }
 
-void planGuides(const SetupPaths& p, const InstallRecord& rec, UninstallPlan& plan) {
-    const std::string dir = guidesDir(p);
-    std::vector<std::string> shipped = bundledGuides(p);
+// `ours`: every file the app ships or has written. A folder holding one of them is ours to look into; any other
+// folder or file is the user's and is left alone.
+void planDocs(const std::string& dir, const std::vector<std::string>& ours, UninstallPlan& plan) {
     for (const std::string& n : openOurFolder(dir, plan)) {
         const std::string path = dir + "/" + n;
-        bool ours = kindOf(path) == Kind::File &&
-                    (n == ".DS_Store" || std::find(shipped.begin(), shipped.end(), n) != shipped.end() ||
-                     std::find(rec.files.begin(), rec.files.end(), path) != rec.files.end());
-        addOnce(ours ? plan.remove : plan.unknown, path);
+        const bool holdsOurs = std::any_of(ours.begin(), ours.end(), [&](const std::string& f) {
+            return f.compare(0, path.size() + 1, path + "/") == 0;
+        });
+        const Kind kind = kindOf(path);
+        if (holdsOurs && kind == Kind::Folder) {
+            planDocs(path, ours, plan);
+            continue;
+        }
+        bool mine = kind == Kind::File && (n == ".DS_Store" || std::find(ours.begin(), ours.end(), path) != ours.end());
+        addOnce(mine ? plan.remove : plan.unknown, path);
     }
+}
+
+void planGuides(const SetupPaths& p, const InstallRecord& rec, UninstallPlan& plan) {
+    std::vector<std::string> ours = rec.files;
+    for (const Doc& d : bundledDocs(p)) ours.push_back(d.to);
+    planDocs(guidesDir(p), ours, plan);
 }
 
 // The app's own caches: everything in them goes (a link is removed itself, never followed).
@@ -269,11 +292,24 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
                     copyInto(p.resources + "/profiles/" + n, to, r);
             }
     }
-    if (choice.guides)
-        for (const std::string& n : bundledGuides(p)) copyInto(p.resources + "/guides/" + n, guidesDir(p) + "/" + n, r);
-
     InstallRecord rec;
     readRecord(p, rec);
+    if (choice.guides) {
+        const size_t failedBefore = r.failed.size();
+        for (const Doc& d : bundledDocs(p)) copyInto(d.from, d.to, r);
+        // Earlier versions wrote everything at the top of the folder. Once the new copies are all in place, the
+        // files the app itself wrote there go.
+        if (r.failed.size() == failedBefore) {
+            const std::string top = guidesDir(p) + "/";
+            rec.files.erase(std::remove_if(rec.files.begin(), rec.files.end(),
+                                           [&](const std::string& f) {
+                                               if (f.compare(0, top.size(), top) != 0 || f.find('/', top.size()) != std::string::npos)
+                                                   return false;
+                                               return unlink(f.c_str()) == 0 || errno == ENOENT;
+                                           }),
+                            rec.files.end());
+        }
+    }
     rec.chosen = choice;
     if (haveXPlane && (choice.plugin || choice.profiles)) addOnce(rec.xplanes, xp);
     for (const std::string& f : r.done) addOnce(rec.files, f);
@@ -303,8 +339,8 @@ bool setupNeeded(const SetupPaths& p, const std::string& xplaneDir) {
             }
     }
     if (rec.chosen.guides)
-        for (const std::string& n : bundledGuides(p))
-            if (!sameBytes(p.resources + "/guides/" + n, guidesDir(p) + "/" + n)) return true;
+        for (const Doc& d : bundledDocs(p))
+            if (!sameBytes(d.from, d.to)) return true;
     return false;
 }
 

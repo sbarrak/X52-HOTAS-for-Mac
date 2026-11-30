@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0
+
+### Added
+- **Skin files (#151).** `Documents/X52 Pro/Skins` holds one folder per skin, installed with the guides.
+
+### Changed
+- **Documents/X52 Pro is organised in folders (#151).** The button maps are in `Aircraft Guides`, the manual and the uninstall guide in `Manual`, the skins in `Skins`. Running the setup moves what an earlier version put at the top; your own files stay where they are.
+
 ## 1.9.2
 
 ### Changed

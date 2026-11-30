@@ -14,6 +14,7 @@
 #include <sstream>
 
 #include "../core/search.h"
+#include "../core/skin.h"
 #include "../core/catalog.h"
 #include "../core/docxfill.h"
 #include "../core/manual.h"
@@ -157,6 +158,19 @@ void x52_setup_install(const char* xplane_dir, int plugin, int profiles, int gui
 const char* x52_setup_report(int which) {
     static std::string s;
     s = joined(which == 0 ? installReport.done : which == 1 ? installReport.kept : installReport.failed);
+    return s.c_str();
+}
+const char* x52_skins_dir(void) {
+    static std::string s;
+    s = guidesDir(setupPaths) + "/Skins";
+    return s.c_str();
+}
+const char* x52_skins(void) {
+    static std::string s;
+    std::vector<std::string> lines;
+    for (const Skin& k : listSkins(guidesDir(setupPaths) + "/Skins"))
+        lines.push_back(k.folder + "\t" + k.name + "\t" + k.layout + "\t" + k.appearance + "\t" + k.accent + "\t" + k.error);
+    s = joined(lines);
     return s.c_str();
 }
 const char* x52_setup_guides_dir(void) {

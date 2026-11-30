@@ -1,0 +1,7 @@
+x52pro-skin 1
+# Copy this folder under another name to make a skin of your own; this one is replaced by updates.
+name = Glass Cockpit
+layout = glass
+order = 2
+appearance = auto
+accent = #2F7CF6

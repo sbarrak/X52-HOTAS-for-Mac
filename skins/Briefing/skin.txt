@@ -1,0 +1,7 @@
+x52pro-skin 1
+# Copy this folder under another name to make a skin of your own; this one is replaced by updates.
+name = Briefing
+layout = menu
+order = 7
+appearance = dark
+accent = #8FA8FF

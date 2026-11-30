@@ -14,7 +14,7 @@ CXX     = clang++
 VERSION  = $(shell cat VERSION)
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra $(ARCH) -fvisibility=hidden -DX52_VERSION='"$(VERSION)"'
 
-CORE   = src/core/profile.cpp src/core/mfd.cpp src/core/pages.cpp src/core/sidepages.cpp src/core/keys.cpp src/core/engine.cpp src/core/catalog.cpp src/core/xpjoy.cpp src/core/pagetree.cpp src/core/pageview.cpp src/core/axes.cpp src/core/update.cpp src/core/manual.cpp src/core/demo.cpp src/core/search.cpp
+CORE   = src/core/profile.cpp src/core/mfd.cpp src/core/pages.cpp src/core/sidepages.cpp src/core/keys.cpp src/core/engine.cpp src/core/catalog.cpp src/core/xpjoy.cpp src/core/pagetree.cpp src/core/pageview.cpp src/core/axes.cpp src/core/update.cpp src/core/manual.cpp src/core/demo.cpp src/core/search.cpp src/core/skin.cpp
 DOCX   = src/core/zipfile.cpp src/core/docxfill.cpp
 MAC    = src/mac/x52device.cpp src/mac/x52input.cpp src/mac/keysend.cpp src/mac/xplane.cpp src/mac/simlink.cpp
 PLUGIN = src/plugin/plugin.cpp src/plugin/ui.cpp src/plugin/store.cpp
@@ -127,6 +127,7 @@ bundle: $(APPBIN) build/uninstall-by-hand.pdf
 	for f in profiles/*.x52; do if grep -q '^standard = 1' "$$f"; then cp "$$f" "$(RES)/profiles/" || exit 1; fi; done
 	cp docs/manual/X52-Pro-Manual.docx docs/mapping/*.pdf "$(RES)/guides/"
 	cp build/uninstall-by-hand.pdf "$(RES)/guides/Uninstall by hand.pdf"
+	rm -rf "$(RES)/skins" && cp -R skins "$(RES)/skins"
 	codesign --force --sign - "$(APP)"
 	@# Finder and the Dock keep an app's old icon until the app folder itself is newer and macOS is told about it.
 	touch "$(APP)"

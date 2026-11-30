@@ -39,7 +39,7 @@ static std::string mine(const char* mark) { return std::string("x52pro-profile 3
 
 // A Mac with an X-Plane in it and the app's resources: plugin, two ready-made profiles, two guides.
 struct World {
-    std::string d, xp, prof, guides;
+    std::string d, xp, prof, guides, maps, manual, skins;
     SetupPaths p;
     World(const char* name, const std::string& xplaneName = "X-Plane 12") {
         d = root + "/" + name;
@@ -53,8 +53,13 @@ struct World {
         put(p.resources + "/profiles/aircraft-b738.x52", ready("737 one"));
         put(p.resources + "/guides/Manual.docx", "manual");
         put(p.resources + "/guides/737 map.pdf", "map");
+        put(p.resources + "/skins/Classic/skin.txt", "classic");
+        put(p.resources + "/skins/Glass Cockpit/skin.txt", "glass");
         prof = profilesDir(p, xp);
         guides = guidesDir(p);
+        maps = guides + "/Aircraft Guides";
+        manual = guides + "/Manual";
+        skins = guides + "/Skins";
     }
     std::string xpl() const { return xp + "/Resources/plugins/X52Pro/mac_x64/X52Pro.xpl"; }
 };
@@ -68,13 +73,13 @@ TEST(fresh_install_writes_plugin_profiles_and_guides) {
     CHECK_EQ(get(w.xpl()), std::string("plugin one"));
     CHECK_EQ(w.prof, w.xp + "/Output/preferences/X52Pro");
     CHECK_EQ(get(w.prof + "/default.x52"), ready("default one"));
-    CHECK_EQ(get(w.guides + "/737 map.pdf"), std::string("map"));
+    CHECK_EQ(get(w.maps + "/737 map.pdf"), std::string("map"));
     CHECK_EQ(w.guides, w.d + "/home/Documents/X52 Pro");
     InstallRecord rec;
     CHECK(readRecord(w.p, rec));
     CHECK(has(rec.xplanes, w.xp));
     CHECK(has(rec.files, w.prof + "/default.x52"));
-    CHECK(has(rec.files, w.guides + "/Manual.docx"));
+    CHECK(has(rec.files, w.manual + "/Manual.docx"));
     CHECK(has(rec.files, w.xpl()));
     CHECK(!setupNeeded(w.p, w.xp));
 }
@@ -138,7 +143,7 @@ TEST(a_folder_that_cannot_be_written_fails_alone) {
     chmod((w.xp + "/Output/preferences").c_str(), 0755);
     CHECK(!r.failed.empty());
     CHECK(there(w.xpl()));
-    CHECK(there(w.guides + "/Manual.docx"));
+    CHECK(there(w.manual + "/Manual.docx"));
     CHECK(!there(w.prof));
     CHECK(setupNeeded(w.p, w.xp));
 }
@@ -147,7 +152,7 @@ TEST(guides_install_without_x_plane) {
     World w("noxp");
     Report r = install(w.p, "", InstallChoice{});
     CHECK_EQ((int)r.failed.size(), 2);   // plugin and profiles
-    CHECK(there(w.guides + "/Manual.docx"));
+    CHECK(there(w.manual + "/Manual.docx"));
     CHECK(!there(supportDir(w.p) + "/default.x52"));
 }
 
@@ -376,6 +381,59 @@ TEST(only_our_own_half_written_files_are_removed) {
     CHECK(has(plan.unknown, w.prof + "/notes.new"));
     CHECK(has(plan.remove, w.prof + "/default.x52.new"));
     CHECK(has(plan.remove, supportDir(w.p) + "/install-record.txt.new"));
+}
+
+TEST(skins_are_installed_in_their_own_folders_and_updated) {
+    World w("skins");
+    install(w.p, w.xp, InstallChoice{});
+    CHECK_EQ(get(w.skins + "/Classic/skin.txt"), std::string("classic"));
+    CHECK_EQ(get(w.skins + "/Glass Cockpit/skin.txt"), std::string("glass"));
+    CHECK(!setupNeeded(w.p, w.xp));
+    put(w.p.resources + "/skins/Classic/skin.txt", "classic two");
+    CHECK(setupNeeded(w.p, w.xp));
+}
+
+TEST(files_an_earlier_version_left_at_the_top_move_into_the_subfolders) {
+    World w("oldlayout");
+    put(w.guides + "/Manual.docx", "old manual");
+    put(w.guides + "/737 map.pdf", "old map");
+    put(w.guides + "/my notes.txt", "mine");
+    put(supportDir(w.p) + "/install-record.txt",
+        "item\tguides\nfile\t" + w.guides + "/Manual.docx\nfile\t" + w.guides + "/737 map.pdf\n");
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK(r.failed.empty());
+    CHECK(!there(w.guides + "/Manual.docx"));
+    CHECK(!there(w.guides + "/737 map.pdf"));
+    CHECK(there(w.manual + "/Manual.docx"));
+    CHECK(there(w.maps + "/737 map.pdf"));
+    CHECK_EQ(get(w.guides + "/my notes.txt"), std::string("mine"));
+    InstallRecord rec;
+    CHECK(readRecord(w.p, rec));
+    CHECK(!has(rec.files, w.guides + "/Manual.docx"));
+}
+
+TEST(a_top_file_the_app_never_wrote_stays) {
+    World w("topmine");
+    put(w.guides + "/Manual.docx", "the user's copy");
+    install(w.p, w.xp, InstallChoice{});
+    CHECK_EQ(get(w.guides + "/Manual.docx"), std::string("the user's copy"));
+}
+
+TEST(uninstall_leaves_a_users_own_skin) {
+    World w("ownskin");
+    install(w.p, w.xp, InstallChoice{});
+    put(w.skins + "/Mine/skin.txt", "mine");
+    put(w.skins + "/Classic/stick.png", "my picture");
+    UninstallPlan plan = installedPlan(w);
+    CHECK(has(plan.unknown, w.skins + "/Mine"));
+    CHECK(has(plan.unknown, w.skins + "/Classic/stick.png"));
+    CHECK(removeAll(plan).failed.empty());
+    CHECK_EQ(get(w.skins + "/Mine/skin.txt"), std::string("mine"));
+    CHECK(there(w.skins + "/Classic/stick.png"));
+    CHECK(!there(w.skins + "/Classic/skin.txt"));
+    CHECK(!there(w.skins + "/Glass Cockpit"));
+    CHECK(!there(w.maps));
+    CHECK(!there(w.manual));
 }
 
 int main() {

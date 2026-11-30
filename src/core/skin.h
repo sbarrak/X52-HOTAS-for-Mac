@@ -1,0 +1,27 @@
+// Skins: how the app's window looks. A skin is a folder with a skin.txt (and optionally pictures). It picks one of
+// the layouts the app has, and colours; it holds no code and cannot remove anything from the window. Pure C++.
+#pragma once
+#include <string>
+#include <vector>
+
+namespace x52 {
+
+struct Skin {
+    std::string folder;                // the folder's name, which identifies the skin; "Classic" is always there
+    std::string name, layout = "classic", appearance = "auto";
+    std::string accent;                // "#RRGGBB", or "" for the Mac's accent colour
+    int order = 100;
+    std::string error;                 // why it cannot be used ("" when it can)
+};
+
+// The layouts this app can draw.
+bool knownLayout(const std::string& layout);
+
+// Reads a skin.txt. A skin that cannot be used comes back with `error` set.
+Skin parseSkin(const std::string& folder, const std::string& text);
+
+// Every skin in `dir` (one folder each), by order then name. Classic is built in and added when no usable file
+// gives it. Broken skins are included, with their error, so the app can say why they are not offered.
+std::vector<Skin> listSkins(const std::string& dir);
+
+}  // namespace x52

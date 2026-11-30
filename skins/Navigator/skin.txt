@@ -1,0 +1,6 @@
+x52pro-skin 1
+# Copy this folder under another name to make a skin of your own; this one is replaced by updates.
+name = Navigator
+layout = sidebar
+order = 3
+appearance = auto

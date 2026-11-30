@@ -1,0 +1,87 @@
+# Skins (2.0.0, issue #151)
+
+## Goal
+Let the user pick how the app looks, with at least the usability of 1.9.2. Visuals are the focus of this release.
+
+## Non-goals
+- No change in what the X-Plane plugin does.
+- No code in skin files, no downloaded skins.
+- The presentation of skins in the manual and README comes later, on a branch based on `feat/skins`.
+- A visual change that is in no mockup is agreed with the maintainer first.
+
+## Skins, in list order
+| Order | Name | Layout | Based on |
+|---|---|---|---|
+| 1 | Classic (default) | `classic` | the 1.9.2 window |
+| 2 | Glass Cockpit | `glass` | floating dock and mode dial |
+| 3 | Navigator | `sidebar` | Mac sidebar |
+| 4 | Hangar | `workbench` | dark, stick photo on view |
+| 5 | Home Base | `home` | tiles that open pages |
+| 6 | Instrument Deck | `deck` | monitoring panel |
+| 7 | Briefing | `menu` | menu column, sliding pages |
+
+## Approaches considered
+1. Each skin redraws the pages: most freedom, every feature built seven times. Rejected.
+2. Skins loaded as compiled bundles: new layouts without an app update, but fragile and a security risk. Rejected.
+3. **Chosen:** the app holds the pages and a few layouts; a skin file picks a layout, colours and pictures.
+
+## Rules
+- All pages are shared. A layout only arranges the window around them.
+- Every layout offers: all pages (Basic/Advanced rules apply), ⌘1–⌘9, search and ⌘K, profile picker and menu,
+  plugin switch, status, Demo, undo/redo, undo delete, plugin install state, guides and X-Plane folder, messages.
+- A skin file cannot hide or remove any of these.
+- Classic is built into the app as well, so it is always there.
+
+## Skin files
+`Documents/X52 Pro/Skins/<folder>/skin.txt`, optional pictures beside it.
+
+```
+x52pro-skin 1
+name = Glass Cockpit
+layout = glass
+order = 2
+appearance = auto        # auto, light, dark
+accent = #2F7CF6         # optional
+```
+
+Unknown keys are ignored. A wrong first line, a missing name or an unknown layout skips the skin and says why in
+the Skins page. The chosen skin missing at start gives Classic and a message.
+
+## Documents folder
+`Documents/X52 Pro/` holds `Aircraft Guides/` (button maps), `Manual/` (manual, uninstall guide) and `Skins/`.
+Installing moves nothing of the user's; files an earlier version installed at the top are removed when their new
+copy is in place. Uninstall removes what the app installed and leaves other files.
+
+## Pictures
+X-Plane's stick pictures are not shipped. They are read from the user's X-Plane folder
+(`Resources/joystick configs`); a skin folder may hold its own `stick.png` and `throttle.png`. Without either,
+layouts show no photo and stay usable.
+
+## Buttons on the pictures
+Where a layout shows the stick or throttle photo with its buttons, a number never covers its button: it sits a
+little way off, joined to the point by a leader line. Numbers, lines and points keep a strong contrast against
+both the photo and the background (dark outline and light fill, or the reverse), selected and programmed states
+included, in light and dark. Numbers do not overlap each other at any window size.
+
+## Page animation (nice to have)
+In layouts that animate page changes (some mockups do), the direction follows the move: a page later in the order
+comes in from the right, an earlier one from the left, and closing a page sends it back the way it came. It never
+always slides the same way. With Reduce Motion there is no slide. It is dropped if it costs smoothness.
+
+## Refresh rate
+The stick work (`x52_tick`) and the window refresh are separate.
+
+| Situation | Stick work | Window refresh |
+|---|---|---|
+| App drives the stick, or calibrating, or Demo | 20/s | by visibility |
+| Plugin drives, or no stick | 1/s unless a visible page needs live input | by visibility |
+| Test, Axes or calibration visible | 20/s | 20/s |
+| Another page visible | as above | 5/s |
+| Nothing visible | as above | every 2 s |
+
+Becoming visible refreshes at once.
+
+## Smoothness
+Fixed widths for changing values, no layout that depends on live text, tested at the smallest window size and on
+large screens, light and dark. Animations respect Reduce Motion. Glass needs macOS 26, with a plain material
+before that.

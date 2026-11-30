@@ -18,6 +18,8 @@
 #include "../src/core/pages.h"
 #include "../src/core/profile.h"
 #include "../src/core/search.h"
+#include "../src/core/skin.h"
+#include <sys/stat.h>
 
 using namespace x52;
 
@@ -1542,6 +1544,59 @@ TEST(a_new_day_begins_at_local_midnight) {
     CHECK(onNewDay(at(2026, 11, 30, 23, 59), at(2026, 12, 1, 0, 1)));  // minutes apart, but the next day
     CHECK(onNewDay(at(2025, 11, 30, 12, 0), noon));                  // the same date a year before
     CHECK(onNewDay(at(2026, 12, 2, 12, 0), noon));                   // the clock was set back: ask again
+}
+
+TEST(skin_file_is_read) {
+    Skin s = parseSkin("Glass Cockpit", "x52pro-skin 1\r\nname = Glass Cockpit\nlayout = glass\norder = 2\nappearance = dark  # always\naccent = #2F7CF6\nfuture = 1\n");
+    CHECK(s.error.empty());
+    CHECK_EQ(s.name, std::string("Glass Cockpit"));
+    CHECK_EQ(s.layout, std::string("glass"));
+    CHECK_EQ(s.appearance, std::string("dark"));
+    CHECK_EQ(s.accent, std::string("#2F7CF6"));
+    CHECK_EQ(s.order, 2);
+}
+
+TEST(a_broken_skin_says_why) {
+    CHECK(!parseSkin("a", "name = A\nlayout = glass\n").error.empty());
+    CHECK(!parseSkin("a", "x52pro-skin 1\nlayout = glass\n").error.empty());
+    CHECK(!parseSkin("a", "x52pro-skin 1\nname = A\n").error.empty());
+    CHECK(!parseSkin("a", "x52pro-skin 1\nname = A\nlayout = spaceship\n").error.empty());
+    Skin bad = parseSkin("a", "x52pro-skin 1\nname = A\tB\nlayout = deck\nappearance = pink\naccent = blue\n");
+    CHECK(bad.error.empty());
+    CHECK_EQ(bad.name, std::string("A B"));
+    CHECK_EQ(bad.appearance, std::string("auto"));
+    CHECK(bad.accent.empty());
+}
+
+TEST(skins_are_listed_with_classic_first_even_without_files) {
+    std::vector<Skin> none = listSkins("/nowhere/at/all");
+    CHECK_EQ((int)none.size(), 1);
+    CHECK_EQ(none[0].folder, std::string("Classic"));
+    CHECK_EQ(none[0].layout, std::string("classic"));
+    mkdir("build/skins_test", 0755);
+    auto skin = [](const std::string& folder, const std::string& text) {
+        mkdir(("build/skins_test/" + folder).c_str(), 0755);
+        std::ofstream("build/skins_test/" + folder + "/skin.txt") << text;
+    };
+    skin("Zed", "x52pro-skin 1\nname = Zed\nlayout = home\norder = 0\n");
+    skin("Glass", "x52pro-skin 1\nname = Glass\nlayout = glass\norder = 2\n");
+    skin("Classic", "broken");
+    std::vector<Skin> all = listSkins("build/skins_test");
+    CHECK_EQ((int)all.size(), 3);
+    CHECK_EQ(all[0].folder, std::string("Classic"));
+    CHECK(all[0].error.empty());
+    CHECK_EQ(all[1].folder, std::string("Zed"));
+    CHECK_EQ(all[2].folder, std::string("Glass"));
+}
+
+TEST(every_shipped_skin_can_be_used) {
+    std::vector<Skin> all = listSkins("skins");
+    const char* const expected[] = {"Classic", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Instrument Deck", "Briefing"};
+    CHECK_EQ((int)all.size(), 7);
+    for (size_t i = 0; i < all.size() && i < 7; ++i) {
+        CHECK_EQ(all[i].name, std::string(expected[i]));
+        CHECK(all[i].error.empty());
+    }
 }
 
 int main() { return runAllTests(); }

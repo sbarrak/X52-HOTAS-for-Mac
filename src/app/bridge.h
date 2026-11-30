@@ -314,6 +314,11 @@ int x52_tab_everywhere(void);
 const char* x52_search(const char* query, int layer);
 const char* x52_search_all(int layer);   // everything findable, in the same lines
 
+// Skins (core/skin.h) in <guides folder>/Skins, one line each, Classic first:
+// "folder TAB name TAB layout TAB appearance TAB accent TAB why it cannot be used ("" when it can)".
+const char* x52_skins(void);
+const char* x52_skins_dir(void);
+
 #ifdef __cplusplus
 }
 #endif
