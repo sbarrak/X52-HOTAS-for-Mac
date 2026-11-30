@@ -593,6 +593,22 @@ final class PickerState: ObservableObject {
     @Published var openReady = false
     @Published var contentH: CGFloat = 60
     @Published var maxH: CGFloat = 420
+    @Published var cursor = ""      // the row the arrow keys are on: a profile's key, or a group's id
+}
+
+// The ids of the two group headings in the list (no profile key starts with "#").
+private let mineGroup = "#mine", readyGroup = "#ready"
+
+// Return presses the profile button too, as Space does (macOS 14 and newer).
+private struct OpenOnReturn: ViewModifier {
+    var open: () -> Void
+    func body(content: Content) -> some View {
+        if #available(macOS 14, *) {
+            content.onKeyPress(.return) { open(); return .handled }
+        } else {
+            content
+        }
+    }
 }
 
 private struct PickerHeight: PreferenceKey {
@@ -600,24 +616,24 @@ private struct PickerHeight: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
+// The highlighted row shows where the keyboard is, so no ring around the whole list.
+private struct NoFocusRing: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 14, *) { content.focusEffectDisabled() } else { content }
+    }
+}
+
 struct ProfilePicker: View {
     @ObservedObject var m: Model
     var onSelect: (String) -> Void
     @StateObject private var ui = PickerState()
+    @FocusState private var listFocused: Bool
 
     private var mine: [String] { m.profiles.filter { !m.standardKeys.contains($0) } }
     private var ready: [String] { m.profiles.filter { m.standardKeys.contains($0) } }
 
     var body: some View {
-        Button {
-            let inReady = m.standardKeys.contains(m.key)
-            ui.openMine = !inReady || ready.isEmpty
-            ui.openReady = inReady || mine.isEmpty
-            // never taller than the window; the list scrolls beyond that
-            let winH = NSApp.keyWindow?.contentView?.bounds.height ?? 600
-            ui.maxH = max(120, winH - 60)
-            ui.shown = true
-        } label: {
+        Button(action: open) {
             HStack(spacing: 6) {
                 Text(profileTitle(m.key)).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 4)
@@ -625,35 +641,94 @@ struct ProfilePicker: View {
             }
             .frame(maxWidth: .infinity)
         }
+        .modifier(OpenOnReturn(open: open))
         .popover(isPresented: $ui.shown, arrowEdge: .bottom) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
-                    group("Your profiles", mine, $ui.openMine)
-                    group("Ready-made profiles", ready, $ui.openReady)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 2) {
+                        group("Your profiles", mineGroup, mine, $ui.openMine)
+                        group("Ready-made profiles", readyGroup, ready, $ui.openReady)
+                    }
+                    .padding(8)
+                    .background(GeometryReader { g in Color.clear.preference(key: PickerHeight.self, value: g.size.height) })
                 }
-                .padding(8)
-                .background(GeometryReader { g in Color.clear.preference(key: PickerHeight.self, value: g.size.height) })
+                .onPreferenceChange(PickerHeight.self) { ui.contentH = $0 }
+                .frame(width: 280, height: min(ui.contentH, ui.maxH))
+                // One keyboard stop, like the other lists: the arrows move, Space or Return chooses, Escape closes.
+                .arrowKeys(left: { fold(open: false) }, right: { fold(open: true) },
+                           up: { step(-1) }, down: { step(1) }, activate: choose)
+                .focused($listFocused)
+                .modifier(NoFocusRing())
+                .onChange(of: ui.cursor) { id in proxy.scrollTo(id) }
+                .onAppear {
+                    DispatchQueue.main.async { listFocused = true; proxy.scrollTo(ui.cursor) }
+                }
             }
-            .onPreferenceChange(PickerHeight.self) { ui.contentH = $0 }
-            .frame(width: 280, height: min(ui.contentH, ui.maxH))
         }
     }
 
-    @ViewBuilder private func group(_ title: String, _ keys: [String], _ open: Binding<Bool>) -> some View {
+    private func open() {
+        let inReady = m.standardKeys.contains(m.key)
+        ui.openMine = !inReady || ready.isEmpty
+        ui.openReady = inReady || mine.isEmpty
+        ui.cursor = m.key
+        // never taller than the window; the list scrolls beyond that
+        let winH = NSApp.keyWindow?.contentView?.bounds.height ?? 600
+        ui.maxH = max(120, winH - 60)
+        ui.shown = true
+    }
+
+    // The rows on show, top to bottom, for the arrow keys.
+    private var rows: [String] {
+        (mine.isEmpty ? [] : [mineGroup] + (ui.openMine ? mine : []))
+            + (ready.isEmpty ? [] : [readyGroup] + (ui.openReady ? ready : []))
+    }
+    private func step(_ d: Int) {
+        let order = rows
+        guard !order.isEmpty else { return }
+        let at = order.firstIndex(of: ui.cursor) ?? (d > 0 ? -1 : order.count)
+        ui.cursor = order[max(0, min(order.count - 1, at + d))]
+    }
+    // Right opens a group; Left closes it, and from a profile first goes up to its heading.
+    private func fold(open: Bool) {
+        switch ui.cursor {
+        case mineGroup: ui.openMine = open
+        case readyGroup: ui.openReady = open
+        default: if !open { ui.cursor = ready.contains(ui.cursor) ? readyGroup : mineGroup }
+        }
+    }
+    // Moving does not change the profile; only choosing does.
+    private func choose() {
+        switch ui.cursor {
+        case mineGroup: ui.openMine.toggle()
+        case readyGroup: ui.openReady.toggle()
+        default:
+            guard rows.contains(ui.cursor) else { return }
+            ui.shown = false
+            onSelect(ui.cursor)
+        }
+    }
+
+    @ViewBuilder private func group(_ title: String, _ id: String, _ keys: [String], _ open: Binding<Bool>) -> some View {
         if !keys.isEmpty {
-            Button { open.wrappedValue.toggle() } label: {
+            let head = hasKeyPress && ui.cursor == id
+            Button { ui.cursor = id; open.wrappedValue.toggle() } label: {
                 HStack(spacing: 6) {
                     Image(systemName: open.wrappedValue ? "minus.square" : "plus.square")
                     Text(title).fontWeight(.semibold)
-                    Text("(\(keys.count))").foregroundStyle(.secondary)
+                    Text("(\(keys.count))").foregroundStyle(head ? Color.white.opacity(0.8) : Color.secondary)
                     Spacer()
                 }
+                .padding(.vertical, 3).padding(.horizontal, 4)
+                .foregroundStyle(head ? Color.white : Color.primary)
+                .background(RoundedRectangle(cornerRadius: 4).fill(head ? Color.accentColor : Color.clear))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .padding(.vertical, 3)
+            .buttonStyle(.plain).insideStop()
+            .id(id)
             if open.wrappedValue {
                 ForEach(keys, id: \.self) { k in
+                    let on = hasKeyPress && ui.cursor == k
                     Button { ui.shown = false; onSelect(k) } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "checkmark").opacity(k == m.key ? 1 : 0).frame(width: 14)
@@ -661,11 +736,15 @@ struct ProfilePicker: View {
                             Spacer()
                         }
                         .padding(.vertical, 2).padding(.horizontal, 4)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(k == m.key ? Color.accentColor.opacity(0.18) : Color.clear))
+                        .foregroundStyle(on ? Color.white : Color.primary)
+                        .background(RoundedRectangle(cornerRadius: 4)
+                            .fill(on ? Color.accentColor : k == m.key ? Color.accentColor.opacity(0.18) : Color.clear))
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.plain).insideStop()
+                    .accessibilityAddTraits(k == m.key ? .isSelected : [])
                     .padding(.leading, 16)
+                    .id(k)
                 }
             }
         }
