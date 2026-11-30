@@ -217,10 +217,14 @@ struct SidePicker: View {
 struct ButtonPicturePane: View {
     @ObservedObject var m: Model
     var sides = true   // false where the layout puts the side picker elsewhere
+    var surface = false   // the photo on a quiet rounded surface of its own
     var body: some View {
         VStack(spacing: 8) {
             if sides { SidePicker(m: m) }
             ButtonPicture(m: m, side: m.side)
+                .padding(surface ? 8 : 0)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.primary.opacity(surface ? 0.05 : 0)))
             PictureKey()
             Text("Buttons without a number here are in the List.").font(.caption).foregroundStyle(.secondary)
         }

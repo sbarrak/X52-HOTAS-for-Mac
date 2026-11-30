@@ -172,7 +172,7 @@ struct SettingsView: View {
         Group {
             switch skin.layout {
             case "glass": GlassWindow(m: m)
-            case "sidebar": SidebarWindow(m: m)
+            case "sidebar": NavigatorWindow(m: m)
             case "workbench": WorkbenchWindow(m: m)
             case "home": HomeWindow(m: m)
             default: ClassicWindow(m: m)
@@ -213,53 +213,17 @@ struct ClassicWindow: View {
     }
 }
 
-/// The line of controls most layouts have above their pages. Without a title it takes only the room it needs, so
-/// the profile and search fields beside it are the ones that shrink in a narrow window.
+/// The line of controls above the pages. It takes only the room it needs.
 private struct TopControls: View {
     @ObservedObject var m: Model
-    var title = true
     var body: some View {
         HStack(spacing: 10) {
-            if title {
-                Text(m.overview ? "Overview" : pageTitle(m.tab)).font(.title2.weight(.semibold)).lineLimit(1)
-                    .frame(minWidth: 170, alignment: .leading).accessibilityAddTraits(.isHeader)
-            }
-            if title { Spacer(minLength: 0) }
             UndoDeleteButton(m: m)
             DemoButton(m: m)
             UndoRedoButtons(m: m)
             ViewSwitch(m: m)
         }
-        .fixedSize(horizontal: !title, vertical: false)
-    }
-}
-
-struct SidebarWindow: View {
-    @ObservedObject var m: Model
-    var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 10) {
-                SearchBar(m: m)
-                ProfileControls(m: m, minWidth: 150, maxWidth: .infinity).zIndex(1)
-                SkinPageList(m: m)
-                Divider()
-                PluginSwitch(m: m)
-                StickStatus(m: m).font(.callout)
-                XPlaneFooter(m: m, stacked: true)
-            }
-            .padding(12)
-            .frame(width: 238)
-            .background(Color.secondary.opacity(0.08))
-            Divider()
-            VStack(alignment: .leading, spacing: 8) {
-                TopControls(m: m)
-                StatusStrip(m: m, pluginNote: true)
-                HiddenPagesNotice(m: m)
-                PageContent(m: m)
-            }
-            .padding(14)
-        }
-        .background(Color.skinGround)
+        .fixedSize()
     }
 }
 
@@ -286,7 +250,7 @@ struct WorkbenchWindow: View {
                         Divider()
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack { Spacer(minLength: 0); TopControls(m: m, title: false) }
+                        HStack { Spacer(minLength: 0); TopControls(m: m) }
                         TabStrip(m: m, symbols: true)
                         StatusStrip(m: m, pluginNote: true)
                         HiddenPagesNotice(m: m)

@@ -41,6 +41,7 @@ final class Model: ObservableObject {
     @Published var held = ""
     @Published var moved = ""
     @Published var screen = ["", "", ""]
+    @Published var inspectorHidden = false   // Navigator's editor column
     @Published var profiles: [String] = ["default"]
     @Published var customTemplate = UserDefaults.standard.string(forKey: "manualTemplate") ?? ""   // a manual template the user chose ("": the built-in one)
     @Published var lastDeleted = ""             // the profile "Undo delete" brings back
@@ -1939,13 +1940,58 @@ struct ButtonsTab: View {
     @ObservedObject var m: Model
     @Environment(\.stageShown) private var stageShown
     @Environment(\.glass) private var glass
+    @Environment(\.inspectorColumn) private var inspector
     private var pictures: Bool { m.skin.pictures && !stageShown }
     private var layer: Binding<Int> { Binding(get: { m.btnLayer }, set: { m.btnLayer = $0 }) }
     private let numbersHelp = "The numbers are the usual X52 button numbers (JOY1 to JOY39 in Windows lists): 9 and 10 are toggle 1 up and down, 11 and 12 toggle 2, 13 and 14 toggle 3, 15 the trigger's second stage, 16 the mouse button, 17 to 19 the scroll wheel, 20 to 23 the stick's hat, 24 to 27 the throttle's hat, 40 to 43 the stick's main hat (POV 1, which the stick reports as a hat switch, not as buttons: a diagonal holds two), 44 to 47 the throttle's mouse nub (arrows), 48 to 51 the nub pushed all the way (Shift + arrows, a faster pan), 28 to 30 the mode dial, 31 the clutch."
     private var clearList: some View { ClearList(m: m, open: Binding(get: { m.clearOpen }, set: { m.clearOpen = $0 })) }
 
     var body: some View {
-        if glass { stage } else { plain }
+        if glass { stage } else if inspector { columns } else { plain }
+    }
+
+    /// Navigator: the picture or list with its controls above, and the editor in a column down the window's side.
+    private var columns: some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    if pictures {
+                        showPicker
+                        if m.pictureView && !m.clearOpen { SidePicker(m: m) }
+                    }
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 8) {
+                    layerPicker
+                    Spacer(minLength: 8)
+                    if !m.importOpen { importer.fixedSize() }
+                }
+                if m.importOpen { importer } else if !m.importNote.isEmpty {
+                    Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                if !m.clearOpen {
+                    if pictures && m.pictureView {
+                        ButtonPicturePane(m: m, sides: false, surface: true).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        list.clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+                    }
+                }
+                warning
+                clearList
+                if m.advanced { HelpLine(topic: "button numbers", short: "Button numbers", long: numbersHelp) }
+            }
+            .padding(.trailing, 14).padding(.bottom, 12)
+            if !m.inspectorHidden {
+                Divider()
+                ScrollView {
+                    editor.padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(width: 388)
+                .frame(maxHeight: .infinity)
+                .background(Color.skinCard.opacity(0.5))
+            }
+        }
     }
 
     private var plain: some View {
@@ -2066,7 +2112,7 @@ struct ButtonsTab: View {
                         m.importOpen = true
                     }
                 }
-        if !glass && !m.importNote.isEmpty {
+        if !glass && !inspector && !m.importNote.isEmpty {
             Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -2077,7 +2123,7 @@ struct ButtonsTab: View {
             Picker("", selection: layer) {
                 ForEach(0..<7, id: \.self) { Text(str(x52_layer_name(Int32($0)))).tag($0) }
             }
-            .labelsHidden().frame(width: 190)
+            .labelsHidden().frame(width: inspector ? 160 : 190)
         }
     }
 
@@ -2121,7 +2167,7 @@ struct ButtonsTab: View {
     @ViewBuilder private var editor: some View {
         let b = Int32(m.btn), l = Int32(m.btnLayer)
         VStack(alignment: .leading, spacing: 14) {
-            if glass {
+            if glass || inspector {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
                         Text(str(x52_button_name(b))).font(.title2.weight(.bold))
@@ -3863,6 +3909,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     func fitWindow() {
         guard let w = window else { return }
         let area = (w.screen ?? NSScreen.main)?.visibleFrame ?? w.frame
+        // Navigator's sidebar and top bar reach the top of the window, where the title bar otherwise is.
+        let open = model.skin.layout == "sidebar"
+        if w.styleMask.contains(.fullSizeContentView) != open {
+            if open { w.styleMask.insert(.fullSizeContentView) } else { w.styleMask.remove(.fullSizeContentView) }
+            w.titlebarAppearsTransparent = open
+            w.titleVisibility = open ? .hidden : .visible
+        }
         let least = model.skin.minimum
         w.contentMinSize = NSSize(width: least.width, height: least.height)
         let now = w.contentRect(forFrameRect: w.frame).size

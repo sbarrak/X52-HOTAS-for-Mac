@@ -269,6 +269,34 @@ struct TabStrip: View {
     }
 }
 
+/// A page's symbol on a small square of its own colour, as in many Mac sidebars.
+private struct PageIcon: View {
+    let tab: Int
+    private var colour: Color {
+        switch tab {
+        case 6: return .blue
+        case 0: return .yellow
+        case 1: return .green
+        case 2: return .red
+        case 3: return .teal
+        case 8: return .indigo
+        case 5: return .gray
+        case 7: return .pink
+        case 4: return .orange
+        default: return .purple
+        }
+    }
+    var body: some View {
+        Image(systemName: pageSymbol(tab))
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 22, height: 22)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(LinearGradient(colors: [colour.opacity(0.8), colour], startPoint: .top, endPoint: .bottom)))
+            .accessibilityHidden(true)
+    }
+}
+
 /// A column of page buttons, in groups.
 struct SkinPageList: View {
     @ObservedObject var m: Model
@@ -301,15 +329,21 @@ struct SkinPageList: View {
     private func row(_ id: Int, _ tabs: [(Int, String)]) -> some View {
         let n = tabs.firstIndex { $0.0 == id } ?? 10
         let on = m.tab == id && !m.overview
+        // How many rules, alarms and pages of your own the profile has.
+        let count = id == 1 ? Int(x52_rule_count()) : id == 2 ? Int(x52_alarm_count()) : id == 8 ? Int(x52_page_count()) : 0
         return Button { m.open(id) } label: {
             HStack(spacing: 8) {
-                Image(systemName: pageSymbol(id)).frame(width: 18).accessibilityHidden(true)
-                Text(pageTitle(id)).lineLimit(1)
+                PageIcon(tab: id)
+                Text(pageTitle(id)).fontWeight(on ? .semibold : .regular).lineLimit(1)
                 Spacer(minLength: 4)
+                if count > 0 {
+                    Text("\(count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(Capsule().fill(Color.primary.opacity(0.08)))
+                }
             }
-            .padding(.horizontal, 8).frame(height: 28)
-            .foregroundStyle(on ? Color.onAccentSkin(m) : Color.primary)
-            .background(RoundedRectangle(cornerRadius: 7).fill(on ? Color.accentSkin(m) : Color.clear))
+            .padding(.horizontal, 8).frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(on ? 0.12 : 0)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).insideStop()

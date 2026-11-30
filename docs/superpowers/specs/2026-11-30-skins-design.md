@@ -38,6 +38,12 @@ app rather than the mockup: the numbers in side columns, and the mode shown but 
 A translucent window, showing what is behind it only in the frame while cards stay nearly solid, is an idea for a
 later, separate mockup.
 
+## Navigator
+Follows mockup Claude MU 01: the sidebar reaches the top of the window (the title bar is clear, and empty parts of the
+top move the window), a coloured symbol per page with counts, the picked page on grey; a top bar with title and profile,
+search, Demo, undo, the view, the profile menu and, on Buttons, the editor column's switch. Kept from the app rather
+than the mockup: numbers in side columns joined by lines, and the Basic/Advanced switch in the bar.
+
 ## Home Base
 Follows mockup Claude MU 03: the board (throttle and stick around the stick's screen and mode, status card, five
 tiles a row with live pictures, the calibration last), and pages full window on one card with a filled Home button.
