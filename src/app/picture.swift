@@ -22,6 +22,15 @@ enum DeviceSide: Int, CaseIterable {
         case .throttleTop: return [(24, 163, 63), (17, 154, 120), (18, 170, 140), (19, 143, 138)]
         }
     }
+    /// What the device fills of its picture (the rest is transparent), and where its two columns of numbers part.
+    var box: CGRect {
+        switch self {
+        case .stick: return CGRect(x: 108, y: 13, width: 561, height: 733)
+        case .throttle: return CGRect(x: 32, y: 45, width: 686, height: 648)
+        case .throttleTop: return CGRect(x: 5, y: 14, width: 538, height: 600)
+        }
+    }
+    var split: CGFloat { self == .stick ? 430 : self == .throttle ? 460 : 156 }
     static func of(_ button: Int) -> DeviceSide? { allCases.first { $0.places.contains { $0.0 == button } } }
 }
 
@@ -59,8 +68,8 @@ struct DevicePhoto: View {
     }
 }
 
-/// A photo with its buttons: a point on each button, a line, and the number set a little way off. A click on a
-/// number or its point chooses the button; the arrows move to the nearest button in that direction.
+/// A photo with its buttons: a point on each button, and its number out in a column beside the device, joined by
+/// a line. A click on a number chooses the button; the arrows move to the nearest button in that direction.
 struct ButtonPicture: View {
     @ObservedObject var m: Model
     let side: DeviceSide
@@ -69,17 +78,28 @@ struct ButtonPicture: View {
     var body: some View {
         if let found = DevicePictures.find(side, m) {
             GeometryReader { g in
-                let scale = min(g.size.width / side.size.width, g.size.height / side.size.height)
-                let shown = CGSize(width: side.size.width * scale, height: side.size.height * scale)
+                // Smaller numbers on a small picture. The device leaves room for them on both sides.
+                let radius = max(8, min(11, g.size.width / 38))
+                let gap = radius * 3.2                              // from the device to a column's middle
+                let room = found.numbered ? gap + radius + 3 : 0
+                let box = found.numbered ? side.box : CGRect(origin: .zero, size: side.size)
+                let scale = max(0.05, min((g.size.width - 2 * room) / box.width, (g.size.height - 8) / box.height))
+                let origin = CGPoint(x: g.size.width / 2 - box.midX * scale, y: g.size.height / 2 - box.midY * scale)
                 ZStack(alignment: .topLeading) {
-                    Image(nsImage: found.image).resizable().frame(width: shown.width, height: shown.height)
+                    Image(nsImage: found.image).resizable()
+                        .frame(width: side.size.width * scale, height: side.size.height * scale)
+                        .offset(x: origin.x, y: origin.y)
                         .accessibilityHidden(true)
-                    // Smaller numbers on a small picture, so the buttons stay in sight.
-                    if found.numbered { marks(shown, scale, radius: max(8, min(11, shown.width / 40))) }
+                    if found.numbered {
+                        marks(g.size, anchors: side.places.map { CGPoint(x: origin.x + $0.1 * scale, y: origin.y + $0.2 * scale) },
+                              left: origin.x + box.minX * scale - gap, right: origin.x + box.maxX * scale + gap,
+                              split: origin.x + side.split * scale, radius: radius)
+                    }
                 }
-                .frame(width: shown.width, height: shown.height)
-                .position(x: g.size.width / 2, y: g.size.height / 2)
+                .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                .clipped()
             }
+            .modifier(QuietFocus())
             .arrowKeys(left: { move(-1, 0) }, right: { move(1, 0) }, up: { move(0, -1) }, down: { move(0, 1) })
             .accessibilityLabel("\(side.title). Arrow keys choose a button.")
         } else {
@@ -88,24 +108,27 @@ struct ButtonPicture: View {
         }
     }
 
-    @ViewBuilder private func marks(_ shown: CGSize, _ scale: CGFloat, radius: CGFloat) -> some View {
-        let anchors = side.places.map { CGPoint(x: $0.1 * scale, y: $0.2 * scale) }
-        let labels = Self.place(anchors, in: shown, radius: radius)
+    @ViewBuilder private func marks(_ size: CGSize, anchors: [CGPoint], left: CGFloat, right: CGFloat, split: CGFloat,
+                                    radius: CGFloat) -> some View {
+        let labels = Self.place(anchors, left: left, right: right, split: split, height: size.height, radius: radius)
         // Lines and points, drawn dark with a light core, so they show on the black stick and on any background.
         Canvas { context, _ in
-            for (i, a) in anchors.enumerated() {
+            // The chosen button's line last, on top of the others.
+            let order = anchors.indices.sorted { a, _ in side.places[a].0 != m.btn }
+            for i in order {
+                let a = anchors[i], chosen = side.places[i].0 == m.btn
                 var line = Path()
                 line.move(to: a)
                 line.addLine(to: labels[i])
-                let chosen = side.places[i].0 == m.btn
-                context.stroke(line, with: .color(.black.opacity(0.85)), lineWidth: chosen ? 5 : 3.5)
-                context.stroke(line, with: .color(chosen ? Color.accentSkin(m) : .white), lineWidth: chosen ? 2.5 : 1.5)
-                let dot = Path(ellipseIn: CGRect(x: a.x - 3.5, y: a.y - 3.5, width: 7, height: 7))
+                context.stroke(line, with: .color(.black.opacity(0.7)), lineWidth: chosen ? 4.5 : 3)
+                context.stroke(line, with: .color(chosen ? Color.accentSkin(m) : .white.opacity(0.9)), lineWidth: chosen ? 2.5 : 1)
+                let r: CGFloat = chosen ? 4.5 : 3
+                let dot = Path(ellipseIn: CGRect(x: a.x - r, y: a.y - r, width: r * 2, height: r * 2))
                 context.fill(dot, with: .color(chosen ? Color.accentSkin(m) : .white))
-                context.stroke(dot, with: .color(.black), lineWidth: 1.5)
+                context.stroke(dot, with: .color(.black.opacity(0.85)), lineWidth: 1.2)
             }
         }
-        .frame(width: shown.width, height: shown.height)
+        .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         ForEach(Array(side.places.enumerated()), id: \.element.0) { i, place in
@@ -113,18 +136,12 @@ struct ButtonPicture: View {
         }
     }
 
-    // Worked out once for each size shown.
-    private static var placed: [String: [CGPoint]] = [:]
-    private static func place(_ anchors: [CGPoint], in size: CGSize, radius: CGFloat) -> [CGPoint] {
-        let key = "\(anchors.count) \(Int(size.width)) \(Int(size.height)) \(Int(anchors.first?.x ?? 0))"
-        if let known = placed[key] { return known }
+    private static func place(_ anchors: [CGPoint], left: CGFloat, right: CGFloat, split: CGFloat, height: CGFloat,
+                              radius: CGFloat) -> [CGPoint] {
         let flat = anchors.flatMap { [Double($0.x), Double($0.y)] }
         var out = [Double](repeating: 0, count: flat.count)
-        x52_callouts(flat, Int32(anchors.count), Double(size.width), Double(size.height), Double(radius), &out)
-        let result = stride(from: 0, to: out.count, by: 2).map { CGPoint(x: out[$0], y: out[$0 + 1]) }
-        if placed.count > 200 { placed = [:] }
-        placed[key] = result
-        return result
+        x52_callouts(flat, Int32(anchors.count), Double(left), Double(right), Double(split), Double(height), Double(radius), &out)
+        return stride(from: 0, to: out.count, by: 2).map { CGPoint(x: out[$0], y: out[$0 + 1]) }
     }
 
     private func number(_ button: Int, radius: CGFloat) -> some View {
@@ -164,6 +181,18 @@ struct ButtonPicture: View {
     }
 }
 
+/// What the marks on a picture say.
+struct PictureKey: View {
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(Color.green).frame(width: 8, height: 8).overlay(Circle().strokeBorder(.black, lineWidth: 1))
+                .accessibilityHidden(true)
+            Text("Green dot: the button has an action here.")
+        }
+        .font(.caption).foregroundStyle(.secondary)
+    }
+}
+
 /// The Buttons page's picture: which side is shown follows the chosen button (from the list, search or the stick).
 struct ButtonPicturePane: View {
     @ObservedObject var m: Model
@@ -174,6 +203,7 @@ struct ButtonPicturePane: View {
             }
             .labelsHidden().pickerStyle(.segmented).fixedSize()
             ButtonPicture(m: m, side: m.side)
+            PictureKey()
             Text("Buttons without a number here are in the List.").font(.caption).foregroundStyle(.secondary)
         }
         .onChange(of: m.btn) { now in

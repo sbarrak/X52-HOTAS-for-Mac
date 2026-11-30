@@ -362,3 +362,11 @@ struct XPlaneFooter: View {
             .truncationMode(.head).help("The X-Plane 12 folder in use")
     }
 }
+
+/// No system focus box around this: what has the keyboard shows it itself.
+/// (The wash over the focused control is drawn by focus.swift.)
+struct QuietFocus: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 14, *) { content.focusEffectDisabled() } else { content }
+    }
+}

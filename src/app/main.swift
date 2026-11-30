@@ -803,7 +803,7 @@ struct ProfilePicker: View {
                 }
                 .padding(.vertical, 3).padding(.horizontal, 4)
                 .foregroundStyle(head ? Color.white : Color.primary)
-                .background(RoundedRectangle(cornerRadius: 4).fill(head ? Color.accentColor : Color.clear))
+                .background(RoundedRectangle(cornerRadius: 4).fill(head ? Color.skinAccent : Color.clear))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).insideStop()
@@ -818,9 +818,9 @@ struct ProfilePicker: View {
                             Spacer()
                         }
                         .padding(.vertical, 2).padding(.horizontal, 4)
-                        .foregroundStyle(on ? Color.white : Color.primary)
+                        .foregroundStyle(on ? Color.onSkinAccent : Color.primary)
                         .background(RoundedRectangle(cornerRadius: 4)
-                            .fill(on ? Color.accentColor : k == m.key ? Color.accentColor.opacity(0.18) : Color.clear))
+                            .fill(on ? Color.skinAccent : k == m.key ? Color.skinAccent.opacity(0.18) : Color.clear))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).insideStop()
@@ -845,7 +845,7 @@ struct StandardBanner: View {
         }
         .padding(.horizontal, 8)
         .frame(maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.12)))
+        .background(RoundedRectangle(cornerRadius: 6).fill(Color.skinAccent.opacity(0.12)))
     }
 }
 
@@ -1129,8 +1129,8 @@ struct FixedSegments: View {
                 let on = selection == n
                 Button { selection = n } label: {
                     Text(names[n]).lineLimit(1).frame(width: width, height: 24)
-                        .background(on ? Color.accentColor : Color.clear)
-                        .foregroundStyle(on ? Color.white : Color.primary)
+                        .background(on ? Color.skinAccent : Color.clear)
+                        .foregroundStyle(on ? Color.onSkinAccent : Color.primary)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).insideStop()
@@ -1659,7 +1659,7 @@ struct CatalogField: View {
                                         }
                                         .padding(.horizontal, 6)
                                         .frame(height: rowHeight)
-                                        .background(draftText.selected == i ? Color.accentColor.opacity(0.3) : Color.clear)
+                                        .background(draftText.selected == i ? Color.skinAccent.opacity(0.3) : Color.clear)
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
@@ -1969,7 +1969,7 @@ struct ButtonsTab: View {
                                         .foregroundStyle(res ? Color.secondary : Color.green).lineLimit(1).truncationMode(.tail)
                                 }
                                 .padding(.vertical, 4).padding(.horizontal, 6)
-                                .background(sel ? Color.accentColor.opacity(0.25) : Color.clear)
+                                .background(sel ? Color.skinAccent.opacity(0.25) : Color.clear)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -2318,7 +2318,7 @@ struct StickTarget: View {
                     var p = Path()
                     p.move(to: c)
                     p.addLine(to: CGPoint(x: c.x + dx * r * reach, y: c.y + dy * r * reach))
-                    ctx.stroke(p, with: .color(reach >= kCalDone ? .green : .accentColor), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    ctx.stroke(p, with: .color(reach >= kCalDone ? .green : .skinAccent), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     let d = CGPoint(x: c.x + dx * r, y: c.y + dy * r)
                     ctx.fill(Path(ellipseIn: CGRect(x: d.x - 9, y: d.y - 9, width: 18, height: 18)),
                              with: .color(reach >= kCalDone ? .green : .secondary.opacity(0.5)))
@@ -2348,7 +2348,7 @@ struct TwistRing: View {
             for (sign, reach) in [(-1.0, z?.lowReach ?? 0), (1.0, z?.highReach ?? 0)] {
                 var arc = Path()
                 arc.addArc(center: c, radius: r, startAngle: .degrees(-90), endAngle: .degrees(-90 + sign * sweep * reach), clockwise: sign < 0)
-                ctx.stroke(arc, with: .color(reach >= kCalDone ? .green : .accentColor), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                ctx.stroke(arc, with: .color(reach >= kCalDone ? .green : .skinAccent), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 let d = point(sign * sweep, r)
                 ctx.fill(Path(ellipseIn: CGRect(x: d.x - 9, y: d.y - 9, width: 18, height: 18)),
                          with: .color(reach >= kCalDone ? .green : .secondary.opacity(0.5)))
@@ -2395,7 +2395,7 @@ struct CalibrationWizard: View {
                 ForEach(0..<steps.count, id: \.self) { i in
                     Text("\(i + 1)  \(steps[i])")
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(Capsule().fill(i == Swift.min(m.calStep, 4) ? Color.accentColor : Color.secondary.opacity(0.15)))
+                        .background(Capsule().fill(i == Swift.min(m.calStep, 4) ? Color.skinAccent : Color.secondary.opacity(0.15)))
                         .foregroundStyle(i == Swift.min(m.calStep, 4) ? Color.white : (i < m.calStep ? Color.primary : Color.secondary))
                 }
             }
@@ -2793,7 +2793,7 @@ struct WheelList: View {
                                 }
                             }
                             .padding(.horizontal, 6).frame(height: 24)
-                            .background(on ? Color.accentColor : Color.clear)
+                            .background(on ? Color.skinAccent : Color.clear)
                             .foregroundStyle(on ? Color.white : e.hidden || e.builtin ? Color.secondary : Color.primary)
                             .clipShape(RoundedRectangle(cornerRadius: 5)).contentShape(Rectangle())
                         }
@@ -2830,8 +2830,8 @@ struct SubPageRows: View {
                     Spacer(minLength: 4)
                 }
                 .padding(.leading, CGFloat(row.1) * 16 + 28).padding(.trailing, 6).frame(height: 24)
-                .background(on ? Color.accentColor : Color.clear)
-                .foregroundStyle(on ? Color.white : Color.primary)
+                .background(on ? Color.skinAccent : Color.clear)
+                .foregroundStyle(on ? Color.onSkinAccent : Color.primary)
                 .clipShape(RoundedRectangle(cornerRadius: 5)).contentShape(Rectangle())
             }
             .buttonStyle(.plain).insideStop().id(id)
@@ -3275,6 +3275,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var newRelease: UpdateCheck.Release?
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        FocusGlow.shared.start()
         model.start()
         model.openPagesEditor = { [weak self] in self?.openPagesEditor() }
         model.openCalibration = { [weak self] in self?.openCalibration() }
@@ -3663,7 +3664,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion)"
-            w.contentView = NSHostingView(rootView: SettingsView(m: model))
+            w.contentView = NSHostingView(rootView: SettingsView(m: model).modifier(QuietFocus()))
             w.isReleasedWhenClosed = false
             w.setContentSize(NSSize(width: 900, height: 720))
             w.contentMinSize = NSSize(width: 900, height: 600)
@@ -3703,7 +3704,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion): Setup"
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: SetupView(m: model, s: setupState, close: { [weak self] in self?.setupWindow?.close() }))
+            w.contentView = NSHostingView(rootView: SetupView(m: model, s: setupState, close: { [weak self] in self?.setupWindow?.close() }).modifier(QuietFocus()))
             w.setContentSize(NSSize(width: 580, height: 480))
             w.center()
             setupWindow = w
@@ -3727,7 +3728,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let view = UninstallView(m: model, s: uninstallState, closeOthers: { [weak self] in
                 for other in [self?.window, self?.pagesWindow, self?.calibrationWindow, self?.setupWindow, self?.searchHelpWindow] { other?.close() }
             }, close: { [weak self] in self?.uninstallWindow?.close() })
-            w.contentView = NSHostingView(rootView: view)
+            w.contentView = NSHostingView(rootView: view.modifier(QuietFocus()))
             w.setContentSize(NSSize(width: 620, height: 600))
             w.center()
             uninstallWindow = w
@@ -3753,7 +3754,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                          backing: .buffered, defer: false)
         w.title = "X52 Pro \(appVersion): Search help"
         w.isReleasedWhenClosed = false
-        w.contentView = NSHostingView(rootView: SearchHelpView(m: model, close: { [weak self] in self?.searchHelpWindow?.close() }))
+        w.contentView = NSHostingView(rootView: SearchHelpView(m: model, close: { [weak self] in self?.searchHelpWindow?.close() }).modifier(QuietFocus()))
         w.setContentSize(NSSize(width: 680, height: 640))
         w.contentMinSize = NSSize(width: 620, height: 480)
         w.center()
@@ -3770,7 +3771,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion): Pages"
-            w.contentView = NSHostingView(rootView: PagesEditor(m: model))
+            w.contentView = NSHostingView(rootView: PagesEditor(m: model).modifier(QuietFocus()))
             w.isReleasedWhenClosed = false
             w.setContentSize(NSSize(width: 1320, height: 760))
             w.contentMinSize = NSSize(width: 980, height: 560)
@@ -3797,7 +3798,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion): Calibrate stick"
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: CalibrationWizard(m: model, close: { [weak self] in self?.calibrationWindow?.close() }))
+            w.contentView = NSHostingView(rootView: CalibrationWizard(m: model, close: { [weak self] in self?.calibrationWindow?.close() }).modifier(QuietFocus()))
             w.setContentSize(NSSize(width: 600, height: 700))
             w.center()
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in

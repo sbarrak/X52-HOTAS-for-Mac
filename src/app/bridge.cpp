@@ -162,10 +162,11 @@ const char* x52_setup_report(int which) {
     s = joined(which == 0 ? installReport.done : which == 1 ? installReport.kept : installReport.failed);
     return s.c_str();
 }
-void x52_callouts(const double* anchors, int count, double width, double height, double radius, double* out) {
+void x52_callouts(const double* anchors, int count, double left, double right, double split, double height,
+                  double radius, double* out) {
     std::vector<Spot> a;
     for (int i = 0; i < count; ++i) a.push_back({anchors[2 * i], anchors[2 * i + 1]});
-    std::vector<Spot> n = placeCallouts(a, width, height, radius);
+    std::vector<Spot> n = placeCallouts(a, Columns{left, right, split, height, radius});
     for (int i = 0; i < count; ++i) out[2 * i] = n[i].x, out[2 * i + 1] = n[i].y;
 }
 const char* x52_skins_dir(void) {

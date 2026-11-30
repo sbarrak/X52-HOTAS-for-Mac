@@ -25,7 +25,7 @@ Let the user pick how the app looks, with at least the usability of 1.9.2. Visua
 2. Skins loaded as compiled bundles: new layouts without an app update, but fragile and a security risk. Rejected.
 3. **Chosen:** the app holds the pages and a few layouts; a skin file picks a layout, colours and pictures.
 
-Hangar shows the photo beside the pages from 1240 points of width; there the Buttons page keeps its list, so the
+Hangar shows the photo beside the pages from 1320 points of width; there the Buttons page keeps its list, so the
 stick is drawn once. In a narrower window the Buttons page offers the picture itself.
 
 ## Rules
@@ -61,10 +61,13 @@ X-Plane's stick pictures are not shipped. They are read from the user's X-Plane 
 layouts show no photo and stay usable.
 
 ## Buttons on the pictures
-Where a layout shows the stick or throttle photo with its buttons, a number never covers its button: it sits a
-little way off, joined to the point by a leader line. Numbers, lines and points keep a strong contrast against
-both the photo and the background (dark outline and light fill, or the reverse), selected and programmed states
-included, in light and dark. Numbers do not overlap each other at any window size.
+Numbers stand in a column on each side, clear of the device, joined to their buttons by straight lines that do
+not cross within a column. Numbers, lines and points keep a strong contrast against both the photo and the
+background, selected and programmed states included, in light and dark. Numbers do not overlap.
+
+## Keyboard focus
+No blue system box. The focused control gets a soft wash of the skin's colour that is brighter for a moment when
+it arrives; shown while the keyboard is used, and on a text field being typed in. In every skin, Classic too.
 
 ## Page animation (nice to have)
 In layouts that animate page changes (some mockups do), the direction follows the move: a page later in the order

@@ -1,55 +1,70 @@
 #include "callouts.h"
 
 #include <algorithm>
-#include <cmath>
 
 namespace x52 {
 
-std::vector<Spot> placeCallouts(const std::vector<Spot>& anchors, double width, double height, double radius) {
-    const double lead = radius * 3.2;            // how far a number likes to be from its button
-    const double apart = radius * 2 + 3;         // between two numbers
-    const double clear = radius + 7;             // between a number and any button
-    const size_t n = anchors.size();
-    std::vector<Spot> out(n);
+namespace {
 
-    // Start away from the buttons nearby: out of the crowd.
-    for (size_t i = 0; i < n; ++i) {
-        double cx = 0, cy = 0, count = 0;
-        for (const Spot& a : anchors)
-            if (std::hypot(a.x - anchors[i].x, a.y - anchors[i].y) < lead * 3) cx += a.x, cy += a.y, ++count;
-        double dx = anchors[i].x - cx / count, dy = anchors[i].y - cy / count, len = std::hypot(dx, dy);
-        if (len < 0.5) dx = anchors[i].x < width / 2 ? -1 : 1, dy = -0.3, len = std::hypot(dx, dy);
-        out[i] = {anchors[i].x + dx / len * lead, anchors[i].y + dy / len * lead};
+// Heights for numbers wanted at `wanted` (already rising): at least `gap` apart, inside [low, high], and each as
+// near to what is wanted as that allows (neighbours that would collide share their middle).
+std::vector<double> spread(const std::vector<double>& wanted, double gap, double low, double high) {
+    struct Block { double sum; int count; };
+    std::vector<Block> blocks;
+    for (size_t i = 0; i < wanted.size(); ++i) {
+        blocks.push_back({wanted[i] - i * gap, 1});
+        while (blocks.size() > 1) {
+            Block b = blocks.back(), a = blocks[blocks.size() - 2];
+            if (a.sum / a.count <= b.sum / b.count) break;
+            blocks.pop_back();
+            blocks.back() = {a.sum + b.sum, a.count + b.count};
+        }
     }
-    auto inside = [&](Spot& s) {
-        s.x = std::max(radius + 1, std::min(width - radius - 1, s.x));
-        s.y = std::max(radius + 1, std::min(height - radius - 1, s.y));
-    };
-    // Push `s` out to `min` from `from`; `turn` picks a way out when they coincide.
-    auto push = [](Spot& s, const Spot& from, double min, double share, size_t turn) {
-        double dx = s.x - from.x, dy = s.y - from.y, len = std::hypot(dx, dy);
-        if (len >= min) return;
-        if (len < 0.01) dx = std::cos(turn * 2.4), dy = std::sin(turn * 2.4), len = 1;
-        s.x += dx / len * (min - len) * share;
-        s.y += dy / len * (min - len) * share;
-    };
-    const int rounds = 600;
-    for (int round = 0; round < rounds; ++round) {
-        const bool settle = round >= rounds / 2;   // the second half only separates
-        for (size_t i = 0; i < n; ++i) {
-            if (!settle) {
-                double dx = out[i].x - anchors[i].x, dy = out[i].y - anchors[i].y, len = std::max(0.01, std::hypot(dx, dy));
-                double pull = (len - lead) * 0.05;
-                out[i].x -= dx / len * pull;
-                out[i].y -= dy / len * pull;
-            }
-            for (size_t j = i + 1; j < n; ++j) {
-                Spot before = out[i];
-                push(out[i], out[j], apart, 0.5, i + j);
-                push(out[j], before, apart, 0.5, i + j + 3);
-            }
-            for (size_t j = 0; j < n; ++j) push(out[i], anchors[j], clear, 1, i + j);
-            inside(out[i]);
+    const double top = high - (wanted.empty() ? 0 : (wanted.size() - 1) * gap);
+    std::vector<double> out;
+    for (const Block& b : blocks)
+        for (int k = 0; k < b.count; ++k) {
+            double base = std::max(low, std::min(top, b.sum / b.count));
+            out.push_back(base + out.size() * gap);
+        }
+    return out;
+}
+
+double turn(const Spot& a, const Spot& b, const Spot& c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); }
+
+bool cross(const Spot& a, const Spot& b, const Spot& c, const Spot& d) {
+    return turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0;
+}
+
+}  // namespace
+
+std::vector<Spot> placeCallouts(const std::vector<Spot>& anchors, const Columns& c) {
+    std::vector<Spot> out(anchors.size());
+    for (bool left : {true, false}) {
+        std::vector<size_t> side;
+        for (size_t i = 0; i < anchors.size(); ++i)
+            if ((anchors[i].x < c.split) == left) side.push_back(i);
+        if (side.empty()) continue;
+        std::sort(side.begin(), side.end(), [&](size_t a, size_t b) { return anchors[a].y < anchors[b].y; });
+        std::vector<double> wanted;
+        for (size_t i : side) wanted.push_back(anchors[i].y);
+        const double low = c.radius + 1, high = c.height - c.radius - 1;
+        double gap = c.radius * 2 + 7;
+        if (side.size() > 1) gap = std::min(gap, (high - low) / (side.size() - 1));
+        const std::vector<double> ys = spread(wanted, gap, low, high);
+        for (size_t k = 0; k < side.size(); ++k) out[side[k]] = {left ? c.left : c.right, ys[k]};
+        // Two lines that cross swap their numbers: each swap makes the lines shorter together, so this ends.
+        bool again = true;
+        for (int round = 0; again && round < 200; ++round) {
+            again = false;
+            for (size_t k = 0; k < side.size(); ++k)
+                for (size_t j = k + 1; j < side.size(); ++j) {
+                    const size_t a = side[k], b = side[j];
+                    if (cross(anchors[a], out[a], anchors[b], out[b])) {
+                        std::swap(out[a], out[b]);
+                        again = true;
+                    }
+                }
         }
     }
     return out;

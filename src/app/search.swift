@@ -285,7 +285,7 @@ struct SearchRow: View {
                 if result.advanced { Text("Advanced").font(.caption).foregroundStyle(selected ? Color.white : Color.secondary) }
             }
             .padding(.horizontal, 8).frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 5).fill(selected ? Color.accentColor : Color.clear))
+            .background(RoundedRectangle(cornerRadius: 5).fill(selected ? Color.skinAccent : Color.clear))
             .foregroundStyle(selected ? Color.white : Color.primary)
             .contentShape(Rectangle())
         }

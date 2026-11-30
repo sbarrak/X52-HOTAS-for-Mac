@@ -321,8 +321,9 @@ const char* x52_search_all(int layer);   // everything findable, in the same lin
 // "folder TAB name TAB layout TAB appearance TAB accent TAB why it cannot be used ("" when it can)".
 const char* x52_skins(void);
 const char* x52_skins_dir(void);
-// Places the numbers around a stick picture (core/callouts.h): `anchors` and `out` hold x, y pairs.
-void x52_callouts(const double* anchors, int count, double width, double height, double radius, double* out);
+// Places the numbers beside a stick picture (core/callouts.h): `anchors` and `out` hold x, y pairs.
+void x52_callouts(const double* anchors, int count, double left, double right, double split, double height,
+                  double radius, double* out);
 
 #ifdef __cplusplus
 }

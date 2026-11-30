@@ -48,6 +48,9 @@ extension Color {
         self.init(red: Double((v >> 16) & 255) / 255, green: Double((v >> 8) & 255) / 255, blue: Double(v & 255) / 255)
     }
     static func accentSkin(_ m: Model) -> Color { Color(hex: m.skin.accent) ?? .accentColor }
+    /// The chosen skin's colour, and what reads on it, for controls the app draws itself (set by applySkin).
+    static var skinAccent = Color.accentColor
+    static var onSkinAccent = Color.white
     /// Black on a light accent, white on a dark one.
     static func onAccentSkin(_ m: Model) -> Color {
         guard m.skin.accent.count == 7, let v = UInt32(m.skin.accent.dropFirst(), radix: 16) else { return .white }
@@ -85,6 +88,9 @@ extension Model {
 
     /// Light or dark for every window of the app, and a window no smaller than the layout needs.
     func applySkin() {
+        Color.skinAccent = Color.accentSkin(self)
+        Color.onSkinAccent = Color.onAccentSkin(self)
+        FocusGlow.shared.colour = Color(hex: skin.accent).map { NSColor($0) } ?? .controlAccentColor
         let look = skin.appearance
         NSApp.appearance = look == "light" ? NSAppearance(named: .aqua) : look == "dark" ? NSAppearance(named: .darkAqua) : nil
         (NSApp.delegate as? AppDelegate)?.fitWindow()
@@ -288,9 +294,9 @@ struct WorkbenchWindow: View {
             Divider()
             GeometryReader { g in
                 HStack(spacing: 0) {
-                    // The stage needs room of its own: a narrow window gives it all to the pages.
-                    if g.size.width >= 1240 {
-                        stage.frame(width: min(420, g.size.width - 900))
+                    // The stage needs room of its own: a narrow window gives it all to the pages, which need 960.
+                    if g.size.width >= 1320 {
+                        stage.frame(width: min(420, g.size.width - 960))
                         Divider()
                     }
                     VStack(alignment: .leading, spacing: 8) {
@@ -298,7 +304,7 @@ struct WorkbenchWindow: View {
                         TabStrip(m: m, symbols: true)
                         StatusStrip(m: m, pluginNote: true)
                         HiddenPagesNotice(m: m)
-                        PageContent(m: m).environment(\.stageShown, g.size.width >= 1240)
+                        PageContent(m: m).environment(\.stageShown, g.size.width >= 1320)
                     }
                     .padding(14)
                 }
@@ -319,6 +325,7 @@ struct WorkbenchWindow: View {
                 .background(RoundedRectangle(cornerRadius: 14).fill(
                     RadialGradient(colors: [Color.gray.opacity(0.45), Color.gray.opacity(0.12)],
                                    center: .center, startRadius: 0, endRadius: 420)))
+            PictureKey()
             StickScreen(lines: m.screen)
         }
         .padding(12)

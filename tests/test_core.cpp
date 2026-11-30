@@ -1631,29 +1631,33 @@ TEST(a_visible_window_refreshes_slower_unless_it_moves_with_the_stick) {
     CHECK_EQ(refreshInterval(a), kFast);
 }
 
-TEST(picture_numbers_never_cover_a_button_or_each_other) {
-    // The stick picture's buttons, in its 750 x 750 pixels, shown at several sizes.
+TEST(picture_numbers_stand_clear_of_the_stick_without_overlapping_or_crossing) {
+    // The stick picture's buttons in its 750 x 750 pixels (the stick fills x 108..669), shown at several sizes.
     const double stick[][2] = {{498, 209}, {462, 214}, {449, 78}, {479, 72}, {466, 119}, {386, 131}, {395, 78}, {418, 142},
                                {527, 56}, {455, 393}, {186, 577}, {153, 629}, {215, 588}, {189, 640}, {245, 596}, {223, 648}};
-    for (double size : {400.0, 520.0, 750.0, 1200.0}) {
+    for (double scale : {0.4, 0.55, 0.75, 1.0, 1.6}) {
         std::vector<Spot> a;
-        for (auto& p : stick) a.push_back({p[0] * size / 750, p[1] * size / 750});
+        for (auto& p : stick) a.push_back({p[0] * scale, p[1] * scale});
         const double r = 10;
-        std::vector<Spot> n = placeCallouts(a, size, size, r);
+        Columns c{108 * scale - 4 * r, 669 * scale + 4 * r, 430 * scale, 750 * scale, r};
+        std::vector<Spot> n = placeCallouts(a, c);
         CHECK_EQ(n.size(), a.size());
-        int overlaps = 0, covering = 0, outside = 0, far = 0;
+        auto turn = [](Spot p, Spot q, Spot s) { return (q.x - p.x) * (s.y - p.y) - (q.y - p.y) * (s.x - p.x); };
+        int overlaps = 0, crossings = 0, outside = 0, onStick = 0;
         for (size_t i = 0; i < n.size(); ++i) {
-            if (n[i].x < r || n[i].y < r || n[i].x > size - r || n[i].y > size - r) ++outside;
-            if (std::hypot(n[i].x - a[i].x, n[i].y - a[i].y) > r * 12) ++far;
-            for (size_t j = 0; j < n.size(); ++j) {
-                if (j > i && std::hypot(n[i].x - n[j].x, n[i].y - n[j].y) < r * 2) ++overlaps;
-                if (std::hypot(n[i].x - a[j].x, n[i].y - a[j].y) < r + 3) ++covering;
+            if (n[i].y < r || n[i].y > c.height - r) ++outside;
+            if (n[i].x + r > 108 * scale && n[i].x - r < 669 * scale) ++onStick;
+            for (size_t j = i + 1; j < n.size(); ++j) {
+                if (std::hypot(n[i].x - n[j].x, n[i].y - n[j].y) < r * 2) ++overlaps;
+                if (n[i].x == n[j].x && turn(a[i], n[i], a[j]) * turn(a[i], n[i], n[j]) < 0 &&
+                    turn(a[j], n[j], a[i]) * turn(a[j], n[j], n[i]) < 0)
+                    ++crossings;
             }
         }
         CHECK_EQ(overlaps, 0);
-        CHECK_EQ(covering, 0);
+        CHECK_EQ(crossings, 0);
         CHECK_EQ(outside, 0);
-        CHECK_EQ(far, 0);
+        CHECK_EQ(onStick, 0);
     }
 }
 
