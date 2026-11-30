@@ -11,7 +11,7 @@
 - **Skins (#151).** A **Skins** tab chooses how the window looks: **Classic** (the window as before, and the default), **Glass Cockpit** (pages with a floating dock), **Navigator** (a sidebar), **Hangar** (dark, with the stick beside the pages), **Home Base** (tiles with previews) and **Briefing** (a menu column with sliding pages). Every skin has the same pages, search, profile controls and plugin switch. **Use the Classic skin** in the menu bar icon's menu always goes back. A skin is a folder in `Documents/X52 Pro/Skins` with a `skin.txt` that picks a layout, light or dark, and a colour; it holds no code, and a broken or missing one gives Classic.
 - **The buttons on a picture (#151).** In every skin but Classic, the Buttons page can show the stick and throttle with each button's number in a column beside the device, joined to it by a line; a click or the arrow keys choose a button. The photos are X-Plane's own, read from your X-Plane folder, or your own `stick.png`, `throttle.png` and `throttle-top.png` of the same shape in a skin's folder.
 - **The Skins tab (#151).** Four skins in a row in every layout, each on a button in its own colours.
-- **The pages editor and calibration wear the skin (#151).** Both windows take the chosen skin's colour and backdrop, and **Escape** closes the pages editor.
+- **The pages editor and calibration wear the skin (#151).** Both windows take the chosen skin's colour and backdrop, and **Escape** closes both (a calibration closed half way changes nothing).
 - **Page slides (#151).** In Glass Cockpit, Home Base and Briefing a later page comes in from the right and an earlier one from the left, and the page it replaces is gone at once; there is no slide with Reduce Motion.
 
 ### Changed

@@ -3303,10 +3303,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     func applicationDidFinishLaunching(_ note: Notification) {
         FocusGlow.shared.start()
-        // Escape closes the pages editor (in a text being typed it keeps its usual meaning).
+        // Escape closes the pages editor and the calibration (in a text being typed it keeps its usual meaning). A
+        // calibration closed half way changes nothing.
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.keyCode == 53, let w = self?.pagesWindow, event.window === w, !(w.firstResponder is NSTextView),
-                  w.attachedSheet == nil else { return event }
+            guard event.keyCode == 53, let w = event.window, w === self?.pagesWindow || w === self?.calibrationWindow,
+                  !(w.firstResponder is NSTextView), w.attachedSheet == nil else { return event }
             w.performClose(nil)
             return nil
         }
