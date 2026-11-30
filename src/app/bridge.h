@@ -303,6 +303,10 @@ void x52_clear_text(void);
 void x52_demo(int on);
 int x52_demo_running(void);
 
+// Tab reaches every control in this app's windows, whatever System Settings says (see keyboard.cpp). 0: this macOS
+// has no such check, so nothing was changed.
+int x52_tab_everywhere(void);
+
 #ifdef __cplusplus
 }
 #endif

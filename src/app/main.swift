@@ -3652,9 +3652,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
 // Tab reaches every control (buttons, check boxes, radio buttons, menus), as with "Keyboard navigation" on in
 // System Settings, but for this app only. Space or Return opens a menu or presses a button; the arrows choose.
+// Older macOS reads the app's own setting; newer ones need the window check answered too (keyboard.cpp).
 UserDefaults.standard.set(2, forKey: "AppleKeyboardUIMode")
 
 let app = NSApplication.shared
+_ = x52_tab_everywhere()
 let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.accessory)
