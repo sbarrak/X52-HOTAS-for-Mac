@@ -14,7 +14,7 @@ CXX     = clang++
 VERSION  = $(shell cat VERSION)
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra $(ARCH) -fvisibility=hidden -DX52_VERSION='"$(VERSION)"'
 
-CORE   = src/core/profile.cpp src/core/mfd.cpp src/core/pages.cpp src/core/sidepages.cpp src/core/keys.cpp src/core/engine.cpp src/core/catalog.cpp src/core/xpjoy.cpp src/core/pagetree.cpp src/core/pageview.cpp src/core/axes.cpp src/core/update.cpp src/core/manual.cpp src/core/demo.cpp
+CORE   = src/core/profile.cpp src/core/mfd.cpp src/core/pages.cpp src/core/sidepages.cpp src/core/keys.cpp src/core/engine.cpp src/core/catalog.cpp src/core/xpjoy.cpp src/core/pagetree.cpp src/core/pageview.cpp src/core/axes.cpp src/core/update.cpp src/core/manual.cpp src/core/demo.cpp src/core/search.cpp
 DOCX   = src/core/zipfile.cpp src/core/docxfill.cpp
 MAC    = src/mac/x52device.cpp src/mac/x52input.cpp src/mac/keysend.cpp src/mac/xplane.cpp src/mac/simlink.cpp
 PLUGIN = src/plugin/plugin.cpp src/plugin/ui.cpp src/plugin/store.cpp
@@ -102,10 +102,10 @@ build/AppIcon.icns: tools/make_icon.swift assets/AppIcon.png
 	swift tools/make_icon.swift assets/AppIcon.png build/AppIcon.iconset
 	iconutil -c icns build/AppIcon.iconset -o $@
 
-$(APPBIN): src/app/main.swift src/app/setup.swift src/app/Info.plist $(APPSRC) $(HEADERS) $(XPL) build/AppIcon.icns VERSION templates/X52-Manual-Template.docx $(wildcard templates/light-icons/*.png)
+$(APPBIN): src/app/main.swift src/app/setup.swift src/app/search.swift src/app/Info.plist $(APPSRC) $(HEADERS) $(XPL) build/AppIcon.icns VERSION templates/X52-Manual-Template.docx $(wildcard templates/light-icons/*.png)
 	@mkdir -p "$(APP)/Contents/MacOS" build/appobj
 	cd build/appobj && $(CXX) $(CXXFLAGS) -mmacosx-version-min=13.0 -c $(addprefix ../../,$(APPSRC))
-	swiftc -O -target arm64-apple-macos13.0 -import-objc-header src/app/bridge.h src/app/main.swift src/app/setup.swift \
+	swiftc -O -target arm64-apple-macos13.0 -import-objc-header src/app/bridge.h src/app/main.swift src/app/setup.swift src/app/search.swift \
 		build/appobj/*.o -lc++ -lz $(FRAMEWORKS) -o "$(APPBIN)"
 	mkdir -p "$(APP)/Contents/Resources"
 	cp $(XPL) "$(APP)/Contents/Resources/X52Pro.xpl"

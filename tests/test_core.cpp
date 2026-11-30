@@ -17,6 +17,7 @@
 #include "../src/core/mfd.h"
 #include "../src/core/pages.h"
 #include "../src/core/profile.h"
+#include "../src/core/search.h"
 
 using namespace x52;
 
@@ -1424,6 +1425,106 @@ TEST(every_comparison_works) {
     CHECK(compareValues(Compare::LessEq, 1, 1));
     CHECK(compareValues(Compare::Equal, 1, 1) && !compareValues(Compare::Equal, 1, 2));
     CHECK(compareValues(Compare::NotEqual, 1, 2));
+}
+
+// ---- search
+
+namespace {
+Profile searchProfile() {
+    Profile p = defaultProfile();
+    p.rules.clear();
+    p.alarms.clear();
+    p.bindings.clear();
+    Binding& gear = p.edit(3, 2);
+    gear.label = "Wheels";
+    gear.press.push_back({StepKind::Command, "sim/flight_controls/landing_gear_toggle", 0});
+    gear.holdLabel = "Brake set";
+    LightRule r;
+    r.led = LedD;
+    r.dataref = "sim/flightmodel/controls/parkbrake";
+    p.rules.push_back(r);
+    Alarm a;
+    a.name = "Stall";
+    a.led = LedPov;
+    a.dataref = "sim/cockpit2/annunciators/stall_warning";
+    p.alarms.push_back(a);
+    UserPage page;
+    page.id = "fuel";
+    page.title = "Fuel";
+    p.pages.pages.push_back(page);
+    return p;
+}
+std::vector<SearchItem> found(const std::vector<SearchItem>& items, const std::string& query) {
+    std::vector<SearchItem> out;
+    for (int i : searchFind(items, query)) out.push_back(items[i]);
+    return out;
+}
+bool has(const std::vector<SearchItem>& v, const std::string& target) {
+    for (const SearchItem& i : v)
+        if (i.target == target) return true;
+    return false;
+}
+}  // namespace
+
+TEST(search_finds_a_button_by_name_number_screen_name_and_command) {
+    auto items = searchItems(searchProfile(), "default", {"default"}, 1);
+    CHECK(has(found(items, "wheels"), "button:3:2"));            // the name on the screen
+    CHECK(has(found(items, "landing gear"), "button:3:2"));      // what it runs, words in any order
+    CHECK(has(found(items, "gear land"), "button:3:2"));
+    CHECK(has(found(items, "brake set"), "button:3:2"));         // the held name
+    CHECK(has(found(items, "button 3"), "button:3:1"));          // every button of the layer being programmed
+    CHECK(!has(found(items, "button 3"), "button:3:3"));         // an empty button of another layer is not listed
+    CHECK(!has(items, "button:6:1"));                            // reserved switches cannot be programmed
+}
+
+TEST(search_finds_rules_alarms_pages_lights_settings_actions_and_profiles) {
+    auto items = searchItems(searchProfile(), "default", {"default", "aircraft-Cessna"}, 0);
+    CHECK(has(found(items, "parkbrake"), "rule:0"));
+    CHECK(has(found(items, "stall"), "alarm:0"));
+    CHECK(has(found(items, "fuel"), "page:fuel"));
+    CHECK(has(found(items, "com1"), "page:#com1"));
+    CHECK(has(found(items, "clutch"), "tab:0"));                 // a light leads to the Lights tab
+    CHECK(has(found(items, "dead zone"), "tab:7:axes.curves"));
+    CHECK(has(found(items, "calibrate"), "action:calibrate"));
+    CHECK(has(found(items, "cessna"), "profile:aircraft-Cessna"));
+    CHECK(!has(items, "profile:default"));                       // the one in use is not offered
+}
+
+TEST(search_says_what_the_basic_view_hides) {
+    auto items = searchItems(searchProfile(), "default", {"default"}, 0);
+    auto advanced = [&](const std::string& target) {
+        for (const SearchItem& i : items)
+            if (i.target == target) return i.advanced;
+        CHECK(false);
+        return false;
+    };
+    for (const char* t : {"tab:1", "tab:5", "tab:8", "rule:0", "page:fuel", "tab:3:screen.clutch", "tab:7:axes.handling"})
+        CHECK(advanced(t));
+    for (const char* t : {"tab:0", "tab:6", "alarm:0", "tab:3:screen.brightness", "tab:7:axes.curves"}) CHECK(!advanced(t));
+}
+
+TEST(search_orders_title_matches_first_and_keeps_groups_together) {
+    auto items = searchItems(searchProfile(), "default", {"default"}, 0);
+    auto stall = found(items, "stall");
+    CHECK(!stall.empty());
+    CHECK_EQ(stall[0].target, std::string("alarm:0"));
+    std::vector<std::string> groups;
+    for (const SearchItem& i : found(items, "a"))
+        if (groups.empty() || groups.back() != i.group) {
+            for (const std::string& g : groups) CHECK(g != i.group);
+            groups.push_back(i.group);
+        }
+    CHECK(found(items, "zzzz").empty());
+    for (const SearchItem& i : found(items, "")) CHECK(i.group == "Go to" || i.group == "Actions");
+    CHECK(found(items, "  ").size() == found(items, "").size());
+}
+
+TEST(search_does_not_offer_to_delete_a_profile_that_cannot_be_deleted) {
+    Profile p = searchProfile();
+    CHECK(!has(searchItems(p, "default", {"default"}, 0), "action:delete"));
+    CHECK(has(searchItems(p, "aircraft-Mine", {"default", "aircraft-Mine"}, 0), "action:delete"));
+    p.standard = true;
+    CHECK(!has(searchItems(p, "aircraft-Mine", {"default", "aircraft-Mine"}, 0), "action:delete"));
 }
 
 int main() { return runAllTests(); }

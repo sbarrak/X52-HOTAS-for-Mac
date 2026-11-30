@@ -128,6 +128,11 @@ Control-click) for the menu: **Open settings...**, **Open guides**, **Setup...**
 app; **Command-H** hides it and it keeps running.
 The app is in the Dock only while a window is open: hiding it or closing the last window takes the Dock icon away.
 
+**Search.** The field at the top of the window (**/help with search**, or **Command-K**) finds tabs, buttons, lights,
+live lights, alarms, screen pages, settings, actions and profiles in the profile in use. Type any words, move with
+Up, Down or Tab, press Return to go there, Escape to close. `/help` opens a window listing everything that can be
+found. Choosing something Basic hides switches to Advanced; searching never changes a profile.
+
 **Basic and Advanced.** The switch at the top of the window sets how much it shows, and the app remembers it.
 A new user starts in Basic; someone upgrading starts in Advanced. The switch never changes a profile.
 

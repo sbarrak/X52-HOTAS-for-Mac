@@ -48,6 +48,8 @@ final class Model: ObservableObject {
     @Published var folder = ""
     @Published var xplane = ""          // the X-Plane 12 folder in use ("" when none was found)
     @Published var tab = 0              // selected tab of the settings window
+    @Published var searchOpen = false   // the search panel is showing
+    @Published var reveal = ""          // the place on a tab the search asked to scroll to
     // Basic or Advanced: how much the window shows. An app preference, never part of a profile. The first one is
     // chosen here, before anything else is saved (see x52_view_initial).
     let viewAtLaunch = UserDefaults.standard.object(forKey: "advancedView") as? Bool
@@ -852,7 +854,7 @@ struct LightsTab: View {
             }
             .padding(.top, 4)
             Divider()
-            BrightnessRow(m: m, title: "Light brightness", name: "led_brightness")
+            BrightnessRow(m: m, title: "Light brightness", name: "led_brightness").id("lights.brightness")
             HelpLine(topic: "the light columns", short: "The mode dial and the pinkie pick the column.", long: "The mode dial on the stick picks the column, and holding the pinkie switch picks the Pinkie set. Changing the lights of another mode does not change what the stick shows now; it shows them when you turn the dial to that mode.")
             if !m.isPro {
                 Text("This stick is a standard X52: button colours need the X52 Pro.").foregroundStyle(.orange)
@@ -860,6 +862,7 @@ struct LightsTab: View {
         }
         .padding(.trailing, 8)
         }
+        .revealing(m)
     }
 }
 
@@ -1131,11 +1134,13 @@ struct LiveTab: View {
                             .buttonStyle(.plain)
                         }
                         .padding(.vertical, 6)
+                        .id("rule.\(i)")
                         if open { LiveRow(m: m, rule: i) }
                         Divider()
                     }
                 }
             }
+            .revealing(m)
         }
     }
 }
@@ -1296,11 +1301,13 @@ struct AlarmsTab: View {
                             .buttonStyle(.plain)
                         }
                         .padding(.vertical, 6)
+                        .id("alarm.\(i)")
                         if open { AlarmRow(m: m, alarm: i) }
                         Divider()
                     }
                 }
             }
+            .revealing(m)
         }
     }
 }
@@ -1382,11 +1389,14 @@ struct ScreenTab: View {
         let latched = Binding<Bool>(get: { m.get("clutch_latched") != 0 }, set: { m.set("clutch_latched", $0 ? 1 : 0) })
         ScrollView {
         VStack(alignment: .leading, spacing: 12) {
-            BrightnessRow(m: m, title: "Screen brightness", name: "mfd_brightness")
+            BrightnessRow(m: m, title: "Screen brightness", name: "mfd_brightness").id("screen.brightness")
             Divider()
-            ForEach(1...3, id: \.self) { ClockRow(m: m, number: $0) }
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(1...3, id: \.self) { ClockRow(m: m, number: $0) }
+            }
+            .id("screen.clocks")
             HStack {
-                Text("Date order").frame(width: 130, alignment: .leading)
+                Text("Date order").frame(width: 130, alignment: .leading).id("screen.date")
                 Picker("", selection: date) {
                     Text("Day - Month - Year").tag(0)
                     Text("Month - Day - Year").tag(1)
@@ -1396,18 +1406,18 @@ struct ScreenTab: View {
                 InfoButton(topic: "the clocks", text: "On the stick, the Start/Stop and Reset buttons under the screen switch between the three clocks. Function switches to the stopwatch. Clock 2 and 3 are always set from GMT, whatever Clock 1 shows. Simulator local time follows X-Plane's clock; while X-Plane is not running, Clock 1 shows the Mac's local time instead, and GMT the Mac's GMT.")
             }
             Divider()
-            ModeNamesRow(m: m)
+            ModeNamesRow(m: m).id("screen.names")
             if m.advanced {
             Divider()
             HStack(spacing: 6) {
-                Toggle("Latched clutch: one press of the clutch (i) turns safe mode on, the next turns it off", isOn: latched)
+                Toggle("Latched clutch: one press of the clutch (i) turns safe mode on, the next turns it off", isOn: latched).id("screen.clutch")
                 InfoButton(topic: "safe mode", text: "Safe mode applies in X-Plane: buttons only show their name on the screen. The clutch and POV lights flash while it is on.")
             }
             Divider()
             let dialOn = Binding<Bool>(get: { m.get("dial_accel") != 0 }, set: { m.set("dial_accel", $0 ? 1 : 0) })
             let factor = Binding<Int>(get: { m.get("dial_factor") }, set: { m.set("dial_factor", $0) })
             HStack(spacing: 6) {
-                Toggle("Fast turns of the right wheel jump: heading, altitude, speed and fine tuning change in bigger steps", isOn: dialOn)
+                Toggle("Fast turns of the right wheel jump: heading, altitude, speed and fine tuning change in bigger steps", isOn: dialOn).id("screen.wheel")
                 InfoButton(topic: "fast wheel turns", text: "A slow turn still steps by one; spinning the wheel repeats each click (HDG 10 degrees, altitude 1000 ft at x 10).")
             }
             if dialOn.wrappedValue {
@@ -1417,6 +1427,7 @@ struct ScreenTab: View {
         }
         .padding(.trailing, 8)
         }
+        .revealing(m)
     }
 }
 
@@ -1948,17 +1959,18 @@ struct MasterTab: View {
         ScrollView {
         VStack(alignment: .leading, spacing: 14) {
             HelpLine(topic: "master switches", short: "The screen and lights can follow a dataref.", long: "A master switch keeps the screen, or every light, on only while a dataref has the value you choose, for example while the avionics are powered. When it is false the screen goes blank or the lights go dark. With no dataref chosen, or if X-Plane does not know it, it stays on.")
-            MasterBlock(m: m, which: 0, title: "Screen")
+            MasterBlock(m: m, which: 0, title: "Screen").id("master.screen")
             Divider()
-            MasterBlock(m: m, which: 1, title: "Lights")
+            MasterBlock(m: m, which: 1, title: "Lights").id("master.lights")
             Divider()
             HelpLine(topic: "brightness", short: "Brightness can follow a dataref too.", long: "Brightness can follow a dataref instead of the fixed sliders, for example the panel light dial: the value runs between the two points and the brightness between dimmest and brightest. With no dataref, or one X-Plane does not know, the slider on the Lights and Screen tabs applies.")
-            BrightBlock(m: m, which: 0, title: "Screen brightness")
+            BrightBlock(m: m, which: 0, title: "Screen brightness").id("master.bright.screen")
             Divider()
-            BrightBlock(m: m, which: 1, title: "Light brightness")
+            BrightBlock(m: m, which: 1, title: "Light brightness").id("master.bright.lights")
         }
         .padding(.trailing, 8)
         }
+        .revealing(m)
     }
 }
 
@@ -2381,7 +2393,7 @@ struct AxesTab: View {
         // Scrolls: the tab is taller than the window at its smallest size.
         ScrollView {
         VStack(alignment: .leading, spacing: 10) {
-            Toggle("The plugin drives the stick and twist (overrides X-Plane's own axis settings)", isOn: on)
+            Toggle("The plugin drives the stick and twist (overrides X-Plane's own axis settings)", isOn: on).id("axes.drive")
             HelpLine(topic: "the stick override",
                      short: on.wrappedValue ? "Dead zone, expo and invert below apply." : "Off: X-Plane reads the stick itself.",
                      long: on.wrappedValue
@@ -2392,7 +2404,7 @@ struct AxesTab: View {
                     .help("Engine power and the cockpit levers follow the X52 lever whatever X-Plane's own axis assignment is. The stick and twist stay X-Plane's.")
                 InfoButton(topic: "the throttle", text: "The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls.")
             }
-            AxisCurveRow(m: m, title: "Stick left/right", key: "roll", usage: 0x30)
+            AxisCurveRow(m: m, title: "Stick left/right", key: "roll", usage: 0x30).id("axes.curves")
             AxisCurveRow(m: m, title: "Stick fwd/back", key: "pitch", usage: 0x31)
             AxisCurveRow(m: m, title: "Stick twist", key: "yaw", usage: 0x35)
             AxisCurveRow(m: m, title: "Throttle", key: "throttle", usage: 0x32)
@@ -2400,7 +2412,7 @@ struct AxesTab: View {
             HStack(spacing: 16) {
                 let sm = Binding<Int>(get: { m.get("stick_smoothing") }, set: { m.set("stick_smoothing", $0) })
                 let dm = Binding<Int>(get: { m.get("stick_damping") }, set: { m.set("stick_damping", $0) })
-                Text("Stick handling").frame(width: 120, alignment: .leading)
+                Text("Stick handling").frame(width: 120, alignment: .leading).id("axes.handling")
                 Stepper("Smoothing \(sm.wrappedValue) ms", value: sm, in: 0...200, step: 10).frame(width: 190, alignment: .leading)
                     .help("Small, slow stick changes (jitter, hand tremor) are smoothed over about this long. Big or quick moves, such as letting go of the stick, reach X-Plane at once. 0 = off.")
                 Stepper("Damping \(dm.wrappedValue) %", value: dm, in: 0...100, step: 10).frame(width: 170, alignment: .leading)
@@ -2408,11 +2420,11 @@ struct AxesTab: View {
                 InfoButton(topic: "stick handling", text: "With the plugin driving the stick, X-Plane's own curve and stability augmentation are skipped: the curves, smoothing and damping here take their place.")
             }
             }
-            CalibrationRow(m: m)
+            CalibrationRow(m: m).id("axes.calibration")
             if m.advanced {
                 HelpLine(topic: "Steady", short: "Dials and slider", long: "Dials and slider: a change smaller than Steady is ignored, so the value does not flicker. Saved in the aircraft's profile.")
             }
-            DialSteadyRow(m: m, title: "Lower rotary (i)", key: "lower", usage: 0x33)
+            DialSteadyRow(m: m, title: "Lower rotary (i)", key: "lower", usage: 0x33).id("axes.dials")
             DialSteadyRow(m: m, title: "Upper rotary (E)", key: "upper", usage: 0x34)
             if m.advanced && (m.get("rotary_lower") == 2 || m.get("rotary_upper") == 2) {
                 let zs = Binding<Int>(get: { m.get("rotary_zoom_steps") }, set: { m.set("rotary_zoom_steps", $0) })
@@ -2425,7 +2437,7 @@ struct AxesTab: View {
             if m.advanced {
             let wz = Binding<Int>(get: { m.get("wheel_zoom_steps") }, set: { m.set("wheel_zoom_steps", $0) })
             HStack(spacing: 12) {
-                Text("Scroll wheel").frame(width: 120, alignment: .leading)
+                Text("Scroll wheel").frame(width: 120, alignment: .leading).id("axes.wheel")
                 Stepper(wz.wrappedValue == 1 ? "1 zoom step per notch" : "\(wz.wrappedValue) zoom steps per notch", value: wz, in: 1...24).frame(width: 260, alignment: .leading)
                     .help("How far one notch of the scroll wheel behind the throttle zooms when the wheel is set to Zoom in / Zoom out on the Buttons tab (mode 1 in the ready-made profiles). 1 is one step, as before. Other jobs of the wheel are not changed.")
             }
@@ -2436,7 +2448,7 @@ struct AxesTab: View {
             }
             if m.advanced { DialSteadyRow(m: m, title: "Slider", key: "slider", usage: 0x36) }
             HStack(spacing: 16) {
-                Toggle("Slider sets the flaps", isOn: Binding(get: { m.get("slider_flaps") != 0 }, set: { m.set("slider_flaps", $0 ? 1 : 0) }))
+                Toggle("Slider sets the flaps", isOn: Binding(get: { m.get("slider_flaps") != 0 }, set: { m.set("slider_flaps", $0 ? 1 : 0) })).id("axes.slider")
                 Toggle("Invert flaps", isOn: Binding(get: { m.get("slider_invert") != 0 }, set: { m.set("slider_invert", $0 ? 1 : 0) }))
                     .disabled(m.get("slider_flaps") == 0)
             }
@@ -2446,7 +2458,7 @@ struct AxesTab: View {
             let moving = m.axes.first { $0.moving }
             Text(moving.map { "Moving now: \($0.name)   \($0.text)" } ?? "Moving now: move a control to see which one it is")
                 .foregroundStyle(.orange)
-            Text("Every control the stick reports").foregroundStyle(.secondary)
+            Text("Every control the stick reports").foregroundStyle(.secondary).id("axes.controls")
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(m.axes) { a in
                     HStack(spacing: 12) {
@@ -2462,6 +2474,7 @@ struct AxesTab: View {
         }
         .padding(.trailing, 8)
         }
+        .revealing(m)
     }
 }
 
@@ -3007,6 +3020,7 @@ struct SettingsView: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            SearchBar(m: m)
             HStack {
                 Button {   // the switch for the X-Plane plugin: green on, red off
                     x52_set_plugin_enabled(m.pluginEnabled ? 0 : 1)
@@ -3136,6 +3150,7 @@ struct SettingsView: View {
         }
         .padding(16)
         .frame(minWidth: 900, maxWidth: .infinity, minHeight: 600, maxHeight: .infinity)
+        .overlay { if m.searchOpen { SearchPanel(m: m) } }
     }
 }
 
@@ -3299,6 +3314,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Settings...", action: #selector(openSettings), keyEquivalent: ",").target = self
         appMenu.addItem(withTitle: "Pages Editor...", action: #selector(openPagesEditor), keyEquivalent: "e").target = self
+        appMenu.addItem(withTitle: "Search...", action: #selector(openSearch), keyEquivalent: "k").target = self
         appMenu.addItem(withTitle: "Setup...", action: #selector(openSetup), keyEquivalent: "").target = self
         appMenu.addItem(withTitle: "Uninstall X52 Pro...", action: #selector(openUninstall), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
@@ -3340,7 +3356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
     }
     private func leaveDockIfNoWindow() {
-        let ours = [window, pagesWindow, calibrationWindow, setupWindow, uninstallWindow].compactMap { $0 }
+        let ours = [window, pagesWindow, calibrationWindow, setupWindow, uninstallWindow, searchHelpWindow].compactMap { $0 }
         if !ours.contains(where: { $0.isVisible || $0.isMiniaturized }) { NSApp.setActivationPolicy(.accessory) }
     }
     func applicationDidHide(_ note: Notification) { NSApp.setActivationPolicy(.accessory) }
@@ -3576,7 +3592,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             w.title = "X52 Pro \(appVersion): Uninstall"
             w.isReleasedWhenClosed = false
             let view = UninstallView(m: model, s: uninstallState, closeOthers: { [weak self] in
-                for other in [self?.window, self?.pagesWindow, self?.calibrationWindow, self?.setupWindow] { other?.close() }
+                for other in [self?.window, self?.pagesWindow, self?.calibrationWindow, self?.setupWindow, self?.searchHelpWindow] { other?.close() }
             }, close: { [weak self] in self?.uninstallWindow?.close() })
             w.contentView = NSHostingView(rootView: view)
             w.setContentSize(NSSize(width: 620, height: 600))
@@ -3588,6 +3604,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSApp.unhide(nil)
         NSApp.activate(ignoringOtherApps: true)
         uninstallWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    // Command-K: the settings window with the search open.
+    @objc func openSearch() {
+        openSettings()
+        model.searchOpen = true
+    }
+
+    // /help in the search: everything that can be found, in a window of its own, listed afresh each time.
+    var searchHelpWindow: NSWindow?
+    func openSearchHelp() {
+        searchHelpWindow?.close()
+        let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                         backing: .buffered, defer: false)
+        w.title = "X52 Pro \(appVersion): Search help"
+        w.isReleasedWhenClosed = false
+        w.contentView = NSHostingView(rootView: SearchHelpView(m: model, close: { [weak self] in self?.searchHelpWindow?.close() }))
+        w.setContentSize(NSSize(width: 680, height: 640))
+        w.contentMinSize = NSSize(width: 620, height: 480)
+        w.center()
+        searchHelpWindow = w
+        showInDock()
+        NSApp.activate(ignoringOtherApps: true)
+        w.makeKeyAndOrderFront(nil)
     }
 
     // The pages editor gets a window of its own: there is a lot to see side by side.

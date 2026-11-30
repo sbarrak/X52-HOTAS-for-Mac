@@ -307,6 +307,11 @@ int x52_demo_running(void);
 // has no such check, so nothing was changed.
 int x52_tab_everywhere(void);
 
+// Search (core/search.h). What the typed text finds in the profile in use, one line each:
+// "group TAB title TAB detail TAB target TAB 1 if the Basic view hides it". `layer` is the one being programmed.
+const char* x52_search(const char* query, int layer);
+const char* x52_search_all(int layer);   // everything findable, in the same lines
+
 #ifdef __cplusplus
 }
 #endif
