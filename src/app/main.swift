@@ -3163,6 +3163,8 @@ enum UpdateCheck {
     static let api = "https://api.github.com/repos/sbarrak/X52-HOTAS-for-Mac/releases/latest"
     static let enabledKey = "checkForUpdates"      // default on
     static let lastKey = "lastUpdateCheck"
+    static let shownKey = "lastUpdatePrompt"       // when the new-version window was last shown
+    static let foundKey = "updateFound"            // the newer release last found: [tag, page]
 
     struct Release { let version: String; let page: URL }
     enum Outcome { case newer(Release), current, failed(String) }
@@ -3171,10 +3173,34 @@ enum UpdateCheck {
         get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: enabledKey) }
     }
-    /// The automatic check runs at most once a day.
-    static var dueToday: Bool {
-        guard let last = UserDefaults.standard.object(forKey: lastKey) as? Date else { return true }
-        return Date().timeIntervalSince(last) > 24 * 3600
+    /// True when what `key` dates has not happened yet today.
+    private static func notToday(_ key: String) -> Bool {
+        let last = (UserDefaults.standard.object(forKey: key) as? Date)?.timeIntervalSince1970 ?? 0
+        return x52_new_day(last, Date().timeIntervalSince1970) != 0
+    }
+    /// The automatic check asks GitHub once a day.
+    static var dueToday: Bool { notToday(lastKey) }
+    /// The new-version window opens by itself at most once a day, however often the app is opened.
+    static var promptDueToday: Bool { notToday(shownKey) }
+    static func notePromptShown() { UserDefaults.standard.set(Date(), forKey: shownKey) }
+
+    /// The newer release found earlier, kept so that opening the app again knows of it without asking again.
+    /// nil once this app is as new as it.
+    static var remembered: Release? {
+        get {
+            guard let f = UserDefaults.standard.stringArray(forKey: foundKey), f.count == 2,
+                  x52_version_newer(appVersion, f[0]) != 0, let page = releasePage(f[1]) else { return nil }
+            return Release(version: f[0], page: page)
+        }
+        set {
+            if let r = newValue { UserDefaults.standard.set([r.version, r.page.absoluteString], forKey: foundKey) }
+            else { UserDefaults.standard.removeObject(forKey: foundKey) }
+        }
+    }
+    /// Only a page on github.com is ever opened.
+    private static func releasePage(_ text: String) -> URL? {
+        guard let page = URL(string: text), page.scheme == "https", page.host == "github.com" else { return nil }
+        return page
     }
 
     static func run(_ done: @escaping (Outcome) -> Void) {
@@ -3191,8 +3217,7 @@ enum UpdateCheck {
             } else if let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                       let tag = json["tag_name"] as? String,
-                      let page = (json["html_url"] as? String).flatMap(URL.init(string:)),
-                      page.scheme == "https", page.host == "github.com" {
+                      let page = (json["html_url"] as? String).flatMap(releasePage) {
                 UserDefaults.standard.set(Date(), forKey: lastKey)
                 outcome = x52_version_newer(appVersion, tag) != 0 ? .newer(Release(version: tag, page: page)) : .current
             } else {
@@ -3275,18 +3300,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             return
         }
 
-        if UpdateCheck.automatic && UpdateCheck.dueToday {
-            UpdateCheck.run { [weak self] outcome in
-                if case .newer(let r) = outcome { self?.setNewRelease(r) }   // quiet: no answer, no error shown
-            }
-        }
-
         // Opened by hand (not at login): show the window so there is something to see.
         if !CommandLine.arguments.contains("--background") && !launchedAsLoginItem() {
             openSettings()
             // On top: not set up yet, a newer app found older files, or opened from the download itself.
             if runningFromDownload || x52_setup_needed(model.xplane) != 0 { openSetup() }
         }
+
+        // Once the windows are up: the update check now, and again while the app stays open.
+        if let r = UpdateCheck.remembered { setNewRelease(r) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.automaticUpdateCheck() }
+        let timer = Timer(timeInterval: 600, repeats: true) { [weak self] _ in self?.automaticUpdateCheck() }
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private var checkingForUpdates = false
+    /// With automatic checks on: asks GitHub if it has not been asked today (quietly: a failure shows nothing and is
+    /// tried again later), then shows the new-version window if there is one to show.
+    func automaticUpdateCheck() {
+        guard UpdateCheck.automatic, !checkingForUpdates else { return }
+        guard UpdateCheck.dueToday else { return promptForUpdate() }
+        checkingForUpdates = true
+        UpdateCheck.run { [weak self] outcome in
+            guard let self = self else { return }
+            self.checkingForUpdates = false
+            if case .newer(let r) = outcome { self.setNewRelease(r) }
+            if case .current = outcome { self.clearNewRelease() }
+            self.promptForUpdate()
+        }
+    }
+    /// At most once a day, and never over a flight (while X-Plane drives the stick) or over another question.
+    private func promptForUpdate() {
+        guard UpdateCheck.automatic, UpdateCheck.promptDueToday, let r = newRelease,
+              !model.pluginActive, NSApp.modalWindow == nil else { return }
+        offer(r)
     }
 
     // A left click on the menu bar icon opens the window. Anything else (right click, Control-click, VoiceOver's
@@ -3488,7 +3535,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     /// An update was found: the menu item turns into "Update available" and opens the release page.
     func setNewRelease(_ r: UpdateCheck.Release) {
         newRelease = r
+        UpdateCheck.remembered = r
         updateLine.title = "Update available: \(r.version)..."
+    }
+    private func clearNewRelease() {
+        newRelease = nil
+        UpdateCheck.remembered = nil
+        updateLine.title = "Check for updates..."
     }
 
     @objc func checkForUpdatesByHand() {
@@ -3515,6 +3568,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     private func offer(_ r: UpdateCheck.Release) {
+        UpdateCheck.notePromptShown()   // by hand too: it has been seen today
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
         a.messageText = "A new version is available: \(r.version)"
@@ -3539,7 +3593,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         return link
     }
 
-    @objc func toggleAutoUpdate() { UpdateCheck.automatic.toggle() }
+    @objc func toggleAutoUpdate() {
+        UpdateCheck.automatic.toggle()
+        // After the menu has closed.
+        if UpdateCheck.automatic { DispatchQueue.main.async { [weak self] in self?.automaticUpdateCheck() } }
+    }
 
     @objc func toggleLogin() { model.setLoginItem(!model.loginItem) }
 

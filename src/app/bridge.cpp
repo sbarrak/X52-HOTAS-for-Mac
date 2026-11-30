@@ -1598,6 +1598,8 @@ void x52_copy_cancel(void) {
     if (agent) agent->cancelCopy();
 }
 
+int x52_new_day(double last, double now) { return x52::onNewDay((std::time_t)last, (std::time_t)now) ? 1 : 0; }
+
 int x52_version_newer(const char* current, const char* latest) {
     return current && latest && x52::isNewerVersion(current, latest) ? 1 : 0;
 }

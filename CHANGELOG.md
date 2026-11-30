@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1
+
+### Fixed
+- **A newer release went unnoticed (#147).** Symptom: the app was opened after a new release and nothing said so. Cause: the automatic check only renamed an item in the menu bar icon's right-click menu, and ran only when the app started, at most once in 24 hours. Fix: the app asks once a day, when it starts or while it stays open, and a newer release opens the new-version window at most once a day, however often the app is reopened, until it is updated. The window waits while X-Plane is driving the stick. Fixed in 1.9.1.
+
 ## 1.9.0
 
 ### Added

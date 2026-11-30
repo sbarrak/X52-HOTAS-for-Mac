@@ -34,4 +34,11 @@ bool isNewerVersion(const std::string& current, const std::string& latest) {
     return false;
 }
 
+bool onNewDay(std::time_t last, std::time_t now) {
+    if (last == 0) return true;
+    std::tm a{}, b{};
+    if (!localtime_r(&last, &a) || !localtime_r(&now, &b)) return true;
+    return a.tm_year != b.tm_year || a.tm_yday != b.tm_yday;
+}
+
 }  // namespace x52
