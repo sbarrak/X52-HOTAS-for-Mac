@@ -1593,9 +1593,9 @@ TEST(skins_are_listed_with_classic_first_even_without_files) {
 
 TEST(every_shipped_skin_can_be_used) {
     std::vector<Skin> all = listSkins("skins");
-    const char* const expected[] = {"Classic", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Briefing"};
-    CHECK_EQ((int)all.size(), 6);
-    for (size_t i = 0; i < all.size() && i < 6; ++i) {
+    const char* const expected[] = {"Classic", "Glass Cockpit", "Navigator", "Hangar", "Home Base"};
+    CHECK_EQ((int)all.size(), 5);
+    for (size_t i = 0; i < all.size() && i < 5; ++i) {
         CHECK_EQ(all[i].name, std::string(expected[i]));
         CHECK(all[i].error.empty());
     }

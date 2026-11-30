@@ -267,10 +267,9 @@ struct TabStrip: View {
     }
 }
 
-/// A column of page buttons, in groups. `chevrons`: each row says it opens (and closes) its page.
+/// A column of page buttons, in groups.
 struct SkinPageList: View {
     @ObservedObject var m: Model
-    var chevrons = false
     private static let groups: [(String, [Int])] = [
         ("Program", [6]), ("Lights", [0, 1, 2]), ("Screen", [3, 8, 5]), ("Stick", [7, 4]), ("App", [9])
     ]
@@ -300,12 +299,11 @@ struct SkinPageList: View {
     private func row(_ id: Int, _ tabs: [(Int, String)]) -> some View {
         let n = tabs.firstIndex { $0.0 == id } ?? 10
         let on = m.tab == id && !m.overview
-        return Button { chevrons && on ? m.showOverview() : m.open(id) } label: {
+        return Button { m.open(id) } label: {
             HStack(spacing: 8) {
                 Image(systemName: pageSymbol(id)).frame(width: 18).accessibilityHidden(true)
                 Text(pageTitle(id)).lineLimit(1)
                 Spacer(minLength: 4)
-                if chevrons { Image(systemName: on ? "chevron.down" : "chevron.right").font(.caption2).accessibilityHidden(true) }
             }
             .padding(.horizontal, 8).frame(height: 28)
             .foregroundStyle(on ? Color.onAccentSkin(m) : Color.primary)

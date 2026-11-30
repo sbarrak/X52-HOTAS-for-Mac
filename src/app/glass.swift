@@ -37,7 +37,7 @@ struct SkinCard: ViewModifier {
                     .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
                     // Nearly the window's own paper over the glow, so colours on the card stay true.
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(flat ? Color.primary.opacity(0.04) : Color(nsColor: .textBackgroundColor).opacity(0.72)))
+                        .fill(flat ? Color.primary.opacity(0.04) : Color.skinCard.opacity(0.72)))
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.09)))
             }
         } else {
@@ -113,12 +113,16 @@ struct GlassSurface: ViewModifier {
     var radius: CGFloat = 22
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.flatPanels) private var flat
+    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if flat {
+        if scheme == .dark && !flat {
+            // In the dark a solid shade of the skin's colour: glass over a dark ground left its words hard to read.
+            content.background(shape.fill(Color.skinCard)).overlay(shape.strokeBorder(Color.white.opacity(0.14)))
+        } else if flat {
             content.background(shape.fill(Color.primary.opacity(0.04))).overlay(shape.strokeBorder(Color.primary.opacity(0.07)))
         } else if solid {
-            content.background(shape.fill(Color(nsColor: .windowBackgroundColor)))
+            content.background(shape.fill(Color.skinGround))
                 .overlay(shape.strokeBorder(Color.primary.opacity(0.2)))
         } else {
             glass(content, shape)
@@ -145,7 +149,7 @@ struct GlassBackdrop: View {
     let tint: Color
     var body: some View {
         ZStack {
-            Color(nsColor: .windowBackgroundColor)
+            Color.skinGround
             RadialGradient(colors: [tint.opacity(0.17), .clear], center: UnitPoint(x: 0.5, y: 1.08), startRadius: 0, endRadius: 700)
             RadialGradient(colors: [tint.opacity(0.05), .clear], center: .topTrailing, startRadius: 0, endRadius: 520)
         }

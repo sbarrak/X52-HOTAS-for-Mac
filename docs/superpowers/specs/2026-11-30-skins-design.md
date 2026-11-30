@@ -17,7 +17,6 @@ Let the user pick how the app looks, with at least the usability of 1.9.2. Visua
 | 3 | Navigator | `sidebar` | Mac sidebar |
 | 4 | Hangar | `workbench` | dark, stick photo on view |
 | 5 | Home Base | `home` | tiles that open pages |
-| 6 | Briefing | `menu` | menu column, sliding pages |
 
 Instrument Deck was dropped after a hands-on try: apart from its first screen it looked like the others.
 
@@ -44,6 +43,11 @@ Follows mockup Claude MU 03: the board (throttle and stick around the stick's sc
 tiles a row with live pictures, the calibration last), and pages full window on one card with a back button. One
 colour throughout (the maintainer's choice; the mockup gave each page its own). Skins has a button at the top of
 the board rather than a tile.
+
+## Appearance
+One choice for every skin on the Skins tab: Auto (follows the Mac), Light or Dark, shown at once. Until it is made,
+each skin has the look of its file (Hangar is dark). In the skins other than Classic, dark is a deep shade of the
+skin's own colour. Briefing, a second menu-column skin, was merged into Navigator.
 
 ## Rules
 - All pages are shared. A layout only arranges the window around them.

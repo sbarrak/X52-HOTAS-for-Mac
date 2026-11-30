@@ -21,7 +21,7 @@ struct SkinInfo: Identifiable, Equatable {
         layout == "classic" ? CGSize(width: 900, height: 600) : CGSize(width: 1120, height: 700)
     }
     /// Opens on an overview rather than on a page.
-    var startsOnOverview: Bool { layout == "home" || layout == "menu" }
+    var startsOnOverview: Bool { layout == "home" }
     /// The Buttons page offers the picture of the stick.
     var pictures: Bool { layout != "classic" }
     var summary: String {
@@ -30,31 +30,60 @@ struct SkinInfo: Identifiable, Equatable {
         case "sidebar": return "A sidebar with every page, as in many Mac apps."
         case "workbench": return "The stick stays on view beside the pages."
         case "home": return "A board of tiles with live previews; a page opens full window."
-        case "menu": return "A menu column; pages slide in and out."
         default: return "The X52 Pro window as it has been."
         }
     }
 }
 
 extension Color {
+    /// The ground of a skin's window and the surface of its cards: the usual ones when light, a deep and a less
+    /// deep shade of the skin's colour when dark (not black). Set by applySkin.
+    static var skinGround = Color(nsColor: .windowBackgroundColor)
+    static var skinCard = Color(nsColor: .controlBackgroundColor)
+    static func shades(of accent: NSColor, tinted: Bool) {
+        let hue = accent.usingColorSpace(.sRGB)?.hueComponent ?? 0.6
+        func shade(_ light: NSColor, _ saturation: CGFloat, _ brightness: CGFloat) -> Color {
+            Color(nsColor: NSColor(name: nil) { appearance in
+                guard tinted, appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua else { return light }
+                return NSColor(hue: hue, saturation: saturation, brightness: brightness, alpha: 1)
+            })
+        }
+        skinGround = shade(.windowBackgroundColor, 0.42, 0.17)
+        skinCard = shade(.controlBackgroundColor, 0.34, 0.235)
+    }
     init?(hex: String) {
         guard hex.count == 7, hex.hasPrefix("#"), let v = UInt32(hex.dropFirst(), radix: 16) else { return nil }
         self.init(red: Double((v >> 16) & 255) / 255, green: Double((v >> 8) & 255) / 255, blue: Double(v & 255) / 255)
     }
-    static func accentSkin(_ m: Model) -> Color { Color(hex: m.skin.accent) ?? .accentColor }
+    /// A skin's colour as it is used on controls. A pale one (amber) is deepened when the window is light, so words
+    /// in that colour can be read. nil: the Mac's accent colour.
+    static func tint(_ hex: String) -> Color? {
+        guard let plain = Color(hex: hex) else { return nil }
+        guard isPale(hex), let base = NSColor(plain).usingColorSpace(.sRGB) else { return plain }
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? base
+                : NSColor(hue: base.hueComponent, saturation: min(1, base.saturationComponent + 0.25),
+                          brightness: base.brightnessComponent * 0.62, alpha: 1)
+        })
+    }
+    static func isPale(_ hex: String) -> Bool {
+        guard hex.count == 7, let v = UInt32(hex.dropFirst(), radix: 16) else { return false }
+        return 0.299 * Double((v >> 16) & 255) + 0.587 * Double((v >> 8) & 255) + 0.114 * Double(v & 255) > 150
+    }
+    static func accentSkin(_ m: Model) -> Color { tint(m.skin.accent) ?? .accentColor }
     /// The chosen skin's colour, and what reads on it, for controls the app draws itself (set by applySkin).
     static var skinAccent = Color.accentColor
     static var onSkinAccent = Color.white
-    /// Black on a light accent, white on a dark one.
+    /// What reads on the accent: black on a pale one (as it shows in a dark window), white otherwise.
     static func onAccentSkin(_ m: Model) -> Color {
-        guard m.skin.accent.count == 7, let v = UInt32(m.skin.accent.dropFirst(), radix: 16) else { return .white }
-        let light = 0.299 * Double((v >> 16) & 255) + 0.587 * Double((v >> 8) & 255) + 0.114 * Double(v & 255)
-        return light > 150 ? .black : .white
+        guard isPale(m.skin.accent) else { return .white }
+        return Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .black : .white })
     }
 }
 
 extension Model {
     var skin: SkinInfo { skins.first { $0.folder == skinFolder && $0.error.isEmpty } ?? SkinInfo() }
+
 
     /// Reads the skins folder again. The chosen skin missing: Classic is shown, and the choice is kept for when
     /// it is back.
@@ -66,6 +95,11 @@ extension Model {
         let before = skin
         DevicePictures.forget()
         if found != skins { skins = found }
+        // Briefing became Navigator.
+        if skinFolder == "Briefing" && !skins.contains(where: { $0.folder == "Briefing" }) {
+            skinFolder = "Navigator"
+            UserDefaults.standard.set(skinFolder, forKey: "skin")
+        }
         let missing = skinFolder != "Classic" && skin.folder != skinFolder
         let note = missing ? "The skin “\(skinFolder)” cannot be used now, so Classic is shown." : ""
         if note != skinNotice { skinNotice = note }
@@ -90,12 +124,27 @@ extension Model {
     func applySkin() {
         Color.skinAccent = Color.accentSkin(self)
         Color.onSkinAccent = Color.onAccentSkin(self)
-        FocusGlow.shared.colour = Color(hex: skin.accent).map { NSColor($0) } ?? .controlAccentColor
+        FocusGlow.shared.colour = Color.tint(skin.accent).map { NSColor($0) } ?? .controlAccentColor
         skinApplied = true
-        let look = skin.appearance
+        // Classic keeps the Mac's own light and dark, as it always had.
+        Color.shades(of: Color(hex: skin.accent).map { NSColor($0) } ?? .controlAccentColor, tinted: skin.layout != "classic")
+        let look = lookInUse
         let name: NSAppearance.Name? = look == "light" ? .aqua : look == "dark" ? .darkAqua : nil
         if NSApp.appearance?.name != name { NSApp.appearance = name.flatMap { NSAppearance(named: $0) } }
         (NSApp.delegate as? AppDelegate)?.fitWindow()
+    }
+
+    /// "auto", "light" or "dark": what was chosen, or else what the skin comes with.
+    var lookInUse: String { look.isEmpty ? skin.appearance : look }
+
+    func chooseLook(_ value: String) {
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            look = value
+            UserDefaults.standard.set(value, forKey: "look")
+            applySkin()
+        }
     }
 
     /// Opens a page.
@@ -126,12 +175,11 @@ struct SettingsView: View {
             case "sidebar": SidebarWindow(m: m)
             case "workbench": WorkbenchWindow(m: m)
             case "home": HomeWindow(m: m)
-            case "menu": MenuWindow(m: m)
             default: ClassicWindow(m: m)
             }
         }
         .frame(minWidth: skin.minimum.width, maxWidth: .infinity, minHeight: skin.minimum.height, maxHeight: .infinity)
-        .tint(Color(hex: skin.accent))
+        .tint(Color.tint(skin.accent))
         .overlay { if m.searchOpen { SearchPanel(m: m) } }
     }
 }
@@ -211,70 +259,7 @@ struct SidebarWindow: View {
             }
             .padding(14)
         }
-    }
-}
-
-struct MenuWindow: View {
-    @ObservedObject var m: Model
-    var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("X52 Pro").font(.title.weight(.bold))
-                SearchBar(m: m)
-                SkinPageList(m: m, chevrons: true)
-                Divider()
-                PluginSwitch(m: m)
-                StickStatus(m: m).font(.callout)
-                XPlaneFooter(m: m, stacked: true)
-            }
-            .padding(12)
-            .frame(width: 238)
-            .background(Color.accentSkin(m).opacity(0.07))
-            Divider()
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    ProfileControls(m: m, minWidth: 180, maxWidth: 260)
-                    Spacer(minLength: 0)
-                    TopControls(m: m, title: false)
-                }
-                .zIndex(1)
-                StatusStrip(m: m, pluginNote: true)
-                HiddenPagesNotice(m: m)
-                ZStack {
-                    if m.overview {
-                        cover.modifier(SlideIn(fromRight: false, moving: m.slides))
-                    } else {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack {
-                                Text(pageTitle(m.tab)).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                                Spacer()
-                                Button { m.showOverview() } label: { Image(systemName: "xmark") }
-                                    .keyboardShortcut("[", modifiers: .command)
-                                    .help("Close the page (Command-[)").accessibilityLabel("Close page")
-                            }
-                            .padding(.horizontal, 14)
-                            SlidingPage(m: m)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-            }
-            .padding(14)
-        }
-    }
-    private var cover: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Flight controls").font(.largeTitle.weight(.bold))
-            Text("Choose a page on the left.").foregroundStyle(.secondary)
-            HStack(spacing: 16) {
-                DevicePhoto(m: m, side: .throttle)
-                DevicePhoto(m: m, side: .stick)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color.accentSkin(m).opacity(0.08)))
-        }
+        .background(Color.skinGround)
     }
 }
 
@@ -313,6 +298,7 @@ struct WorkbenchWindow: View {
             Divider()
             XPlaneFooter(m: m).padding(.horizontal, 14).padding(.vertical, 8)
         }
+        .background(Color.skinGround)
     }
     private var stage: some View {
         VStack(spacing: 10) {
@@ -344,12 +330,13 @@ struct SkinBackdrop: View {
             switch m.skin.layout {
             case "glass":
                 LinearGradient(colors: [.clear, Color.accentSkin(m).opacity(0.22)], startPoint: .center, endPoint: .bottom)
-            case "menu", "home":
+            case "home":
                 Color.accentSkin(m).opacity(0.06)
             default:
                 Color.clear
             }
         }
+        .background(m.skin.layout == "classic" ? Color.clear : Color.skinGround)
         .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
@@ -360,7 +347,7 @@ struct SkinnedWindow: ViewModifier {
     @ObservedObject var m: Model
     func body(content: Content) -> some View {
         content
-            .tint(Color(hex: m.skin.accent))
+            .tint(Color.tint(m.skin.accent))
             .background(SkinBackdrop(m: m))
     }
 }
@@ -377,6 +364,7 @@ struct SkinPane: ViewModifier {
 
 struct SkinsTab: View {
     @ObservedObject var m: Model
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -384,6 +372,16 @@ struct SkinsTab: View {
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if !m.skinNotice.isEmpty {
                     Text(m.skinNotice).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 10) {
+                    Text("Appearance")
+                    Picker("Appearance", selection: Binding(get: { m.lookInUse }, set: { m.chooseLook($0) })) {
+                        Text("Auto").tag("auto")
+                        Text("Light").tag("light")
+                        Text("Dark").tag("dark")
+                    }
+                    .labelsHidden().pickerStyle(.segmented).fixedSize()
+                    .help("For every skin. Auto follows the Mac.")
                 }
                 // Four in a row in every skin, so each keeps its place wherever the skin puts its menu.
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150, maximum: 240), spacing: 12), count: 4),
@@ -409,8 +407,12 @@ struct SkinsTab: View {
         let chosen = m.skin.folder == skin.folder
         let usable = skin.error.isEmpty
         let accent = Color(hex: skin.accent) ?? .accentColor
-        let dark = skin.appearance == "dark"
-        let paper = dark ? Color(red: 0.13, green: 0.14, blue: 0.17) : Color(nsColor: .white)
+        // The card shows the skin as it would look now.
+        let wanted = m.look.isEmpty ? skin.appearance : m.look
+        let dark = wanted == "dark" || (wanted == "auto" && scheme == .dark)
+        let hue = NSColor(accent).usingColorSpace(.sRGB)?.hueComponent ?? 0.6
+        let paper = !dark ? Color.white : skin.layout == "classic" ? Color(red: 0.16, green: 0.16, blue: 0.17)
+            : Color(hue: hue, saturation: 0.4, brightness: 0.2)
         let ink = dark ? Color.white : Color.black
         return Button { m.chooseSkin(skin.folder) } label: {
             VStack(alignment: .leading, spacing: 0) {
@@ -428,7 +430,6 @@ struct SkinsTab: View {
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .background(paper)
-                    .background(accent.opacity(0.5))
             }
             .background(paper)
             .clipShape(RoundedRectangle(cornerRadius: 10))

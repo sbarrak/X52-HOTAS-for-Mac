@@ -98,6 +98,7 @@ final class Model: ObservableObject {
     @Published var skins = [SkinInfo()]           // what the skins folder offers, Classic first
     @Published var skinFolder = UserDefaults.standard.string(forKey: "skin") ?? "Classic"   // chooseSkin keeps it
     @Published var skinNotice = ""                // why the chosen skin is not shown
+    @Published var look = UserDefaults.standard.string(forKey: "look") ?? ""   // "auto", "light", "dark"; "": the skin's own
     @Published var overview = false               // a layout's overview is showing instead of a page
     @Published var slideForward = true            // which side the next page slides in from
     var slides = false                            // the next page to appear was moved to, so it slides in
@@ -3682,10 +3683,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             CommandLine.arguments.firstIndex(of: name).flatMap { i in i + 1 < CommandLine.arguments.count ? CommandLine.arguments[i + 1] : nil }
         }
         model.skinFolder = option("--skin") ?? "Classic"
+        model.look = option("--look") ?? ""
         let asked = (option("--size") ?? "").split(separator: "x").compactMap { Double($0) }
         openSettings()
         window?.setFrameAutosaveName("")   // the pictures do not move the user's window
         model.reloadSkins()
+        model.applySkin()   // the skin and look asked for, whatever was applied at the start
         let width = asked.count == 2 ? asked[0] : max(960, model.skin.minimum.width)
         let height = asked.count == 2 ? asked[1] : max(800, model.skin.minimum.height)
         window?.setContentSize(NSSize(width: width, height: height))

@@ -9,7 +9,7 @@ private struct HomeCard: ViewModifier {
     var radius: CGFloat = 22
     func body(content: Content) -> some View {
         content
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color(nsColor: .controlBackgroundColor)))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color.skinCard))
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.primary.opacity(0.07)))
             .shadow(color: .black.opacity(0.06), radius: 8, y: 2)
@@ -45,7 +45,7 @@ struct HomeWindow: View {
         .clipped()
         .background(
             ZStack {
-                Color(nsColor: .windowBackgroundColor)
+                Color.skinGround
                 RadialGradient(colors: [Color.skinAccent.opacity(0.18), .clear], center: .topLeading, startRadius: 0, endRadius: 760)
                 RadialGradient(colors: [Color.skinAccent.opacity(0.07), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 600)
             }
