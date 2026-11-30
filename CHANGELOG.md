@@ -3,6 +3,7 @@
 ## 2.0.0
 
 ### Fixed
+- **Words broke in two in the pages editor (#151).** Symptom: in Glass Cockpit, and in a narrow pages editor, a value row showed **Label** and **Format** split over two lines and cut the example short. Cause: the row had fixed widths and the column was narrower than they need. The words beside **Opens from** were squeezed into a tall column the same way. Fix: the fields give way, in a narrow column the label and format take a line of their own, and those words move under the menu. Fixed in 2.0.0.
 - **The window shrank in Navigator and Hangar (#151).** Symptom: choosing either made the window a title bar's height shorter, and it would have lost that much again each time the app started with one of them. Cause: switching the title bar off keeps the size of the window's content, not of the window, and the saved size is the window's. Fix: the window's size is kept when the title bar changes. Fixed in 2.0.0.
 - **Choosing a skin flickered (#151).** Symptom: some skin changes flashed or slid. Cause: the new window's page slid in, and the look was applied more than once. Fix: a chosen skin appears at once, and every skin but Classic has the same smallest window size. Fixed in 2.0.0.
 - **Master & brightness jumped as it opened (#151).** Symptom: the page drew and then moved as lines and field texts arrived. Cause: what X-Plane says about each dataref was read after the page was drawn, and the fields were filled after appearing. Fix: both are there from the first drawing. Fixed in 2.0.0.

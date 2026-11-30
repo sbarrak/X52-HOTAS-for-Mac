@@ -3099,35 +3099,64 @@ struct PageRowEditor: View {
     @ObservedObject var m: Model
     let page: Int
     let row: Int
+    private func kindPicker(_ kind: Int) -> some View {
+        FixedSegments(selection: Binding(get: { kind }, set: { write(kind: $0) }), names: rowKinds, width: 54)
+    }
+    @ViewBuilder private func valueFields(_ label: Binding<String>) -> some View {
+        let format = str(x52_row_format(Int32(page), Int32(row)))
+        Text("Label").fixedSize().padding(.leading, 6)
+        TextField("e.g. Fuel", text: label).textFieldStyle(.roundedBorder).frame(minWidth: 70, idealWidth: 80, maxWidth: 130)
+        Text("Format").fixedSize().padding(.leading, 6)
+        TextField("format", text: Binding(get: { format }, set: { write(format: $0) }))
+            .textFieldStyle(.roundedBorder).font(.system(.body, design: .monospaced))
+            .frame(minWidth: 70, idealWidth: 70, maxWidth: 100)
+            .help("One number: %.0f (no decimals), %.1f (one), %d (whole number), %g (as needed), with words around it, e.g. %.0f kg")
+        Text("→ \(str(x52_format_example(format, 1234.5)))").font(.system(.callout, design: .monospaced))
+            .foregroundStyle(.secondary).lineLimit(1).frame(width: 84, alignment: .leading)   // the columns line up
+            .help("What the format makes of 1234.5: \(str(x52_format_example(format, 1234.5)))")
+    }
+    @ViewBuilder private var moveButtons: some View {
+        let p = Int32(page), r = Int32(row)
+        Button { x52_row_move(p, r, -1); m.tick() } label: { Image(systemName: "chevron.up") }
+            .disabled(row == 0).help("Move up")
+        Button { x52_row_move(p, r, 1); m.tick() } label: { Image(systemName: "chevron.down") }
+            .disabled(row >= Int(x52_row_count(p)) - 1).help("Move down")
+        Button { x52_row_remove(p, r); m.tick() } label: { Image(systemName: "xmark") }.help("Remove this row")
+    }
     var body: some View {
         let p = Int32(page), r = Int32(row)
         let kind = Int(x52_row_kind(p, r))
         let label = Binding<String>(get: { str(x52_row_text(p, r)) }, set: { write(text: $0) })
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                FixedSegments(selection: Binding(get: { kind }, set: { write(kind: $0) }), names: rowKinds, width: 54)
-                if kind == 1 {
-                    // A value row: label and format here, the dataref gets a whole line below.
-                    let format = str(x52_row_format(p, r))
-                    Text("Label").padding(.leading, 6)
-                    TextField("e.g. Fuel", text: label).textFieldStyle(.roundedBorder).frame(width: 130)
-                    Text("Format").padding(.leading, 6)
-                    TextField("format", text: Binding(get: { format }, set: { write(format: $0) }))
-                        .textFieldStyle(.roundedBorder).font(.system(.body, design: .monospaced)).frame(width: 100)
-                        .help("One number: %.0f (no decimals), %.1f (one), %d (whole number), %g (as needed), with words around it, e.g. %.0f kg")
-                    Text("→ \(str(x52_format_example(format, 1234.5)))").font(.system(.callout, design: .monospaced))
-                        .foregroundStyle(.secondary).lineLimit(1)
-                        .help("What the format makes of 1234.5")
-                    Spacer(minLength: 0)
-                } else {
+            if kind == 1 {
+                // A value row: label and format here, the dataref gets a whole line below. In a narrow column the
+                // label and format take a line of their own, so no word is broken.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        kindPicker(kind)
+                        valueFields(label)
+                        Spacer(minLength: 0)
+                        moveButtons
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
+                            kindPicker(kind)
+                            Spacer(minLength: 0)
+                            moveButtons
+                        }
+                        HStack(spacing: 8) {
+                            valueFields(label)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+            } else {
+                HStack(spacing: 8) {
+                    kindPicker(kind)
                     TextField(kind == 0 ? "words, up to 15 characters show" : "label", text: label)
                         .textFieldStyle(.roundedBorder)
+                    moveButtons
                 }
-                Button { x52_row_move(p, r, -1); m.tick() } label: { Image(systemName: "chevron.up") }
-                    .disabled(row == 0).help("Move up")
-                Button { x52_row_move(p, r, 1); m.tick() } label: { Image(systemName: "chevron.down") }
-                    .disabled(row >= Int(x52_row_count(p)) - 1).help("Move down")
-                Button { x52_row_remove(p, r); m.tick() } label: { Image(systemName: "xmark") }.help("Remove this row")
             }
             if kind == 1 {
                 HStack(alignment: .top, spacing: 8) {
@@ -3171,6 +3200,23 @@ struct PageRowEditor: View {
 struct PageDetail: View {
     @ObservedObject var m: Model
     let page: Int
+    @ViewBuilder private func opensFrom(_ parent: String) -> some View {
+        Text("Opens from").frame(width: 90, alignment: .leading)
+        Picker("", selection: Binding(get: { parent }, set: {
+            m.pageNote = x52_page_set(Int32(page), str(x52_page_title(Int32(page))), $0) == 0 ? "That page is inside this one: a page cannot open itself." : ""
+            m.tick()
+        })) {
+            Text("The left wheel (top level)").tag("")
+            ForEach(pageOutline().map { $0.0 }.filter { $0 != page }, id: \.self) { i in
+                Text("Inside “\(pageName(i))”").tag(str(x52_page_id(Int32(i))))
+            }
+        }
+        .labelsHidden().frame(width: 260)
+    }
+    private func opensNote(_ parent: String) -> some View {
+        Text(parent.isEmpty ? "The left wheel reaches it; its place is set in the list on the left." : "Only a link row on that page opens it.")
+            .font(.caption).foregroundStyle(.secondary)
+    }
     var body: some View {
         let p = Int32(page)
         let id = str(x52_page_id(p))
@@ -3185,20 +3231,16 @@ struct PageDetail: View {
                 Text("id \(id)").font(.caption).foregroundStyle(.secondary)
                     .help("How the profile file and link rows name this page. It stays the same when you rename the page.")
             }
-            HStack {
-                Text("Opens from").frame(width: 90, alignment: .leading)
-                Picker("", selection: Binding(get: { parent }, set: {
-                    m.pageNote = x52_page_set(p, str(x52_page_title(p)), $0) == 0 ? "That page is inside this one: a page cannot open itself." : ""
-                    m.tick()
-                })) {
-                    Text("The left wheel (top level)").tag("")
-                    ForEach(pageOutline().map { $0.0 }.filter { $0 != page }, id: \.self) { i in
-                        Text("Inside “\(pageName(i))”").tag(str(x52_page_id(Int32(i))))
-                    }
+            // The words about it beside the picker, or under it in a narrow column.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    opensFrom(parent)
+                    opensNote(parent).fixedSize()
                 }
-                .labelsHidden().frame(width: 260)
-                Text(parent.isEmpty ? "The left wheel reaches it; its place is set in the list on the left." : "Only a link row on that page opens it.")
-                    .font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack { opensFrom(parent) }
+                    opensNote(parent).padding(.leading, 98)
+                }
             }
             if !m.pageNote.isEmpty { Text(m.pageNote).foregroundStyle(.orange) }
             Divider()
