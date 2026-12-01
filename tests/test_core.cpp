@@ -1602,6 +1602,16 @@ TEST(see_through_stays_between_0_and_70) {
     CHECK_EQ(seeThroughPercent(100), 70);
 }
 
+TEST(the_feedback_address_carries_only_the_versions) {
+    const std::string url = feedbackUrl("2.0.0", "27.0.1");
+    const std::string start = "https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/new?body=";
+    CHECK_EQ(url.substr(0, start.size()), start);
+    CHECK(url.find("X52%20Pro%202.0.0%20on%20macOS%2027.0.1") != std::string::npos);
+    CHECK(url.find("public") != std::string::npos);          // the person is told the page is public
+    CHECK(url.find_first_of(" \n#&", start.size()) == std::string::npos);   // one body, nothing else added
+    CHECK(feedbackUrl("a&title=x", "1 #2").find_first_of(" #&", start.size()) == std::string::npos);
+}
+
 TEST(a_new_user_starts_with_glass_cockpit) {
     CHECK_EQ(firstSkin("", false), std::string("Glass Cockpit"));
     CHECK_EQ(firstSkin("", true), std::string("Classic"));   // updating: the window stays as it was

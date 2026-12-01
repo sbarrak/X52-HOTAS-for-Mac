@@ -18,4 +18,8 @@ bool isNewerVersion(const std::string& current, const std::string& latest);
 // release once a day, and shows the new-version window at most once a day.
 bool onNewDay(std::time_t last, std::time_t now);
 
+// The address that opens a new issue on GitHub, for a bug report or feedback, with the two versions written in and
+// nothing else about the person or the Mac. Nothing is sent until the person submits the page.
+std::string feedbackUrl(const std::string& app, const std::string& macos);
+
 }  // namespace x52
