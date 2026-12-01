@@ -15,7 +15,7 @@ A plugin and a menu bar app. Free and open source.
 
 <img src="docs/images/app-buttons.png" alt="The X52 Pro app in the Glass Cockpit skin: button A selected on a picture of the stick" width="820">
 
-<sub>The Glass Cockpit skin, one of <a href="DETAILS.md#skins">five looks</a> for the app.</sub>
+<sub>The Glass Cockpit skin, one of <a href="DETAILS.md#skins">seven looks</a> for the app.</sub>
 
 </div>
 

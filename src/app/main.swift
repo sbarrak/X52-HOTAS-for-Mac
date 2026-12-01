@@ -1977,6 +1977,7 @@ struct ButtonsTab: View {
     @Environment(\.stageShown) private var stageShown
     @Environment(\.glass) private var glass
     @Environment(\.inspectorColumn) private var inspector
+    @Environment(\.seeThrough) private var through
     private var pictures: Bool { m.skin.pictures && !stageShown }
     private var layer: Binding<Int> { Binding(get: { m.btnLayer }, set: { m.btnLayer = $0 }) }
     private let numbersHelp = "The numbers are the usual X52 button numbers (JOY1 to JOY39 in Windows lists): 9 and 10 are toggle 1 up and down, 11 and 12 toggle 2, 13 and 14 toggle 3, 15 the trigger's second stage, 16 the mouse button, 17 to 19 the scroll wheel, 20 to 23 the stick's hat, 24 to 27 the throttle's hat, 40 to 43 the stick's main hat (POV 1, which the stick reports as a hat switch, not as buttons: a diagonal holds two), 44 to 47 the throttle's mouse nub (arrows), 48 to 51 the nub pushed all the way (Shift + arrows, a faster pan), 28 to 30 the mode dial, 31 the clutch."
@@ -2053,7 +2054,7 @@ struct ButtonsTab: View {
                 }
                 .frame(width: 388)
                 .frame(maxHeight: .infinity)
-                .background(Color.skinCard.opacity(0.5))
+                .background(Color.skinCard.opacity(0.5 * through.cover))
             }
         }
     }
@@ -4016,17 +4017,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     func fitWindow() {
         guard let w = window else { return }
         let area = (w.screen ?? NSScreen.main)?.visibleFrame ?? w.frame
-        // Navigator and Hangar reach the top of the window, where the title bar otherwise is.
+        // Navigator and Hangar reach the top of the window, where the title bar otherwise is; in a see-through skin
+        // the backdrop does, under a title bar that stays.
         let open = model.skin.reachesTop
-        if w.styleMask.contains(.fullSizeContentView) != open {
+        let under = open || !model.skin.seeThrough.isEmpty
+        if w.styleMask.contains(.fullSizeContentView) != under || (w.titleVisibility == .hidden) != open {
             let before = w.frame
-            if open { w.styleMask.insert(.fullSizeContentView) } else { w.styleMask.remove(.fullSizeContentView) }
-            w.titlebarAppearsTransparent = open
+            if under { w.styleMask.insert(.fullSizeContentView) } else { w.styleMask.remove(.fullSizeContentView) }
+            w.titlebarAppearsTransparent = under
             w.titleVisibility = open ? .hidden : .visible
             // The window stays as large as it was (macOS would keep the content's size and so change the window's).
             w.setFrame(before, display: true)
         }
-        let least = model.skin.minimum
+        var least = model.skin.minimum
+        // A title bar the content runs under takes its height from the content's smallest size.
+        if under && !open { least.height += w.frame.height - w.contentLayoutRect.height }
         w.contentMinSize = NSSize(width: least.width, height: least.height)
         let now = w.contentRect(forFrameRect: w.frame).size
         guard now.width < least.width || now.height < least.height else { return }

@@ -14,6 +14,7 @@ extension EnvironmentValues {
 
 struct SkinInfo: Identifiable, Equatable {
     var folder = "Classic", name = "Classic", layout = "classic", appearance = "auto", accent = "", error = ""
+    var seeThrough = ""   // "glass", "frost": the desktop shows through; "": solid
     var id: String { folder }
 
     /// The smallest window this layout works in.
@@ -31,6 +32,8 @@ struct SkinInfo: Identifiable, Equatable {
     /// The Buttons page offers the picture of the stick.
     var pictures: Bool { layout != "classic" }
     var summary: String {
+        if seeThrough == "glass" { return "Apple's glass: what is behind the window shows through." }
+        if seeThrough == "frost" { return "Frosted: what is behind shows through, softly blurred." }
         switch layout {
         case "glass": return "Pages fill the window, with a floating dock below."
         case "sidebar": return "A sidebar with every page, as in many Mac apps."
@@ -95,9 +98,10 @@ extension Model {
     /// Reads the skins folder again. The chosen skin missing: Classic is shown, and the choice is kept for when
     /// it is back.
     func reloadSkins() {
-        let found = str(x52_skins()).split(separator: "\n").compactMap { line -> SkinInfo? in
+        let found = str(x52_skins(appleGlassAvailable ? 1 : 0)).split(separator: "\n").compactMap { line -> SkinInfo? in
             let f = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-            return f.count == 6 ? SkinInfo(folder: f[0], name: f[1], layout: f[2], appearance: f[3], accent: f[4], error: f[5]) : nil
+            return f.count == 7 ? SkinInfo(folder: f[0], name: f[1], layout: f[2], appearance: f[3], accent: f[4], error: f[5],
+                                           seeThrough: f[6]) : nil
         }
         let before = skin
         DevicePictures.forget()
@@ -189,6 +193,7 @@ struct SettingsView: View {
         .frame(minWidth: skin.minimum.width, maxWidth: .infinity, minHeight: skin.minimum.height, maxHeight: .infinity)
         .tint(Color.tint(skin.accent))
         .overlay { if m.searchOpen { SearchPanel(m: m) } }
+        .modifier(SeeThroughWindow(m: m))
     }
 }
 
@@ -223,7 +228,15 @@ struct ClassicWindow: View {
 /// What a skin puts behind a window.
 struct SkinBackdrop: View {
     @ObservedObject var m: Model
+    @Environment(\.seeThrough) private var through
     var body: some View {
+        if !through.kind.isEmpty {
+            GlassBackdrop(tint: Color.accentSkin(m))
+        } else {
+            solid
+        }
+    }
+    private var solid: some View {
         Group {
             switch m.skin.layout {
             case "glass":
@@ -247,6 +260,7 @@ struct SkinnedWindow: ViewModifier {
         content
             .tint(Color.tint(m.skin.accent))
             .background(SkinBackdrop(m: m))
+            .modifier(SeeThroughWindow(m: m, titleBar: true))
     }
 }
 struct SkinPane: ViewModifier {
@@ -336,6 +350,7 @@ struct SkinsTab: View {
                     Text(m.skinNotice).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
                 AppearanceChooser(m: m)
+                if !m.skin.seeThrough.isEmpty { SeeThroughSlider() }
                 // Four in a row in every skin, so each keeps its place wherever the skin puts its menu.
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150, maximum: 240), spacing: 12), count: 4),
                           alignment: .leading, spacing: 12) {

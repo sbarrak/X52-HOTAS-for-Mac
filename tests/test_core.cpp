@@ -1570,6 +1570,38 @@ TEST(a_broken_skin_says_why) {
     CHECK(bad.accent.empty());
 }
 
+TEST(a_see_through_skin_is_read) {
+    const std::string head = "x52pro-skin 1\nname = A\n";
+    CHECK_EQ(parseSkin("a", head + "layout = glass\n").seeThrough, std::string(""));
+    CHECK_EQ(parseSkin("a", head + "layout = glass\nsee-through = glass\n").seeThrough, std::string("glass"));
+    CHECK_EQ(parseSkin("a", head + "see-through = frost\nlayout = glass\n").seeThrough, std::string("frost"));
+    Skin other = parseSkin("a", head + "layout = home\nsee-through = frost\n");   // only the glass layout draws it
+    CHECK(other.error.empty());
+    CHECK_EQ(other.seeThrough, std::string(""));
+    Skin unknown = parseSkin("a", head + "layout = glass\nsee-through = smoke\n");
+    CHECK(!unknown.error.empty());
+    CHECK_EQ(unknown.seeThrough, std::string(""));
+}
+
+TEST(glass_is_offered_only_where_it_can_be_drawn) {
+    const std::string head = "x52pro-skin 1\nname = A\nlayout = glass\n";
+    const std::vector<Skin> all = {parseSkin("Plain", head), parseSkin("Crystal", head + "see-through = glass\n"),
+                                   parseSkin("Frost", head + "see-through = frost\n")};
+    CHECK_EQ((int)offeredSkins(all, true).size(), 3);
+    const std::vector<Skin> older = offeredSkins(all, false);
+    CHECK_EQ((int)older.size(), 2);
+    CHECK_EQ(older[0].folder, std::string("Plain"));
+    CHECK_EQ(older[1].folder, std::string("Frost"));
+}
+
+TEST(see_through_stays_between_0_and_70) {
+    CHECK_EQ(seeThroughPercent(-1), 30);   // never chosen
+    CHECK_EQ(seeThroughPercent(0), 0);
+    CHECK_EQ(seeThroughPercent(45), 45);
+    CHECK_EQ(seeThroughPercent(70), 70);
+    CHECK_EQ(seeThroughPercent(100), 70);
+}
+
 TEST(skins_are_listed_with_classic_first_even_without_files) {
     std::vector<Skin> none = listSkins("/nowhere/at/all");
     CHECK_EQ((int)none.size(), 1);
@@ -1593,9 +1625,9 @@ TEST(skins_are_listed_with_classic_first_even_without_files) {
 
 TEST(every_shipped_skin_can_be_used) {
     std::vector<Skin> all = listSkins("skins");
-    const char* const expected[] = {"Classic", "Glass Cockpit", "Navigator", "Hangar", "Home Base"};
-    CHECK_EQ((int)all.size(), 5);
-    for (size_t i = 0; i < all.size() && i < 5; ++i) {
+    const char* const expected[] = {"Classic", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Crystal", "Frost"};
+    CHECK_EQ((int)all.size(), 7);
+    for (size_t i = 0; i < all.size() && i < 7; ++i) {
         CHECK_EQ(all[i].name, std::string(expected[i]));
         CHECK(all[i].error.empty());
     }

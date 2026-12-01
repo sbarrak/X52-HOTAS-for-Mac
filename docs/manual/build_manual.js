@@ -155,7 +155,7 @@ add(table([2300, 6998], ["Area", "What it gives you"], [
   ["Screen", "Radio and autopilot pages driven by the two wheels (COM, NAV, ADF, DME, transponder, autopilot, OBS / heading), in a classic or a side-by-side layout. Your own pages with text, live dataref values and links. Three clocks, a stopwatch, and brightness."],
   ["Axes", "Dead zone, expo curve and inversion for the stick, twist and throttle; the slider as a flap lever; the dials as speed brake or zoom; a live view of every control the stick reports."],
   ["Manual", "A printable map of any profile as a Word file: the joystick and throttle pictures, every button in every mode, the lights, alarms and screen pages. Use the built-in layout or your own Word template."],
-  ["Skins", "Five looks for the app's window, light, dark or as the Mac, each with the same pages and features (section 4.14)."],
+  ["Skins", "Seven looks for the app's window, light, dark or as the Mac, each with the same pages and features (section 4.14)."],
   ["Profiles", "Ready-made profiles for the aircraft that come with X-Plane 12, which are never changed. Your own copies, one per aircraft or one for all. Plain text files you can read and share."],
 ]));
 add(gap());
@@ -374,10 +374,13 @@ add(table([2200, 7098], ["Skin", "The window"], [
   ["Navigator", "A sidebar with every page, one bar across the top and, on Buttons, the editor in a column of its own that a button in the bar hides or shows."],
   ["Hangar", "Dark graphite and amber. The stick stays on view beside the pages, with its screen and the chosen button below it. Five groups hold the pages. The window is at least 1220 points wide."],
   ["Home Base", "A board with a picture of your stick, the plugin's power button and a tile for every page with a small picture of what is in it. A page opens full window; **Home**, Escape or Command-[ goes back."],
+  ["Crystal", "Glass Cockpit's layout on Apple's Liquid Glass: what is behind the window shows through. It needs macOS 26 or newer; on an older Mac it is not listed."],
+  ["Frost", "The same layout, with what is behind the window softly blurred. Works on every macOS the app runs on."],
 ]));
 add(gap());
 add(p("**Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**. Until you choose, each skin has its own look (Hangar is dark)."));
-add(...image("app-skins.png", "Figure 11. The Skins page: the appearance and the five skins."));
+add(p("With Crystal or Frost chosen, a **See-through** slider appears on the same page, from 0 to 70 % (30 % at first). The window and the pages fade with it, so at high settings what lies behind competes with the page's words. With **Reduce Transparency** on (System Settings > Accessibility > Display), both skins are solid."));
+add(...image("app-skins.png", "Figure 11. The Skins page: the appearance and the seven skins."));
 add(...image("skin-glass-dark.png", "Figure 12. Glass Cockpit in dark."));
 add(...image("skin-navigator.png", "Figure 13. Navigator, in the Basic view."));
 add(...image("skin-hangar.png", "Figure 14. Hangar, in the Basic view."));
@@ -392,6 +395,7 @@ add(p("A skin is a folder in `Documents/X52 Pro/Skins` with a text file, `skin.t
   "layout = glass          # classic, glass, sidebar, workbench or home",
   "appearance = auto       # auto, light or dark",
   "accent = #F5B851        # the skin's colour; no line: the Mac's own",
+  "see-through = frost     # glass layout only: frost or glass; no line: solid",
   "order = 10              # its place in the list",
 ].forEach((line, i, a) => add(new Paragraph({
   children: [new TextRun({ text: line, font: MONO, size: 17 })],

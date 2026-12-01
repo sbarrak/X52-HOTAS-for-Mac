@@ -17,6 +17,8 @@ Let the user pick how the app looks, with at least the usability of 1.9.2. Visua
 | 3 | Navigator | `sidebar` | Mac sidebar |
 | 4 | Hangar | `workbench` | dark, stick photo on view |
 | 5 | Home Base | `home` | tiles that open pages |
+| 6 | Crystal | `glass`, see-through | `2026-12-01-see-through-skins-design.md` |
+| 7 | Frost | `glass`, see-through | the same |
 
 Instrument Deck was dropped after a hands-on try: apart from its first screen it looked like the others.
 
@@ -82,6 +84,7 @@ layout = glass
 order = 2
 appearance = auto        # auto, light, dark
 accent = #2F7CF6         # optional
+see-through = frost      # optional, glass layout only: frost or glass
 ```
 
 Unknown keys are ignored. A wrong first line, a missing name or an unknown layout skips the skin and says why in

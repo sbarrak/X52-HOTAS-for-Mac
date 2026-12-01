@@ -84,7 +84,7 @@ inside X-Plane 12 and a menu bar app that works with or without the simulator.
 
 **An app that looks the way you like**
 
-- **Five skins** with the same pages and the same features, light, dark or as the Mac ([below](#skins)).
+- **Seven skins** with the same pages and the same features, light, dark or as the Mac ([below](#skins)).
 - **Search** everything with Command-K, and **Basic** or **Advanced** to show as much as you want.
 - **Easy on the Mac** – it refreshes quickly only while there is something to watch (Test, Axes, calibration) and
   slows right down when its window is hidden.
@@ -111,10 +111,16 @@ switch, and your profiles stay as they are. Choose one on the **Skins** page; th
 | **Navigator** | A sidebar with every page, one bar across the top and the button editor in its own column. |
 | **Hangar** | Dark graphite and amber: the stick stays on view beside the pages, with its screen and the chosen button below. |
 | **Home Base** | A board of tiles with live previews around a picture of your stick; a page opens full window. |
+| **Crystal** | Glass Cockpit's layout on Apple's Liquid Glass: what is behind the window shows through. macOS 26 or newer; older Macs do not list it. |
+| **Frost** | The same, softly blurred. Every macOS the app runs on. |
 
 **Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**.
 
-![The Skins page: three appearances and five skins](docs/images/app-skins.png)
+With Crystal or Frost chosen, a **See-through** slider appears there, from 0 to 70 % (30 % at first). The window and
+the pages fade with it, so the higher it is, the more of what lies behind competes with the page's words. With
+**Reduce Transparency** on (System Settings > Accessibility > Display), both are solid.
+
+![The Skins page: three appearances and seven skins](docs/images/app-skins.png)
 
 **Glass Cockpit**, dark. It is the skin in most of the pictures on this page.
 

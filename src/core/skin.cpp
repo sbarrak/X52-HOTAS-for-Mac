@@ -45,7 +45,7 @@ Skin parseSkin(const std::string& folder, const std::string& text) {
         s.error = "skin.txt does not start with \"x52pro-skin 1\"";
         return s;
     }
-    std::string name, layout;
+    std::string name, layout, through;
     while (std::getline(in, line)) {
         line = trimmed(line);
         size_t eq = line.find('=');
@@ -56,6 +56,7 @@ Skin parseSkin(const std::string& folder, const std::string& text) {
         if (comment != std::string::npos) value = trimmed(value.substr(0, comment));
         if (key == "name") name = clean(value).substr(0, 40);
         if (key == "layout") layout = value;
+        if (key == "see-through") through = value;
         if (key == "appearance" && (value == "auto" || value == "light" || value == "dark")) s.appearance = value;
         if (key == "accent" && isColour(value)) s.accent = value;
         if (key == "order" && !value.empty()) s.order = std::max(0, std::min(9999, std::atoi(value.c_str())));
@@ -66,7 +67,10 @@ Skin parseSkin(const std::string& folder, const std::string& text) {
         s.name = name;
     if (s.error.empty() && !knownLayout(layout))
         s.error = layout.empty() ? "no layout" : "this version has no layout \"" + clean(layout) + "\"";
+    if (s.error.empty() && !through.empty() && through != "glass" && through != "frost")
+        s.error = "this version has no see-through \"" + clean(through) + "\"";
     if (s.error.empty()) s.layout = layout;
+    if (s.error.empty() && layout == "glass") s.seeThrough = through;
     return s;
 }
 
@@ -99,5 +103,13 @@ std::vector<Skin> listSkins(const std::string& dir) {
     });
     return out;
 }
+
+std::vector<Skin> offeredSkins(std::vector<Skin> all, bool glassAvailable) {
+    if (!glassAvailable)
+        all.erase(std::remove_if(all.begin(), all.end(), [](const Skin& s) { return s.seeThrough == "glass"; }), all.end());
+    return all;
+}
+
+int seeThroughPercent(int saved) { return saved < 0 ? 30 : std::min(saved, 70); }
 
 }  // namespace x52

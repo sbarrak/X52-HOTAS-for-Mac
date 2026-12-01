@@ -1,0 +1,8 @@
+x52pro-skin 1
+# Copy this folder under another name to make a skin of your own; this one is replaced by updates.
+name = Frost
+layout = glass
+order = 7
+appearance = auto
+# Frosted: what is behind the window shows through, softly blurred.
+see-through = frost

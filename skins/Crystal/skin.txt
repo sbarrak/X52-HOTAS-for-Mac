@@ -1,0 +1,8 @@
+x52pro-skin 1
+# Copy this folder under another name to make a skin of your own; this one is replaced by updates.
+name = Crystal
+layout = glass
+order = 6
+appearance = auto
+# Apple's Liquid Glass (macOS 26 or newer): the desktop shows through.
+see-through = glass

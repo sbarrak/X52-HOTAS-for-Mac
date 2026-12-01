@@ -174,14 +174,20 @@ const char* x52_skins_dir(void) {
     s = guidesDir(setupPaths) + "/Skins";
     return s.c_str();
 }
-const char* x52_skins(void) {
+const char* x52_skins(int glass_available) {
     static std::string s;
     std::vector<std::string> lines;
-    for (const Skin& k : listSkins(guidesDir(setupPaths) + "/Skins"))
-        lines.push_back(k.folder + "\t" + k.name + "\t" + k.layout + "\t" + k.appearance + "\t" + k.accent + "\t" + k.error);
+    // Before setup has made the folder (a first start), the app's own skins are offered.
+    struct stat st;
+    std::string dir = guidesDir(setupPaths) + "/Skins";
+    if (stat(dir.c_str(), &st) != 0 && !setupPaths.resources.empty()) dir = setupPaths.resources + "/skins";
+    for (const Skin& k : offeredSkins(listSkins(dir), glass_available != 0))
+        lines.push_back(k.folder + "\t" + k.name + "\t" + k.layout + "\t" + k.appearance + "\t" + k.accent + "\t" + k.error +
+                        "\t" + k.seeThrough);
     s = joined(lines);
     return s.c_str();
 }
+int x52_see_through(int saved) { return seeThroughPercent(saved); }
 const char* x52_setup_guides_dir(void) {
     static std::string s;
     s = guidesDir(setupPaths);

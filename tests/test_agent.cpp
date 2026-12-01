@@ -392,6 +392,25 @@ TEST(setup_bridge_installs_and_reports) {
     unsetenv("X52_SANDBOX");
 }
 
+TEST(shipped_skins_come_from_the_app_until_setup_installs_them) {
+    std::string d = freshDir("skin_source");
+    for (const char* sub : {"/home", "/home/Documents", "/home/Documents/X52 Pro", "/res", "/res/skins",
+                            "/res/skins/Glass Cockpit", "/res/skins/Crystal"})
+        mkdir((d + sub).c_str(), 0755);
+    std::ofstream(d + "/res/skins/Glass Cockpit/skin.txt") << "x52pro-skin 1\nname = Glass Cockpit\nlayout = glass\norder = 2\n";
+    std::ofstream(d + "/res/skins/Crystal/skin.txt")
+        << "x52pro-skin 1\nname = Crystal\nlayout = glass\norder = 6\nsee-through = glass\n";
+    x52_setup_init((d + "/home").c_str(), (d + "/res").c_str());
+    // A first start: nothing is installed yet, so the app's own skins are offered.
+    CHECK(has(x52_skins(1), "Glass Cockpit\tGlass Cockpit\tglass\tauto\t\t\t"));
+    CHECK(has(x52_skins(1), "Crystal\tCrystal\tglass\tauto\t\t\tglass"));
+    CHECK(!has(x52_skins(0), "Crystal"));   // this Mac cannot draw Apple's glass
+    // Once the folder is there, it is what counts.
+    mkdir((d + "/home/Documents/X52 Pro/Skins").c_str(), 0755);
+    CHECK(!has(x52_skins(1), "Glass Cockpit"));
+    CHECK(has(x52_skins(1), "Classic"));
+}
+
 TEST(the_sandbox_refuses_folders_outside_it) {
     std::string d = freshDir("box"), outside = freshDir("outside");
     for (const char* sub : {"/Resources", "/Resources/plugins", "/Resources/plugins/X52Pro", "/Resources/plugins/X52Pro/mac_x64"})

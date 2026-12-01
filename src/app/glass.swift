@@ -26,6 +26,7 @@ struct SkinCard: ViewModifier {
     var wide = true
     @Environment(\.glass) private var glass
     @Environment(\.flatPanels) private var flat
+    @Environment(\.seeThrough) private var through
     func body(content: Content) -> some View {
         if glass {
             VStack(alignment: .leading, spacing: 6) {
@@ -37,7 +38,7 @@ struct SkinCard: ViewModifier {
                     .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
                     // Nearly the window's own paper over the glow, so colours on the card stay true.
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(flat ? Color.primary.opacity(0.04) : Color.skinCard.opacity(0.72)))
+                        .fill(flat ? Color.primary.opacity(0.04) : Color.skinCard.opacity(0.72 * through.cover)))
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.09)))
             }
         } else {
@@ -114,9 +115,14 @@ struct GlassSurface: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.flatPanels) private var flat
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.seeThrough) private var through
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if scheme == .dark && !flat {
+        if !through.kind.isEmpty && !flat {
+            // In a see-through skin the panels fade with the rest.
+            content.background(shape.fill(Color.skinCard.opacity(through.cover)))
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.14)))
+        } else if scheme == .dark && !flat {
             // In the dark a solid shade of the skin's colour: glass over a dark ground left its words hard to read.
             content.background(shape.fill(Color.skinCard)).overlay(shape.strokeBorder(Color.white.opacity(0.14)))
         } else if flat {
@@ -144,15 +150,23 @@ struct GlassSurface: ViewModifier {
     }
 }
 
-/// A quiet ground, with a glow of the page's colour rising from behind the dock.
+/// A quiet ground, with a glow of the page's colour rising from behind the dock. In a see-through skin the desktop
+/// lies under it, and the ground is as thin as the slider says.
 struct GlassBackdrop: View {
     let tint: Color
+    @Environment(\.seeThrough) private var through
     var body: some View {
         ZStack {
-            Color.skinGround
-            RadialGradient(colors: [tint.opacity(0.17), .clear], center: UnitPoint(x: 0.5, y: 1.08), startRadius: 0, endRadius: 700)
-            RadialGradient(colors: [tint.opacity(0.05), .clear], center: .topTrailing, startRadius: 0, endRadius: 520)
+            if !through.kind.isEmpty { DesktopBackdrop(glass: through.kind == "glass").id(through.kind) }
+            ZStack {
+                Color.skinGround
+                RadialGradient(colors: [tint.opacity(0.17), .clear], center: UnitPoint(x: 0.5, y: 1.08), startRadius: 0, endRadius: 700)
+                RadialGradient(colors: [tint.opacity(0.05), .clear], center: .topTrailing, startRadius: 0, endRadius: 520)
+            }
+            .compositingGroup()
+            .opacity(through.cover)
         }
+        .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .animation(.easeInOut(duration: 0.45), value: tint)

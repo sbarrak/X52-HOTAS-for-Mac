@@ -317,8 +317,12 @@ const char* x52_search(const char* query, int layer);
 const char* x52_search_all(int layer);   // everything findable, in the same lines
 
 // Skins (core/skin.h) in <guides folder>/Skins, one line each, Classic first:
-// "folder TAB name TAB layout TAB appearance TAB accent TAB why it cannot be used ("" when it can)".
-const char* x52_skins(void);
+// "folder TAB name TAB layout TAB appearance TAB accent TAB why it cannot be used ("" when it can) TAB see-through
+// ("glass", "frost" or "")". `glass_available` 0 leaves out the skins that need Apple's glass. While the folder does
+// not exist (before the first setup), the skins that come with the app are listed.
+const char* x52_skins(int glass_available);
+// The see-through of a see-through skin in percent: `saved` -1 when never chosen.
+int x52_see_through(int saved);
 const char* x52_skins_dir(void);
 // Places the numbers beside a stick picture (core/callouts.h): `anchors` and `out` hold x, y pairs.
 void x52_callouts(const double* anchors, int count, double left, double right, double split, double height,

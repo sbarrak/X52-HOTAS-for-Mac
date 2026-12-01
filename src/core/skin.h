@@ -11,6 +11,7 @@ struct Skin {
     std::string name, layout = "classic", appearance = "auto";
     std::string accent;                // "#RRGGBB", or "" for the Mac's accent colour
     int order = 100;
+    std::string seeThrough;            // "glass" or "frost": the desktop shows through (glass layout only); "": solid
     std::string error;                 // why it cannot be used ("" when it can)
 };
 
@@ -23,5 +24,11 @@ Skin parseSkin(const std::string& folder, const std::string& text);
 // Every skin in `dir` (one folder each), by order then name. Classic is built in and added when no usable file
 // gives it. Broken skins are included, with their error, so the app can say why they are not offered.
 std::vector<Skin> listSkins(const std::string& dir);
+
+// The skins this Mac can draw: Apple's glass needs macOS 26, so without it those skins are left out.
+std::vector<Skin> offeredSkins(std::vector<Skin> all, bool glassAvailable);
+
+// How see-through a see-through skin is, in percent: 30 until chosen (`saved` negative), never above 70.
+int seeThroughPercent(int saved);
 
 }  // namespace x52
