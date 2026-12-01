@@ -111,6 +111,7 @@ final class Model: ObservableObject {
         return first
     }()
     @Published var skinNotice = ""                // why the chosen skin is not shown
+    @Published var skinCursor = ""                // the card the arrow keys are on in the Skins page (folder)
     @Published var look = UserDefaults.standard.string(forKey: "look") ?? ""   // "auto", "light", "dark"; "": the skin's own
     @Published var overview = false               // a layout's overview is showing instead of a page
     @Published var slideForward = true            // which side the next page slides in from
@@ -1014,8 +1015,13 @@ struct LightsTab: View {
                     ForEach(1...3, id: \.self) { mode in
                         HStack(spacing: 4) {
                             let here = m.mode == mode && m.shift == m.lightsPinkie
-                            Text(m.lightsPinkie ? "Pinkie + \(mode)" : "Mode \(mode)").fontWeight(here ? .bold : .regular)
-                            if here && m.connected { Text("(now)").foregroundStyle(.secondary) }
+                            let name = m.lightsPinkie ? "Pinkie + \(mode)" : "Mode \(mode)"
+                            // The column keeps its width whether or not it is the one in use.
+                            ZStack(alignment: .leading) {
+                                Text("Pinkie + \(mode)").fontWeight(.bold).hidden()
+                                Text(name).fontWeight(here ? .bold : .regular)
+                            }
+                            Text("(now)").foregroundStyle(.secondary).opacity(here && m.connected ? 1 : 0).accessibilityHidden(!(here && m.connected))
                         }
                     }
                 }
@@ -1031,7 +1037,9 @@ struct LightsTab: View {
             HStack {
                 Text("Copy to all modes from").foregroundStyle(.secondary)
                 ForEach(1...3, id: \.self) { mode in
-                    Button(m.lightsPinkie ? "Pinkie + \(mode)" : "Mode \(mode)") { x52_copy_mode(Int32(mode), m.lightsPinkie ? 1 : 0); m.tick() }
+                    Button { x52_copy_mode(Int32(mode), m.lightsPinkie ? 1 : 0); m.tick() } label: {
+                        SteadyText(m.lightsPinkie ? "Pinkie + \(mode)" : "Mode \(mode)", widest: ["Pinkie + \(mode)", "Mode \(mode)"])
+                    }
                 }
             }
             .padding(.top, 4)
@@ -1282,8 +1290,10 @@ struct LiveTab: View {
                     m.tick()
                 }
                 .disabled(m.liveChecked.isEmpty)
-                Button(m.liveChecked.count == count && count > 0 ? "Select none" : "Select all") {
+                Button {
                     m.liveChecked = m.liveChecked.count == count ? [] : Set(0..<count)
+                } label: {
+                    SteadyText(m.liveChecked.count == count && count > 0 ? "Select none" : "Select all", widest: ["Select none", "Select all"])
                 }
                 .disabled(count == 0)
                 Spacer()
@@ -1450,8 +1460,10 @@ struct AlarmsTab: View {
                     m.tick()
                 }
                 .disabled(m.alarmChecked.isEmpty)
-                Button(m.alarmChecked.count == count && count > 0 ? "Select none" : "Select all") {
+                Button {
                     m.alarmChecked = m.alarmChecked.count == count ? [] : Set(0..<count)
+                } label: {
+                    SteadyText(m.alarmChecked.count == count && count > 0 ? "Select none" : "Select all", widest: ["Select none", "Select all"])
                 }
                 .disabled(count == 0)
                 Spacer()
@@ -2233,10 +2245,12 @@ struct ButtonsTab: View {
                                             : Color.primary.opacity(stageShown ? (b % 2 == 0 ? 0.055 : 0.025) : 0))
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.plain).insideStop()
                             .id(b)
                         }
                     }
+                    // One Tab stop for the list, as for the sidebar's list: Up and Down choose, Tab moves on.
+                    .arrowKeys(up: { m.btn = max(1, m.btn - 1) }, down: { m.btn = min(51, m.btn + 1) })
                 }
                 .onChange(of: m.btn) { now in proxy.scrollTo(now) }   // a press on the stick may pick a row out of view
                 }
@@ -3481,20 +3495,6 @@ let tabList: [(Int, String)] = [(6, "Buttons"), (0, "Lights"), (1, "Live lights"
 // Basic shows fewer tabs, in the same order.
 func visibleTabs(_ advanced: Bool) -> [(Int, String)] {
     advanced ? tabList : tabList.filter { [6, 0, 2, 3, 7, 4, 9].contains($0.0) }
-}
-
-// Basic says when the profile in use has something it hides, so nothing acts unseen.
-struct AdvancedNotice: View {
-    @ObservedObject var m: Model
-    let text: String
-    var body: some View {
-        HStack(spacing: 6) {
-            Text("\(text)  ·").foregroundStyle(.secondary)
-            Button("Show") { m.setAdvanced(true) }
-                .buttonStyle(.link).help("Switches to the Advanced view")
-        }
-        .font(.callout)
-    }
 }
 
 // A short show on the stick: lights, colours and the screen. Stop ends it early.

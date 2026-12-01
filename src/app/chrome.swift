@@ -34,6 +34,29 @@ func pageHelp(_ title: String, _ position: Int) -> String {
 
 let pluginSwitchHelp = "Switches the X-Plane plugin on or off. Off: the plugin does nothing in X-Plane, and X-Plane's own Joystick settings are in charge. Takes effect within a second and is kept until you switch it back on."
 
+/// Text that changes with a state, in the width of the widest it can be, so nothing around it moves when it changes.
+/// The font, line limit and colour are set outside, as on any Text.
+struct SteadyText: View {
+    let text: String
+    var widest: [String]
+    init(_ text: String, widest: [String]) {
+        self.text = text
+        self.widest = widest
+    }
+    var body: some View {
+        ZStack(alignment: .leading) {
+            ForEach(widest, id: \.self) { Text($0).hidden() }   // only to hold the room
+            Text(text)
+        }
+    }
+}
+
+let pluginSwitchWords = ["Plugin on", "Plugin off"]
+let pluginStateWords = ["Plugin installed", "Plugin out of date", "Plugin not installed"]
+let pluginActionWords = ["Update plugin", "Install plugin"]
+/// Every form of the stick's status line; the two longest hold the room.
+let stickStatusWidest = ["X-Plane is driving the stick (Pinkie + 3)", "Stick not connected, plugin off"]
+
 struct PluginSwitch: View {
     @ObservedObject var m: Model
     var body: some View {
@@ -43,9 +66,8 @@ struct PluginSwitch: View {
         } label: {
             HStack(spacing: 6) {
                 Circle().fill(m.pluginEnabled ? Color.green : Color.red).frame(width: 9, height: 9)
-                Text(m.pluginEnabled ? "Plugin on" : "Plugin off").lineLimit(1)
+                SteadyText(m.pluginEnabled ? "Plugin on" : "Plugin off", widest: pluginSwitchWords).lineLimit(1)
             }
-            .frame(minWidth: 76)
         }
         .fixedSize()
         .help(pluginSwitchHelp)
@@ -57,7 +79,7 @@ struct StickStatus: View {
     var body: some View {
         HStack(spacing: 6) {
             Circle().fill(m.pluginActive ? Color.blue : m.connected ? Color.green : Color.gray).frame(width: 9, height: 9)
-            Text(m.statusText).lineLimit(1).truncationMode(.middle).help(m.statusText)
+            SteadyText(m.statusText, widest: stickStatusWidest).lineLimit(1).truncationMode(.middle).help(m.statusText)
         }
     }
 }
@@ -150,9 +172,6 @@ struct PageContent: View {
     @ObservedObject var m: Model
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if !m.advanced && x52_hidden_settings(Int32(m.tab)) != 0 {
-                AdvancedNotice(m: m, text: "Advanced settings in use")
-            }
             switch m.tab {
             case 6: ButtonsTab(m: m)
             case 0: LightsTab(m: m)
@@ -355,12 +374,13 @@ struct XPlaneFooter: View {
     private var wideLine: some View {
         HStack(spacing: 10) {
             if showFolders && !m.xplane.isEmpty { xplanePath }
-            Text(m.xplane.isEmpty ? "X-Plane 12 was not found. Choose its folder to install the plugin."
-                 : m.pluginState == 2 ? "Plugin installed" : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed")
+            SteadyText(m.xplane.isEmpty ? "X-Plane 12 was not found. Choose its folder to install the plugin."
+                 : m.pluginState == 2 ? "Plugin installed" : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed",
+                       widest: m.xplane.isEmpty ? [] : pluginStateWords)
                 .font(.caption).foregroundStyle(!m.xplane.isEmpty && m.pluginState == 2 ? Color.green : Color.orange)
                 .lineLimit(1).fixedSize()
             if !m.xplane.isEmpty && m.pluginState != 2 {
-                Button(m.pluginState == 1 ? "Update plugin" : "Install plugin") { m.installPlugin() }.controlSize(.small).fixedSize()
+                Button { m.installPlugin() } label: { SteadyText(m.pluginState == 1 ? "Update plugin" : "Install plugin", widest: pluginActionWords) }.controlSize(.small).fixedSize()
             }
             if !m.pluginMessage.isEmpty {
                 Text(m.pluginMessage).font(.caption).lineLimit(1).truncationMode(.tail).help(m.pluginMessage)
@@ -383,12 +403,12 @@ struct XPlaneFooter: View {
             if !m.pluginMessage.isEmpty {
                 Text(m.pluginMessage).font(.caption).lineLimit(1).truncationMode(.tail).help(m.pluginMessage)
             }
-            Text(m.xplane.isEmpty ? "X-Plane 12 was not found" : m.pluginState == 2 ? "Plugin installed"
-                 : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed")
+            SteadyText(m.xplane.isEmpty ? "X-Plane 12 was not found" : m.pluginState == 2 ? "Plugin installed"
+                 : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed", widest: m.xplane.isEmpty ? [] : pluginStateWords)
                 .font(.caption).foregroundStyle(!m.xplane.isEmpty && m.pluginState == 2 ? Color.green : Color.orange)
                 .lineLimit(1).fixedSize().help(m.xplane.isEmpty ? "Choose its folder to install the plugin" : "X-Plane: \(m.xplane)")
             if !m.xplane.isEmpty && m.pluginState != 2 {
-                Button(m.pluginState == 1 ? "Update plugin" : "Install plugin") { m.installPlugin() }.controlSize(.small).fixedSize()
+                Button { m.installPlugin() } label: { SteadyText(m.pluginState == 1 ? "Update plugin" : "Install plugin", widest: pluginActionWords) }.controlSize(.small).fixedSize()
             }
             Button("Open guides") { m.openGuides() }.controlSize(.small).fixedSize()
                 .help("The folder with the manual and the button maps (Documents/X52 Pro)")
@@ -406,10 +426,11 @@ struct XPlaneFooter: View {
                         .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 } else {
                     if showFolders && !stacked { xplanePath }
-                    Text(m.pluginState == 2 ? "Plugin installed" : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed")
+                    SteadyText(m.pluginState == 2 ? "Plugin installed" : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed",
+                               widest: pluginStateWords)
                         .font(.caption).foregroundStyle(m.pluginState == 2 ? Color.green : Color.orange)
                     if m.pluginState != 2 {
-                        Button(m.pluginState == 1 ? "Update plugin" : "Install plugin") { m.installPlugin() }
+                        Button { m.installPlugin() } label: { SteadyText(m.pluginState == 1 ? "Update plugin" : "Install plugin", widest: pluginActionWords) }
                             .controlSize(.small)
                     }
                 }

@@ -235,8 +235,6 @@ void x52_set(const char* name, int value);
 int x52_view_initial(int saved, int used_before);
 // 1 when this Mac used the app before: it has saved preferences, or the support folder every start makes under `home`.
 int x52_used_before(const char* home, int has_preferences);
-// Tab numbers are the app's: 0 Lights, 1 Live lights, 3 Screen & clock, 5 Master & brightness, 7 Axes, 8 Pages.
-int x52_hidden_settings(int tab);       // 1: a setting Basic hides on this visible tab is in use
 
 // Every analog control the stick reports, one line each: "name<TAB>percent<TAB>value text<TAB>raw<TAB>moving 1/0<TAB>usage".
 // Settings by name for the flight axes: axis_override, axis_<roll|pitch|yaw|throttle>_deadzone (0..40 %),

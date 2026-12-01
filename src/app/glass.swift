@@ -253,7 +253,8 @@ private struct GlassStatus: View {
     var body: some View {
         HStack(spacing: 8) {
             Circle().fill(colour).frame(width: 9, height: 9).shadow(color: colour.opacity(0.7), radius: 4)
-            Text(short).font(.callout.weight(.medium)).lineLimit(1).fixedSize()
+            SteadyText(short, widest: ["Plugin off", "X-Plane drives", "Connected", "No stick"])
+                .font(.callout.weight(.medium)).lineLimit(1).fixedSize()
             Toggle("Plugin", isOn: Binding(get: { m.pluginEnabled }, set: { x52_set_plugin_enabled($0 ? 1 : 0); m.tick() }))
                 .toggleStyle(.switch).labelsHidden().controlSize(.small)
                 .help("Switches the X-Plane plugin on or off. Off: X-Plane's own Joystick settings are in charge.")
@@ -328,7 +329,8 @@ private struct GlassMode: View {
     @ObservedObject var m: Model
     var body: some View {
         HStack(spacing: 6) {
-            Text(m.shift ? "PINKIE" : "MODE").font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(.secondary)
+            SteadyText(m.shift ? "PINKIE" : "MODE", widest: ["PINKIE", "MODE"])
+                .font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(.secondary)
             ForEach(1...3, id: \.self) { n in
                 Text("\(n)").font(.system(size: 14, weight: .semibold, design: .rounded)).frame(width: 30, height: 30)
                     .foregroundStyle(m.mode == n ? Color.white : Color.primary.opacity(0.6))

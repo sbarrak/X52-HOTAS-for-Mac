@@ -229,8 +229,7 @@ A new user starts in Basic; someone upgrading starts in Advanced. The switch nev
   zoom steps, calibration values, the list of every control and the folder paths.
 - **Advanced** shows everything, including **Live lights**, **Pages** and **Master & brightness**. The sections
   below that name one of these three pages, or one of those settings, mean the Advanced view.
-- In Basic, a page with a setting that is left out and in use says so, with **Show** to switch. A button that
-  already has a keystroke, wait or held action still shows it.
+- A button that already has a keystroke, wait or held action still shows it in Basic.
 - In both views the **(i)** buttons open the full explanation of a setting.
 
 The pages are the same in every skin, wherever the skin puts them (Hangar groups them under Assign, Lights,
@@ -258,6 +257,9 @@ X-Plane aircraft, see `profiles/README.md`) say `standard = 1`, and the app and 
 you can always go back to the original. The settings window shows a lock and **Save as new profile...** while
 one is selected, and the profile pickers list them in their own **Ready-made profiles** group.
 
+- **Keyboard:** Tab moves from one object to the next. Inside an object that holds items (the list of buttons, the cards
+  on the Skins page, a row or dock of pages) the arrow keys move between the items: Up and Down in the list of buttons,
+  all four on the Skins page, where Space or Return chooses the skin.
 - From the keyboard: Tab to the profile picker and press Return or Space. Up and Down move through the list, Right and
   Left open and close a group, Return or Space chooses a profile and Escape closes the list (macOS 13: Tab and Space).
 - Change anything on a ready-made profile in the app (lights, alarms, buttons, screen pages, axes) and it asks

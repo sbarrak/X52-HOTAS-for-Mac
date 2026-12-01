@@ -244,7 +244,7 @@ private struct HomeBoard: View {
             HStack(spacing: 14) {
                 PowerButton(m: m)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(m.pluginEnabled ? "Plugin on" : "Plugin off").font(.system(.title3, design: .rounded).weight(.bold))
+                    SteadyText(m.pluginEnabled ? "Plugin on" : "Plugin off", widest: pluginSwitchWords).font(.system(.title3, design: .rounded).weight(.bold))
                     Text(m.xplane.isEmpty ? "X-Plane 12 not found" : m.pluginState == 2 ? "Installed in X-Plane 12"
                          : m.pluginState == 1 ? "Out of date in X-Plane 12" : "Not installed in X-Plane 12")
                         .font(.callout).foregroundStyle(!m.xplane.isEmpty && m.pluginState == 2 ? Color.secondary : Color.orange)
