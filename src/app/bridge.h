@@ -316,7 +316,7 @@ int x52_tab_everywhere(void);
 const char* x52_search(const char* query, int layer);
 const char* x52_search_all(int layer);   // everything findable, in the same lines
 
-// Skins (core/skin.h) in <guides folder>/Skins, one line each, Classic first:
+// Skins (core/skin.h) in <guides folder>/Skins, one line each, Classic last:
 // "folder TAB name TAB layout TAB appearance TAB accent TAB why it cannot be used ("" when it can) TAB see-through
 // ("glass", "frost" or "")". `glass_available` 0 leaves out the skins that need Apple's glass. While the folder does
 // not exist (before the first setup), the skins that come with the app are listed.

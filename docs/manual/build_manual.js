@@ -370,13 +370,13 @@ add(note("Tip", "The aircraft picture in the page header is a grey placeholder. 
 add(h2("4.14  Skins"));
 add(p("A skin changes how the app's window looks. Every skin has the same pages and features, and your profiles stay as they are. Open the **Skins** page and click a skin: the change shows at once. The pages editor and the calibration window take the skin's colour too."));
 add(table([2200, 7098], ["Skin", "The window"], [
-  ["Classic", "The pages in a row under the controls. An updated app keeps it until you choose another."],
+  ["Crystal", "Glass Cockpit's layout on Apple's Liquid Glass: what is behind the window shows through. It needs macOS 26 or newer; on an older Mac it is not listed."],
+  ["Frost", "Crystal's layout, with what is behind the window softly blurred. Works on every macOS the app runs on."],
   ["Glass Cockpit", "Where a new installation starts. A colour for each page, its settings on cards, and a floating dock with the status, the pages and the stick's mode."],
   ["Navigator", "A sidebar with every page, one bar across the top and, on Buttons, the editor in a column of its own that a button in the bar hides or shows."],
   ["Hangar", "Dark graphite and amber. The stick stays on view beside the pages, with its screen and the chosen button below it. Five groups hold the pages. The window is at least 1220 points wide."],
   ["Home Base", "A board with a picture of your stick, the plugin's power button and a tile for every page with a small picture of what is in it. A page opens full window; **Home**, Escape or Command-[ goes back."],
-  ["Crystal", "Glass Cockpit's layout on Apple's Liquid Glass: what is behind the window shows through. It needs macOS 26 or newer; on an older Mac it is not listed."],
-  ["Frost", "The same layout, with what is behind the window softly blurred. Works on every macOS the app runs on."],
+  ["Classic", "The pages in a row under the controls. An updated app keeps it until you choose another."],
 ]));
 add(gap());
 add(p("**Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**. Until you choose, each skin has its own look (Hangar is dark)."));

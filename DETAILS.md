@@ -106,13 +106,13 @@ switch, and your profiles stay as they are. Choose one on the **Skins** page; th
 
 | Skin | The window |
 |---|---|
-| **Classic** | The pages in a row under the controls. The skin of anyone updating the app. |
+| **Crystal** | Glass Cockpit's layout on Apple's Liquid Glass: what is behind the window shows through. macOS 26 or newer; older Macs do not list it. |
+| **Frost** | Crystal's layout, with what is behind softly blurred. Every macOS the app runs on. |
 | **Glass Cockpit** (a new installation starts here) | A colour for each page, its settings on cards, and a floating dock with the status, the pages and the stick's mode. |
 | **Navigator** | A sidebar with every page, one bar across the top and the button editor in its own column. |
 | **Hangar** | Dark graphite and amber: the stick stays on view beside the pages, with its screen and the chosen button below. |
 | **Home Base** | A board of tiles with live previews around a picture of your stick; a page opens full window. |
-| **Crystal** | Glass Cockpit's layout on Apple's Liquid Glass: what is behind the window shows through. macOS 26 or newer; older Macs do not list it. |
-| **Frost** | The same, softly blurred. Every macOS the app runs on. |
+| **Classic** | The pages in a row under the controls. The skin of anyone updating the app. |
 
 **Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**.
 

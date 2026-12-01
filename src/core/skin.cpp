@@ -93,12 +93,11 @@ std::vector<Skin> listSkins(const std::string& dir) {
         if (classic != out.end()) out.erase(classic);
         Skin s;
         s.folder = s.name = "Classic";
-        s.order = 1;
         out.push_back(s);
     }
     std::sort(out.begin(), out.end(), [](const Skin& a, const Skin& b) {
         const bool ac = a.folder == "Classic", bc = b.folder == "Classic";
-        if (ac != bc) return ac;   // Classic is the default and leads the list
+        if (ac != bc) return bc;   // Classic, the way back, closes the list whatever the others ask for
         return a.order != b.order ? a.order < b.order : a.name < b.name;
     });
     return out;

@@ -21,8 +21,8 @@ bool knownLayout(const std::string& layout);
 // Reads a skin.txt. A skin that cannot be used comes back with `error` set.
 Skin parseSkin(const std::string& folder, const std::string& text);
 
-// Every skin in `dir` (one folder each), by order then name. Classic is built in and added when no usable file
-// gives it. Broken skins are included, with their error, so the app can say why they are not offered.
+// Every skin in `dir` (one folder each), by order then name, Classic last. Classic is built in and added when no
+// usable file gives it. Broken skins are included, with their error, so the app can say why they are not offered.
 std::vector<Skin> listSkins(const std::string& dir);
 
 // The skins this Mac can draw: Apple's glass needs macOS 26, so without it those skins are left out.

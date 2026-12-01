@@ -101,7 +101,7 @@ final class Model: ObservableObject {
     @Published var calLive: [Int: CalAxis] = [:]   // the stick axes while the calibration window is open
     @Published var calibrationOpen = false
     @Published var clearOpen = false              // the Buttons page's list of buttons to set to Do nothing is open
-    @Published var skins = [SkinInfo()]           // what the skins folder offers, Classic first
+    @Published var skins = [SkinInfo()]           // what the skins folder offers, in its order
     @Published var skinFolder: String = {         // chooseSkin keeps it
         let d = UserDefaults.standard
         let saved = d.string(forKey: "skin") ?? ""

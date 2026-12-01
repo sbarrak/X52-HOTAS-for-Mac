@@ -1619,7 +1619,7 @@ TEST(a_new_user_starts_with_glass_cockpit) {
     CHECK_EQ(firstSkin("Classic", false), std::string("Classic"));
 }
 
-TEST(skins_are_listed_with_classic_first_even_without_files) {
+TEST(skins_are_listed_with_classic_last_even_without_files) {
     std::vector<Skin> none = listSkins("/nowhere/at/all");
     CHECK_EQ((int)none.size(), 1);
     CHECK_EQ(none[0].folder, std::string("Classic"));
@@ -1631,18 +1631,20 @@ TEST(skins_are_listed_with_classic_first_even_without_files) {
     };
     skin("Zed", "x52pro-skin 1\nname = Zed\nlayout = home\norder = 0\n");
     skin("Glass", "x52pro-skin 1\nname = Glass\nlayout = glass\norder = 2\n");
+    skin("Mine", "x52pro-skin 1\nname = Mine\nlayout = home\n");   // no order of its own
     skin("Classic", "broken");
     std::vector<Skin> all = listSkins("build/skins_test");
-    CHECK_EQ((int)all.size(), 3);
-    CHECK_EQ(all[0].folder, std::string("Classic"));
-    CHECK(all[0].error.empty());
-    CHECK_EQ(all[1].folder, std::string("Zed"));
-    CHECK_EQ(all[2].folder, std::string("Glass"));
+    CHECK_EQ((int)all.size(), 4);
+    CHECK_EQ(all[0].folder, std::string("Zed"));
+    CHECK_EQ(all[1].folder, std::string("Glass"));
+    CHECK_EQ(all[2].folder, std::string("Mine"));
+    CHECK_EQ(all[3].folder, std::string("Classic"));   // last, whatever the others ask for
+    CHECK(all[3].error.empty());
 }
 
 TEST(every_shipped_skin_can_be_used) {
     std::vector<Skin> all = listSkins("skins");
-    const char* const expected[] = {"Classic", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Crystal", "Frost"};
+    const char* const expected[] = {"Crystal", "Frost", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Classic"};
     CHECK_EQ((int)all.size(), 7);
     for (size_t i = 0; i < all.size() && i < 7; ++i) {
         CHECK_EQ(all[i].name, std::string(expected[i]));
