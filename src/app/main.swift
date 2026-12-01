@@ -3648,6 +3648,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         menu.addItem(updateLine)
         autoUpdateLine.target = self
         menu.addItem(autoUpdateLine)
+        menu.addItem(withTitle: "Report a bug or give feedback...", action: #selector(reportFeedback), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Open settings...", action: #selector(openSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Open pages editor...", action: #selector(openPagesEditor), keyEquivalent: "").target = self
@@ -3777,6 +3778,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         windows.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowItem.submenu = windows
         NSApp.windowsMenu = windows
+
+        let helpItem = NSMenuItem()
+        main.addItem(helpItem)
+        let help = NSMenu(title: "Help")
+        help.addItem(withTitle: "Report a Bug or Give Feedback...", action: #selector(reportFeedback), keyEquivalent: "").target = self
+        helpItem.submenu = help
+        NSApp.helpMenu = help
         NSApp.mainMenu = main
     }
 
@@ -3915,6 +3923,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             }
         }
         next()
+    }
+
+    /// A new issue on GitHub, in the browser, with the two versions written in; the person writes and sends it there.
+    @objc func reportFeedback() {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let macos = "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
+        if let page = URL(string: str(x52_feedback_url(appVersion, macos))) { NSWorkspace.shared.open(page) }
     }
 
     @objc func showAbout() {

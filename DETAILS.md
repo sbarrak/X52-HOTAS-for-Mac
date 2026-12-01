@@ -211,6 +211,10 @@ Control-click) for the menu: **Open settings...**, **Open guides**, **Setup...**
 app; **Command-H** hides it and it keeps running.
 The app is in the Dock only while a window is open: hiding it or closing the last window takes the Dock icon away.
 
+**Report a bug or give feedback** (menu bar icon's menu, or the **Help** menu) opens a new issue on GitHub in your
+browser with the app and macOS versions written in. Nothing is sent until you submit it there, which needs a GitHub
+account. The page is public: leave out personal information.
+
 **Search.** The search field (**/help with search**, or **Command-K**) finds pages, buttons, lights,
 live lights, alarms, screen pages, settings, actions and profiles in the profile in use. Type any words, move with
 Up, Down or Tab, press Return to go there, Escape to close. `/help` opens a window listing everything that can be
