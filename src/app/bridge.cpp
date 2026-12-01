@@ -188,6 +188,11 @@ const char* x52_skins(int glass_available) {
     return s.c_str();
 }
 int x52_see_through(int saved) { return seeThroughPercent(saved); }
+const char* x52_first_skin(const char* saved, int used_before) {
+    static std::string s;
+    s = firstSkin(saved ? saved : "", used_before != 0);
+    return s.c_str();
+}
 const char* x52_setup_guides_dir(void) {
     static std::string s;
     s = guidesDir(setupPaths);

@@ -323,6 +323,8 @@ const char* x52_search_all(int layer);   // everything findable, in the same lin
 const char* x52_skins(int glass_available);
 // The see-through of a see-through skin in percent: `saved` -1 when never chosen.
 int x52_see_through(int saved);
+// The skin to open with: `saved` ("" when none was ever chosen), else Glass Cockpit for a new user.
+const char* x52_first_skin(const char* saved, int used_before);
 const char* x52_skins_dir(void);
 // Places the numbers beside a stick picture (core/callouts.h): `anchors` and `out` hold x, y pairs.
 void x52_callouts(const double* anchors, int count, double left, double right, double split, double height,
