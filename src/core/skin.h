@@ -31,4 +31,8 @@ std::vector<Skin> offeredSkins(std::vector<Skin> all, bool glassAvailable);
 // How see-through a see-through skin is, in percent: 30 until chosen (`saved` negative), never above 70.
 int seeThroughPercent(int saved);
 
+// The skin to open with: the saved one; without one, Glass Cockpit for a new user and Classic for anyone who used
+// the app before, whose window so stays as it was.
+std::string firstSkin(const std::string& saved, bool usedBefore);
+
 }  // namespace x52

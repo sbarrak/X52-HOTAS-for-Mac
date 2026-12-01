@@ -12,7 +12,7 @@ Let the user pick how the app looks, with at least the usability of 1.9.2. Visua
 ## Skins, in list order
 | Order | Name | Layout | Based on |
 |---|---|---|---|
-| 1 | Classic (default) | `classic` | the 1.9.2 window |
+| 1 | Classic (kept on update) | `classic` | the 1.9.2 window |
 | 2 | Glass Cockpit | `glass` | floating dock and mode dial |
 | 3 | Navigator | `sidebar` | Mac sidebar |
 | 4 | Hangar | `workbench` | dark, stick photo on view |

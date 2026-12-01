@@ -106,8 +106,8 @@ switch, and your profiles stay as they are. Choose one on the **Skins** page; th
 
 | Skin | The window |
 |---|---|
-| **Classic** (the default) | The pages in a row under the controls. |
-| **Glass Cockpit** | A colour for each page, its settings on cards, and a floating dock with the status, the pages and the stick's mode. |
+| **Classic** | The pages in a row under the controls. The skin of anyone updating the app. |
+| **Glass Cockpit** (a new installation starts here) | A colour for each page, its settings on cards, and a floating dock with the status, the pages and the stick's mode. |
 | **Navigator** | A sidebar with every page, one bar across the top and the button editor in its own column. |
 | **Hangar** | Dark graphite and amber: the stick stays on view beside the pages, with its screen and the chosen button below. |
 | **Home Base** | A board of tiles with live previews around a picture of your stick; a page opens full window. |

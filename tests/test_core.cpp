@@ -1602,6 +1602,13 @@ TEST(see_through_stays_between_0_and_70) {
     CHECK_EQ(seeThroughPercent(100), 70);
 }
 
+TEST(a_new_user_starts_with_glass_cockpit) {
+    CHECK_EQ(firstSkin("", false), std::string("Glass Cockpit"));
+    CHECK_EQ(firstSkin("", true), std::string("Classic"));   // updating: the window stays as it was
+    CHECK_EQ(firstSkin("Hangar", false), std::string("Hangar"));
+    CHECK_EQ(firstSkin("Classic", false), std::string("Classic"));
+}
+
 TEST(skins_are_listed_with_classic_first_even_without_files) {
     std::vector<Skin> none = listSkins("/nowhere/at/all");
     CHECK_EQ((int)none.size(), 1);

@@ -112,4 +112,8 @@ std::vector<Skin> offeredSkins(std::vector<Skin> all, bool glassAvailable) {
 
 int seeThroughPercent(int saved) { return saved < 0 ? 30 : std::min(saved, 70); }
 
+std::string firstSkin(const std::string& saved, bool usedBefore) {
+    return !saved.empty() ? saved : usedBefore ? "Classic" : "Glass Cockpit";
+}
+
 }  // namespace x52

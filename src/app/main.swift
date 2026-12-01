@@ -53,14 +53,19 @@ final class Model: ObservableObject {
     }
     @Published var searchOpen = false   // the search panel is showing
     @Published var reveal = ""          // the place on a tab the search asked to scroll to
+    /// Whether this Mac used the app before, asked once, before anything is saved (see x52_used_before).
+    private static let usedBefore: Bool = {
+        let d = UserDefaults.standard
+        let prefs = ["profileKey", "xplaneFolder", "lastUpdateCheck", "checkForUpdates", "manualTemplate"].contains { d.object(forKey: $0) != nil }
+        return x52_used_before(userHome, prefs ? 1 : 0) != 0
+    }()
     // Basic or Advanced: how much the window shows. An app preference, never part of a profile. The first one is
-    // chosen here, before anything else is saved (see x52_view_initial).
+    // chosen here (see x52_view_initial).
     let viewAtLaunch = UserDefaults.standard.object(forKey: "advancedView") as? Bool
     @Published var advanced: Bool = {
         let d = UserDefaults.standard
         let saved: Int32 = (d.object(forKey: "advancedView") as? Bool).map { $0 ? 1 : 0 } ?? -1
-        let prefs = ["profileKey", "xplaneFolder", "lastUpdateCheck", "checkForUpdates", "manualTemplate"].contains { d.object(forKey: $0) != nil }
-        let on = x52_view_initial(saved, x52_used_before(userHome, prefs ? 1 : 0)) != 0
+        let on = x52_view_initial(saved, Model.usedBefore ? 1 : 0) != 0
         d.set(on, forKey: "advancedView")
         return on
     }()
@@ -97,7 +102,14 @@ final class Model: ObservableObject {
     @Published var calibrationOpen = false
     @Published var clearOpen = false              // the Buttons page's list of buttons to set to Do nothing is open
     @Published var skins = [SkinInfo()]           // what the skins folder offers, Classic first
-    @Published var skinFolder = UserDefaults.standard.string(forKey: "skin") ?? "Classic"   // chooseSkin keeps it
+    @Published var skinFolder: String = {         // chooseSkin keeps it
+        let d = UserDefaults.standard
+        let saved = d.string(forKey: "skin") ?? ""
+        let first = str(x52_first_skin(saved, Model.usedBefore ? 1 : 0))
+        // A new user's skin is kept at once: at the next start the app counts as used before.
+        if saved.isEmpty && first != "Classic" { d.set(first, forKey: "skin") }
+        return first
+    }()
     @Published var skinNotice = ""                // why the chosen skin is not shown
     @Published var look = UserDefaults.standard.string(forKey: "look") ?? ""   // "auto", "light", "dark"; "": the skin's own
     @Published var overview = false               // a layout's overview is showing instead of a page
