@@ -1786,25 +1786,61 @@ struct StepRow: View {
             if kind == 3 {
                 let op = Binding<Int>(get: { Int(x52_step_op(b, l, h, i)) }, set: { write(op: $0) })
                 let n = { (which: Int) in Binding<Double>(get: { x52_step_num(b, l, h, i, Int32(which)) }, set: { write(num: which, $0) }) }
-                HStack(spacing: 8) {
-                    FixedSegments(selection: op, names: datarefOps, width: 64)
-                    if op.wrappedValue == 0 {
-                        Text("to"); TextField("", value: n(0), format: .number).textFieldStyle(.roundedBorder).frame(width: 80)
-                    } else if op.wrappedValue == 1 {
-                        Text("between"); TextField("", value: n(0), format: .number).textFieldStyle(.roundedBorder).frame(width: 70)
-                        Text("and"); TextField("", value: n(1), format: .number).textFieldStyle(.roundedBorder).frame(width: 70)
-                    } else if op.wrappedValue >= 3 {
-                        Text(op.wrappedValue == 3 ? "remember its value" : op.wrappedValue == 4 ? "write the remembered value back" : "run a command when the remembered value was in a range (edit in the profile file)").foregroundStyle(.secondary)
-                    } else {
-                        Text("by"); TextField("", value: n(0), format: .number).textFieldStyle(.roundedBorder).frame(width: 70)
-                        Text("keep between"); TextField("", value: n(2), format: .number).textFieldStyle(.roundedBorder).frame(width: 60)
-                        Text("and"); TextField("", value: n(3), format: .number).textFieldStyle(.roundedBorder).frame(width: 60)
+                // On one line where the editor has room for it; else the choice, with what it needs under it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        FixedSegments(selection: op, names: datarefOps, width: 64)
+                        if op.wrappedValue == 2 {
+                            addBy(n)
+                            addRange(n)
+                        } else if op.wrappedValue >= 3 {
+                            Text(opNote(op.wrappedValue)).foregroundStyle(.secondary).fixedSize()
+                        } else {
+                            opValues(op.wrappedValue, n)
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer()
+                    .padding(.leading, 52)
+                    VStack(alignment: .leading, spacing: 6) {
+                        FixedSegments(selection: op, names: datarefOps, width: 60)
+                        if op.wrappedValue == 2 {
+                            HStack(spacing: 8) { addBy(n) }
+                            HStack(spacing: 8) { addRange(n) }
+                        } else if op.wrappedValue >= 3 {
+                            Text(opNote(op.wrappedValue)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(idealWidth: 100, maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            HStack(spacing: 8) { opValues(op.wrappedValue, n) }
+                        }
+                    }
+                    .padding(.leading, 52)
                 }
-                .padding(.leading, 52)
             }
         }
+    }
+    private func number(_ value: Binding<Double>, width: CGFloat) -> some View {
+        TextField("", value: value, format: .number).textFieldStyle(.roundedBorder).frame(width: width)
+    }
+    /// What Set and Toggle need.
+    @ViewBuilder private func opValues(_ op: Int, _ n: (Int) -> Binding<Double>) -> some View {
+        if op == 0 {
+            Text("to"); number(n(0), width: 80)
+        } else {
+            Text("between"); number(n(0), width: 70)
+            Text("and"); number(n(1), width: 70)
+        }
+    }
+    @ViewBuilder private func addBy(_ n: (Int) -> Binding<Double>) -> some View {
+        Text("by"); number(n(0), width: 70)
+    }
+    @ViewBuilder private func addRange(_ n: (Int) -> Binding<Double>) -> some View {
+        Text("keep between"); number(n(2), width: 60)
+        Text("and"); number(n(3), width: 60)
+    }
+    private func opNote(_ op: Int) -> String {
+        op == 3 ? "remember its value" : op == 4 ? "write the remembered value back"
+            : "run a command when the remembered value was in a range (edit in the profile file)"
     }
     private func write(text: String? = nil, ms: Int? = nil, op: Int? = nil, num: Int? = nil, _ v: Double = 0) {
         let b = Int32(m.btn), l = Int32(m.btnLayer), h = Int32(hold), i = Int32(index)

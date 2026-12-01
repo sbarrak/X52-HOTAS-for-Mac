@@ -126,18 +126,6 @@ struct ProfileControls: View {
     }
 }
 
-/// In Basic: says which hidden pages the profile in use has something in.
-struct HiddenPagesNotice: View {
-    @ObservedObject var m: Model
-    var body: some View {
-        if !m.advanced {
-            let used = Int(x52_hidden_tabs())
-            let names = tabList.filter { used & (1 << $0.0) != 0 }.map { $0.1 }
-            if !names.isEmpty { AdvancedNotice(m: m, text: "In Advanced: " + names.joined(separator: ", ")) }
-        }
-    }
-}
-
 private final class Arrival: ObservableObject { @Published var strength = 0.55 }
 
 /// A mark in the skin's colour behind a line that has just moved: bright for a moment, then gentle.

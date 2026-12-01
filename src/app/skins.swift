@@ -211,7 +211,6 @@ struct ClassicWindow: View {
             .zIndex(1)
             StatusStrip(m: m, pluginNote: true)
             TabStrip(m: m)
-            HiddenPagesNotice(m: m)
             PageContent(m: m)
                 .padding(14)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.25)))

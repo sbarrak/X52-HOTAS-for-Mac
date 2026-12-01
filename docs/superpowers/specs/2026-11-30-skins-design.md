@@ -45,8 +45,8 @@ search, Demo, undo, the view, the profile menu and, on Buttons, the editor colum
 than the mockup: numbers in side columns joined by lines, and the Basic/Advanced switch in the bar.
 
 ## Hangar
-Follows mockup Claude MU 02: a clear title bar with the app's top line in it; the stage (side picker, photo, labels on
-the controls that are no buttons, the stick's screen and the chosen button) always on view, 360 to 500 points wide; five
+Follows mockup Claude MU 02: a clear title bar with the app's top line in it; the stage (side picker, photo, the stick's screen and
+the chosen button) always on view, 360 to 500 points wide; five
 groups of pages and Skins as pills, with a second row where a group has several (Lights is called Colours there); the
 Buttons page as a list beside the editor; one footer line. Dark is graphite as in the mockup, not a shade of the amber.
 Kept from the app rather than the mockup: numbers in side columns joined by lines, ringed in amber; Basic/Advanced

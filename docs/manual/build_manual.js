@@ -193,7 +193,7 @@ add(p("The stick forgets its lights when it loses power, so the app sends them a
 add(p("**Basic and Advanced.** The **Basic / Advanced** switch sets how much the window shows, and the app remembers it. A new user starts in **Basic**; someone upgrading starts in **Advanced**. The switch never changes a profile."));
 add(bullet("**Basic** has the Buttons, Lights, Alarms, Screen & clock, Axes, Test and Skins pages. It leaves out: adding keystroke, dataref and wait steps and empty held and released sections; the button numbering help; blank alarms and editing an alarm's trigger; how long a mode name shows, the latched clutch and fast wheel turns; stick smoothing and damping, Steady, From and To, zoom steps, calibration values and the list of every control; and the folder paths."));
 add(bullet("**Advanced** shows everything, including the **Live lights**, **Pages** and **Master & brightness** pages."));
-add(bullet("In Basic, a line says when the profile in use has something that is left out (**In Advanced: ...** or **Advanced settings in use**); **Show** switches to Advanced. A button that already has a keystroke, wait or held action still shows it."));
+add(bullet("In Basic, a page with a setting that is left out and in use says **Advanced settings in use**; **Show** switches to Advanced. A button that already has a keystroke, wait or held action still shows it."));
 add(bullet("In both views, press the **(i)** button next to a setting or a short line to read the full explanation."));
 add(h2("2.6  The app and the plugin working together"));
 add(p("They share the same profile files. While X-Plane is running, the plugin drives the stick and the app stays quiet: it still saves what you change, and the plugin applies it within a second. When X-Plane quits, the app takes over again. The app refreshes quickly only while there is something to watch (Test, Axes, calibration) and slows right down while its window is minimised, hidden or covered. Without X-Plane installed, profiles live in `~/Library/Application Support/X52Pro/`; with it, in `X-Plane 12/Output/preferences/X52Pro/`."));
@@ -372,7 +372,7 @@ add(table([2200, 7098], ["Skin", "The window"], [
   ["Classic", "The default: the pages in a row under the controls."],
   ["Glass Cockpit", "A colour for each page, its settings on cards, and a floating dock with the status, the pages and the stick's mode."],
   ["Navigator", "A sidebar with every page, one bar across the top and, on Buttons, the editor in a column of its own that a button in the bar hides or shows."],
-  ["Hangar", "Dark graphite and amber. The stick stays on view beside the pages, with labels on the dials, slider, throttle, axes and screen that open their settings. Five groups hold the pages. The window is at least 1220 points wide."],
+  ["Hangar", "Dark graphite and amber. The stick stays on view beside the pages, with its screen and the chosen button below it. Five groups hold the pages. The window is at least 1220 points wide."],
   ["Home Base", "A board with a picture of your stick, the plugin's power button and a tile for every page with a small picture of what is in it. A page opens full window; **Home**, Escape or Command-[ goes back."],
 ]));
 add(gap());

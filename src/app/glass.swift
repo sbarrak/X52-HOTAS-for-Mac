@@ -179,7 +179,6 @@ struct GlassWindow: View {
                 }
                 .zIndex(1)
                 StatusStrip(m: m, pluginNote: true).environment(\.glass, true)
-                HiddenPagesNotice(m: m)
                 SlidingPage(m: m)
                     .environment(\.glass, true)
                     // What scrolls on towards the bar fades out rather than ending in a straight edge.

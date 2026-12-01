@@ -1000,25 +1000,18 @@ TEST(a_plain_profile_has_nothing_hidden_in_basic) {
     std::string dir = freshDir("view_plain");
     { std::ofstream f(dir + "/default.x52"); f << "x52pro-profile 12\nname = default\n"; }
     x52_start("", dir.c_str(), "default");
-    CHECK_EQ(x52_hidden_tabs(), 0);
     for (int tab = 0; tab <= 8; ++tab) CHECK_EQ(x52_hidden_settings(tab), 0);
     std::string before = slurp(dir + "/default.x52");
-    x52_hidden_tabs();
     x52_hidden_settings(7);
     CHECK_EQ(slurp(dir + "/default.x52"), before);   // asking never writes
     x52_stop();
 }
 
-TEST(hidden_tabs_and_settings_are_reported_when_the_profile_uses_them) {
+TEST(hidden_settings_are_reported_when_the_profile_uses_them) {
     std::string dir = freshDir("view_used");
     { std::ofstream f(dir + "/default.x52"); f << "x52pro-profile 12\nname = default\n"; }
     x52_start("", dir.c_str(), "default");
-    CHECK(x52_rule_add() >= 0);
-    CHECK_EQ(x52_hidden_tabs(), 1 << 1);
-    x52_set("radio_side", 1);
-    CHECK_EQ(x52_hidden_tabs(), (1 << 1) | (1 << 8));
     x52_bright_set(0, "sim/cockpit2/electrical/instrument_brightness_ratio[0]", 0, 1, 10, 127);
-    CHECK_EQ(x52_hidden_tabs(), (1 << 1) | (1 << 5) | (1 << 8));
     CHECK_EQ(x52_hidden_settings(3), 1);             // screen brightness follows a dataref
     CHECK_EQ(x52_hidden_settings(0), 0);
     x52_set("stick_smoothing", 100);

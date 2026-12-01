@@ -970,19 +970,6 @@ int x52_used_before(const char* home, int has_preferences) {
     return stat(support.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
 
-int x52_hidden_tabs(void) {
-    if (!agent) return 0;
-    Profile p = agent->profile();
-    int tabs = 0;
-    if (!p.rules.empty()) tabs |= 1 << 1;
-    if (!p.masterScreen.dataref.empty() || !p.masterLights.dataref.empty() || p.brightScreen.active() || p.brightLights.active())
-        tabs |= 1 << 5;
-    bool wheel = !p.wheelOrder.empty() || !p.wheelHidden.empty();
-    for (const WheelSet& w : p.modeWheel) wheel = wheel || w.own;
-    if (!p.pages.pages.empty() || wheel || p.radioSide) tabs |= 1 << 8;
-    return tabs;
-}
-
 int x52_hidden_settings(int tab) {
     if (!agent) return 0;
     const Profile p = agent->profile(), d;

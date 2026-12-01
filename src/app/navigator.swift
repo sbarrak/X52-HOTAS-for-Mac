@@ -91,11 +91,8 @@ struct NavigatorWindow: View {
     private var page: some View {
         let buttons = m.tab == 6
         return VStack(alignment: .leading, spacing: 8) {
-            Group {
-                StatusStrip(m: m, pluginNote: true)
-                HiddenPagesNotice(m: m)
-            }
-            .padding(.trailing, buttons ? 14 : 0)
+            StatusStrip(m: m, pluginNote: true)
+                .padding(.trailing, buttons ? 14 : 0)
             PageContent(m: m).environment(\.inspectorColumn, true)
         }
         .padding(.leading, 14).padding(.top, 10)

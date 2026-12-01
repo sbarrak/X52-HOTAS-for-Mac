@@ -11,15 +11,16 @@ enum DeviceSide: Int, CaseIterable {
     var skinFile: String { ["stick.png", "throttle.png", "throttle-top.png"][rawValue] }
     /// The size the button places below are measured in (X-Plane's pictures).
     var size: CGSize { self == .throttleTop ? CGSize(width: 552, height: 617) : CGSize(width: 750, height: 750) }
-    /// (button, x, y), where X-Plane's own X52 Pro joystick file puts each button on its picture.
+    /// (button, x, y): where each button is on its picture, on the control itself. (X-Plane's joystick file has
+    /// places for its own labels, several of them beside the control or off the device, so these are measured.)
     var places: [(Int, CGFloat, CGFloat)] {
         switch self {
-        case .stick: return [(1, 498, 209), (15, 462, 214), (2, 449, 78), (3, 479, 72), (4, 466, 119), (5, 386, 131),
-                             (20, 395, 78), (40, 418, 142), (28, 527, 56), (6, 455, 393), (9, 186, 577), (10, 153, 629),
-                             (11, 215, 588), (12, 189, 640), (13, 245, 596), (14, 223, 648)]
-        case .throttle: return [(7, 633, 109), (8, 644, 24), (31, 604, 209), (16, 490, 260), (44, 543, 230), (33, 374, 568),
-                                (34, 334, 599), (35, 319, 545), (36, 272, 594), (37, 437, 577), (38, 393, 621)]
-        case .throttleTop: return [(24, 163, 63), (17, 154, 120), (18, 170, 140), (19, 143, 138)]
+        case .stick: return [(1, 479, 192), (15, 474, 217), (2, 449, 81), (3, 475, 71), (4, 464, 119), (5, 391, 132),
+                             (20, 398, 79), (40, 418, 145), (28, 527, 56), (6, 455, 393), (9, 144, 587), (10, 158, 614),
+                             (11, 188, 597), (12, 188, 624), (13, 206, 613), (14, 221, 634)]
+        case .throttle: return [(7, 619, 111), (8, 624, 49), (31, 611, 209), (16, 483, 245), (44, 524, 224), (33, 369, 546),
+                                (34, 360, 580), (35, 308, 545), (36, 277, 556), (37, 415, 561), (38, 396, 590)]
+        case .throttleTop: return [(24, 168, 76), (17, 173, 117), (18, 177, 145), (19, 164, 131)]
         }
     }
     /// What the device fills of its picture (the rest is transparent), and where its two columns of numbers part.
@@ -68,22 +69,11 @@ struct DevicePhoto: View {
     }
 }
 
-/// Something on a photo that opens a page, at a place in the picture's own pixels.
-struct PhotoZone: Identifiable {
-    let label: String
-    let symbol: String
-    let x: CGFloat
-    let y: CGFloat
-    let page: Int
-    var id: String { "\(label) \(x) \(y)" }
-}
-
 /// A photo with its buttons: a point on each button, and its number out in a column beside the device, joined by
 /// a line. A click on a number chooses the button; the arrows move to the nearest button in that direction.
 struct ButtonPicture: View {
     @ObservedObject var m: Model
     let side: DeviceSide
-    var zones: [PhotoZone] = []
     var onPick: () -> Void = {}
     @Environment(\.glass) private var glass
     @Environment(\.colorScheme) private var scheme
@@ -113,9 +103,6 @@ struct ButtonPicture: View {
                         marks(g.size, anchors: side.places.map { CGPoint(x: origin.x + $0.1 * scale, y: origin.y + $0.2 * scale) },
                               left: origin.x + box.minX * scale - gap, right: origin.x + box.maxX * scale + gap,
                               split: origin.x + side.split * scale, radius: radius)
-                        ForEach(zones) { zone in
-                            chip(zone).position(x: origin.x + zone.x * scale, y: origin.y + zone.y * scale)
-                        }
                     }
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
@@ -191,25 +178,6 @@ struct ButtonPicture: View {
         .buttonStyle(.plain).insideStop()
         .help(str(x52_button_name(Int32(button))))
         .accessibilityLabel("Button \(button), \(str(x52_button_name(Int32(button))))\(programmed ? ", programmed" : "")")
-    }
-
-    private func chip(_ zone: PhotoZone) -> some View {
-        let on = m.tab == zone.page
-        let cyan = Color(red: 0.36, green: 0.82, blue: 0.95)
-        return Button { m.open(zone.page) } label: {
-            HStack(spacing: 4) {
-                Image(systemName: zone.symbol).font(.system(size: 9, weight: .semibold)).accessibilityHidden(true)
-                Text(zone.label).font(.system(size: 10, weight: .semibold)).lineLimit(1)
-            }
-            .fixedSize()
-            .foregroundStyle(on ? .black : cyan)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(Capsule().fill(on ? cyan : .black.opacity(0.72)))
-            .overlay(Capsule().strokeBorder(cyan, lineWidth: 1.2))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain).insideStop()
-        .help("\(zone.label): \(pageTitle(zone.page))")
     }
 
     private func move(_ dx: CGFloat, _ dy: CGFloat) {

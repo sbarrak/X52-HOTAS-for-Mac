@@ -108,7 +108,6 @@ struct HangarWindow: View {
             Divider()
             VStack(alignment: .leading, spacing: 8) {
                 StatusStrip(m: m, pluginNote: true)
-                HiddenPagesNotice(m: m)
                 PageContent(m: m).environment(\.stageShown, true)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
@@ -142,27 +141,9 @@ struct HangarWindow: View {
     }
 }
 
-/// The stick or throttle with its numbered buttons, the controls that open a page, and what the stick shows now.
+/// The stick or throttle with its numbered buttons, and what the stick shows now.
 private struct HangarStage: View {
     @ObservedObject var m: Model
-
-    /// What on the photo is not a button, and the page that sets it up (places in the picture's own pixels).
-    private var zones: [PhotoZone] {
-        let axes = "arrow.up.and.down.and.arrow.left.and.right"
-        let all: [PhotoZone]
-        switch m.side {
-        case .stick: all = [PhotoZone(label: "Stick axes", symbol: axes, x: 372, y: 470, page: 7)]
-        case .throttle: all = [
-            PhotoZone(label: "Throttle", symbol: "slider.vertical.3", x: 330, y: 400, page: 7),
-            // The dials and the slider: beside their control, clear of the button points and the lines to their numbers.
-            PhotoZone(label: "Slider", symbol: "slider.horizontal.3", x: 500, y: 120, page: 7),
-            PhotoZone(label: "Dial", symbol: "dial.medium", x: 535, y: 50, page: 7),
-            PhotoZone(label: "Dial", symbol: "dial.medium", x: 495, y: 185, page: 7),
-            PhotoZone(label: "Screen", symbol: "display", x: 470, y: 497, page: 3)]
-        case .throttleTop: all = []
-        }
-        return all.filter { zone in visibleTabs(m.advanced).contains { $0.0 == zone.page } }
-    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -170,7 +151,7 @@ private struct HangarStage: View {
         let action = str(x52_bind_summary(button, layer))
         return VStack(spacing: 10) {
             SidePicker(m: m).padding(.top, 12)
-            ButtonPicture(m: m, side: m.side, zones: zones) { m.open(6) }
+            ButtonPicture(m: m, side: m.side) { m.open(6) }
                 .padding(8)
                 .background(shape.fill(RadialGradient(colors: [either(0.99, (0.20, 0.21, 0.25)), either(0.89, (0.07, 0.075, 0.09))],
                                                       center: .center, startRadius: 20, endRadius: 420)))

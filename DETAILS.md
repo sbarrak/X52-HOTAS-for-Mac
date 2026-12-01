@@ -109,7 +109,7 @@ switch, and your profiles stay as they are. Choose one on the **Skins** page; th
 | **Classic** (the default) | The pages in a row under the controls. |
 | **Glass Cockpit** | A colour for each page, its settings on cards, and a floating dock with the status, the pages and the stick's mode. |
 | **Navigator** | A sidebar with every page, one bar across the top and the button editor in its own column. |
-| **Hangar** | Dark graphite and amber: the stick stays on view beside the pages, with labels on the dials, slider and screen that open their settings. |
+| **Hangar** | Dark graphite and amber: the stick stays on view beside the pages, with its screen and the chosen button below. |
 | **Home Base** | A board of tiles with live previews around a picture of your stick; a page opens full window. |
 
 **Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**.
@@ -219,7 +219,7 @@ A new user starts in Basic; someone upgrading starts in Advanced. The switch nev
   zoom steps, calibration values, the list of every control and the folder paths.
 - **Advanced** shows everything, including **Live lights**, **Pages** and **Master & brightness**. The sections
   below that name one of these three pages, or one of those settings, mean the Advanced view.
-- In Basic a line says when the profile in use has something left out, with **Show** to switch. A button that
+- In Basic, a page with a setting that is left out and in use says so, with **Show** to switch. A button that
   already has a keystroke, wait or held action still shows it.
 - In both views the **(i)** buttons open the full explanation of a setting.
 

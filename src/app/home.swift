@@ -121,7 +121,6 @@ private struct HomePage: View {
                 ViewSwitch(m: m)
             }
             StatusStrip(m: m, pluginNote: true)
-            HiddenPagesNotice(m: m)
             SlidingPage(m: m)
                 .environment(\.glass, true)
                 .environment(\.flatPanels, true)
@@ -162,7 +161,6 @@ private struct HomeBoard: View {
                 VStack(alignment: .leading, spacing: 14) {
                     header
                     StatusStrip(m: m, pluginNote: true)
-                    HiddenPagesNotice(m: m)
                     HStack(alignment: .top, spacing: 14) {
                         hero
                         status.frame(width: 290)
