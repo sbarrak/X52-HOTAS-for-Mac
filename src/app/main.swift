@@ -1722,7 +1722,7 @@ struct CatalogField: View {
                         .frame(height: min(240, CGFloat(rows.count) * rowHeight))
                         .background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.12)))
                         .onChange(of: draftText.selected) { sel in
-                            if let sel = sel { withAnimation(.easeOut(duration: 0.1)) { proxy.scrollTo(sel) } }
+                            if let sel = sel { withAnimation(calmly(.easeOut(duration: 0.1))) { proxy.scrollTo(sel) } }
                         }
                     }
                 }
@@ -3101,7 +3101,7 @@ struct WheelList: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .arrowKeys(up: { step(-1) }, down: { step(1) }, activate: toggleSkip)
-        .onChange(of: m.pageSel) { id in withAnimation { proxy.scrollTo(id) } }
+        .onChange(of: m.pageSel) { id in withAnimation(calmly(.default)) { proxy.scrollTo(id) } }
         }
         }
     }

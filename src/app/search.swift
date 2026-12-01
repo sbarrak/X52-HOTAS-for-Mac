@@ -117,7 +117,7 @@ struct Revealing: ViewModifier {
         guard !place.isEmpty else { return }
         // Once the tab is on screen and an opened rule has its height.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-            withAnimation { proxy.scrollTo(place, anchor: .top) }
+            withAnimation(calmly(.default)) { proxy.scrollTo(place, anchor: .top) }
             if m.reveal == place { m.reveal = "" }
         }
     }

@@ -28,6 +28,10 @@ extension View {
         else { self }
     }
 }
+/// An animation, or none with Reduce Motion on in System Settings.
+func calmly(_ animation: Animation) -> Animation? {
+    NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : animation
+}
 func pageHelp(_ title: String, _ position: Int) -> String {
     position < 10 ? "\(title) (Command-\((position + 1) % 10))" : title
 }
@@ -155,7 +159,7 @@ struct ArrivalMark: View {
     @StateObject private var arrival = Arrival()
     var body: some View {
         RoundedRectangle(cornerRadius: 6).fill(Color.skinAccent.opacity(arrival.strength))
-            .onAppear { withAnimation(.easeOut(duration: 0.9)) { arrival.strength = 0.18 } }
+            .onAppear { withAnimation(calmly(.easeOut(duration: 0.9))) { arrival.strength = 0.18 } }
     }
 }
 
@@ -205,7 +209,7 @@ struct SlideIn: ViewModifier {
     func body(content: Content) -> some View {
         content
             .offset(x: slide.offset)
-            .onAppear { withAnimation(.easeOut(duration: 0.28)) { slide.offset = 0 } }
+            .onAppear { withAnimation(calmly(.easeOut(duration: 0.28))) { slide.offset = 0 } }
     }
 }
 

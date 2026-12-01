@@ -118,7 +118,8 @@ switch, and your profiles stay as they are. Choose one on the **Skins** page; th
 
 With Crystal or Frost chosen, a **See-through** slider appears there, from 0 to 70 % (30 % at first). The window and
 the pages fade with it, so the higher it is, the more of what lies behind competes with the page's words. With
-**Reduce Transparency** on (System Settings > Accessibility > Display), both are solid.
+**Reduce Transparency** on (System Settings > Accessibility > Display), both are solid. With **Reduce Motion** on,
+nothing in the app slides or fades.
 
 ![The Skins page: three appearances and seven skins](docs/images/app-skins.png)
 

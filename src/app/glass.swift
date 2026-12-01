@@ -169,7 +169,7 @@ struct GlassBackdrop: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .animation(.easeInOut(duration: 0.45), value: tint)
+        .animation(calmly(.easeInOut(duration: 0.45)), value: tint)
     }
 }
 

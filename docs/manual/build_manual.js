@@ -380,7 +380,7 @@ add(table([2200, 7098], ["Skin", "The window"], [
 ]));
 add(gap());
 add(p("**Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**. Until you choose, each skin has its own look (Hangar is dark)."));
-add(p("With Crystal or Frost chosen, a **See-through** slider appears on the same page, from 0 to 70 % (30 % at first). The window and the pages fade with it, so at high settings what lies behind competes with the page's words. With **Reduce Transparency** on (System Settings > Accessibility > Display), both skins are solid."));
+add(p("With Crystal or Frost chosen, a **See-through** slider appears on the same page, from 0 to 70 % (30 % at first). The window and the pages fade with it, so at high settings what lies behind competes with the page's words. With **Reduce Transparency** on (System Settings > Accessibility > Display), both skins are solid. With **Reduce Motion** on, nothing in the app slides or fades."));
 add(...image("app-skins.png", "Figure 11. The Skins page: the appearance and the seven skins."));
 add(...image("skin-glass-dark.png", "Figure 12. Glass Cockpit in dark."));
 add(...image("skin-navigator.png", "Figure 13. Navigator, in the Basic view."));
