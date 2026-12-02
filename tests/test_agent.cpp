@@ -725,6 +725,20 @@ TEST(a_button_tapped_between_two_ticks_is_still_counted) {
     ag.stop();
 }
 
+TEST(the_app_names_the_buttons_that_fire_each_weapon) {
+    std::string dir = freshDir("weapons");
+    {
+        std::ofstream f(dir + "/w.x52");
+        f << "x52pro-profile 3\nname = w\nbind 15 any press \"Guns\" cmd:sim/weapons/fire_guns\n"
+             "bind 4 any press \"Guns too\" cmd:sim/weapons/fire_guns\n";
+    }
+    x52_start("", dir.c_str(), "w");
+    CHECK_EQ(std::string(x52_weapon_buttons(1)), std::string("4 15"));
+    CHECK_EQ(std::string(x52_weapon_buttons(0)), std::string(""));
+    CHECK_EQ(std::string(x52_weapon_buttons(7)), std::string(""));
+    x52_stop();
+}
+
 TEST(user_pages_are_edited_from_the_app_and_saved) {
     std::string xp = freshDir("pages_xp");
     mkdir((xp + "/Output").c_str(), 0755);

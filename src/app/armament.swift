@@ -1,5 +1,6 @@
-// The Military skin's armament display: a missile each for Fire, A, B and C and a machine gun for the trigger, with
-// what each button does now. It follows the buttons as they are held on the stick and sends nothing.
+// The Military skin's armament display: a missile, a machine gun and a bomb, symbols for whatever the aircraft
+// carries. Each shows the buttons that fire it in the profile now (or None), and follows them as they are held on the
+// stick. It sends nothing.
 import AppKit
 import SwiftUI
 
@@ -15,15 +16,13 @@ struct ArmamentPanel: View {
                     .font(HUD.font(12)).foregroundStyle(m.connected ? HUD.green : HUD.amber)
             }
             GeometryReader { space in
-                let gap: CGFloat = 8
-                // The gun's station is wider than a missile's.
-                let missile = max(60, ((space.size.width - 4 * gap) / 5.7).rounded(.down))
+                let gap: CGFloat = 10
+                // The gun lies across and takes the most room.
+                let side = max(120, ((space.size.width - 2 * gap) * 0.29).rounded(.down))
                 HStack(spacing: gap) {
-                    MissileStation(m: m, button: 2).frame(width: missile)
-                    MissileStation(m: m, button: 3).frame(width: missile)
-                    GunStation(m: m).frame(maxWidth: .infinity)
-                    MissileStation(m: m, button: 4).frame(width: missile)
-                    MissileStation(m: m, button: 5).frame(width: missile)
+                    WeaponStation(m: m, weapon: .missile).frame(width: side)
+                    WeaponStation(m: m, weapon: .gun).frame(maxWidth: .infinity)
+                    WeaponStation(m: m, weapon: .bomb).frame(width: side)
                 }
             }
         }
@@ -32,9 +31,19 @@ struct ArmamentPanel: View {
     }
 }
 
-/// What a weapon button does now: in the stick's mode, with the pinkie while it is held, Any mode included.
+/// The three weapons, numbered as in x52_weapon_buttons.
+private enum Armament: Int {
+    case missile, gun, bomb
+    var name: String { ["Missile", "Machine gun", "Bomb"][rawValue] }
+    var busyWord: String { ["AWAY", "FIRING", "AWAY"][rawValue] }
+    /// The shortest show of a tap, and what follows it while the weapon is reloaded.
+    var least: Double { self == .gun ? 0.4 : 0.6 }
+    var reload: Double { self == .gun ? 0 : 0.3 }
+}
+
+/// What a button does now: in the stick's mode, with the pinkie while it is held, Any mode included.
 private struct WeaponOrders {
-    var action = ""        // "": the button does nothing
+    var action = ""
     var hold = ""
     var layer = 1          // where Buttons opens to change it
 
@@ -47,10 +56,8 @@ private struct WeaponOrders {
         layer = found >= 0 ? found : wanted
         guard found >= 0 else { return }
         let l = Int32(found)
-        let steps = (0...2).map { Int(x52_step_count(b, l, Int32($0))) }
-        let label = str(x52_bind_label(b, l, 0))
-        action = steps[0] > 0 || !label.isEmpty ? str(x52_bind_summary(b, l)) : steps[1] + steps[2] > 0 ? "Nothing when pressed" : ""
-        if steps[1] > 0 {
+        action = str(x52_bind_summary(b, l))
+        if x52_step_count(b, l, 1) > 0 {
             let held = str(x52_bind_label(b, l, 1))
             hold = "Hold: \(held.isEmpty ? "an action" : held)"
         }
@@ -62,33 +69,29 @@ private struct WeaponOrders {
 private final class Show: ObservableObject {
     @Published private(set) var began: Date?
     @Published private(set) var ends: Date?      // nil while the button is held
-    private var last: [WeaponState] = []
+    private var last: WeaponState?
     private var run = 0
-    let least: Double, after: Double             // the shortest show, and what follows it (the missile's reload)
-    init(least: Double, after: Double) { self.least = least; self.after = after }
 
     var active: Bool { began != nil }
-    /// Holding or just fired: the words and the amber. (The reload that follows is not.)
+    /// Held or just fired: the words and the amber. (The reload that follows is not.)
     func busy(_ now: Date) -> Bool { began != nil && (ends.map { now < $0 } ?? true) }
 
-    func follow(_ states: [WeaponState]) {
-        defer { last = states }
-        // The first reading is where things stand, not a press.
-        guard !states.isEmpty, last.count == states.count else {
-            if states.isEmpty { stop() }
+    func follow(_ state: WeaponState?, _ weapon: Armament) {
+        defer { last = state }
+        // The first reading, and one for other buttons (another mode, the pinkie, another profile), is where things
+        // stand, not a press.
+        guard let state = state, let last = last, state.buttons == last.buttons else {
+            if state?.buttons != last?.buttons || state == nil { stop() }
             return
         }
-        let down = states.contains { $0.down }
-        let pressed = zip(states, last).contains { $0.presses > $1.presses }
-        let released = !down && last.contains { $0.down }
         let now = Date()
-        if pressed {
+        if state.presses > last.presses {
             run += 1
             began = now
             ends = nil
-            if !down { finish(at: now.addingTimeInterval(least)) }
-        } else if released, let began = began {
-            finish(at: max(now, began.addingTimeInterval(least)))
+            if !state.down { finish(at: now.addingTimeInterval(weapon.least), weapon) }
+        } else if last.down && !state.down, let began = began {
+            finish(at: max(now, began.addingTimeInterval(weapon.least)), weapon)
         }
     }
     func stop() {
@@ -96,23 +99,18 @@ private final class Show: ObservableObject {
         if began != nil { began = nil }
         if ends != nil { ends = nil }
     }
-    private func finish(at end: Date) {
+    private func finish(at end: Date, _ weapon: Armament) {
         ends = end
         let this = run
+        let wait = max(0, end.timeIntervalSinceNow)
         // Two looks: when the words change back, and when all is at rest.
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, end.timeIntervalSinceNow) + 0.01) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.01) { [weak self] in
             if self?.run == this { self?.objectWillChange.send() }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, end.timeIntervalSinceNow) + after + 0.02) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait + weapon.reload + 0.02) { [weak self] in
             if self?.run == this { self?.stop() }
         }
     }
-}
-
-/// The weapons' state for these buttons, [] while it is not known or there is no stick.
-private func states(_ m: Model, _ buttons: [Int]) -> [WeaponState] {
-    guard m.connected, m.weapons.count == armamentButtons.count else { return [] }
-    return buttons.compactMap { b in armamentButtons.firstIndex(of: b).map { m.weapons[$0] } }
 }
 
 private struct StationFrame: ViewModifier {
@@ -128,52 +126,42 @@ private struct StationFrame: ViewModifier {
     }
 }
 
-private func openButtons(_ m: Model, _ button: Int) {
-    m.btn = button
-    m.btnLayer = WeaponOrders(m, button).layer
-    m.open(6)
-}
-
-// MARK: - Missiles
-
-private struct MissileStation: View {
+private struct WeaponStation: View {
     @ObservedObject var m: Model
-    let button: Int
-    @StateObject private var show = Show(least: 0.6, after: 0.3)
+    let weapon: Armament
+    @StateObject private var show = Show()
     @Environment(\.accessibilityReduceMotion) private var still
 
+    /// What the stick reports, nil while it is not known or there is no stick.
+    private var state: WeaponState? { m.connected && m.weapons.count == 3 ? m.weapons[weapon.rawValue] : nil }
+
     var body: some View {
-        let orders = WeaponOrders(m, button)
-        let safe = orders.action.isEmpty
-        let name = str(x52_button_name(Int32(button)))
-        let held = states(m, [button]).contains { $0.down }
+        // Which buttons they are is the profile's, known with or without a stick.
+        let buttons: [Int] = m.weapons.count == 3 ? m.weapons[weapon.rawValue].buttons : []
+        let none = buttons.isEmpty
         let hot = show.busy(Date())
-        let word: String = hot ? "AWAY" : safe ? "SAFE" : "READY"
-        let wordColour: Color = hot ? HUD.amber : safe ? Color.secondary : HUD.green
-        let does: String = safe ? "No action" : orders.action
-        var lines: [String] = [name, does]
-        if !orders.hold.isEmpty { lines.append(orders.hold) }
-        let tip: String = lines.joined(separator: "\n") + "\nClick to program this button"
-        let spoken: String = "\(name), missile: \(does)" + (orders.hold.isEmpty ? "" : ", \(orders.hold)")
-        return Button { openButtons(m, button) } label: {
+        let held = state?.down ?? false
+        let word: String = hot ? weapon.busyWord : none ? "NONE" : "READY"
+        let wordColour: Color = hot ? HUD.amber : none ? Color.secondary : HUD.green
+        let names: String = none ? "None" : buttons.map { str(x52_button_name(Int32($0))) }.joined(separator: " · ")
+        let orders: WeaponOrders? = buttons.first.map { WeaponOrders(m, $0) }
+        let does: String = orders?.action ?? "No button assigned"
+        let hold: String = orders?.hold ?? ""
+        let spoken: String = "\(weapon.name): \(none ? "no button assigned" : "\(names), \(does)")" + (hold.isEmpty ? "" : ", \(hold)")
+        let tip: String = spoken + (none ? "\nClick to open Buttons" : "\nClick to program this button")
+        return Button { open(buttons.first, orders) } label: {
             VStack(spacing: 3) {
-                Group {
-                    if show.active && !still {
-                        TimelineView(.animation) { clock in missile(at: clock.date) }
-                    } else {
-                        MissileDrawing(rise: 0, flame: nil)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .saturation(safe && !hot ? 0 : 1)
-                .opacity(safe && !hot ? 0.38 : 1)
-                .clipped()
+                picture(hot: hot)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .saturation(none ? 0 : 1)
+                    .opacity(none ? 0.35 : 1)
+                    .clipped()
                 Text(word).font(HUD.font(11, .bold)).foregroundStyle(wordColour)
-                Text(name.uppercased()).font(HUD.font(13, .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                // Both lines keep their room, so no station grows when the mode changes.
-                Text(does).font(.callout).foregroundStyle(safe ? Color.secondary : Color.primary)
-                    .lineLimit(1).truncationMode(.tail)
-                Text(orders.hold.isEmpty ? " " : orders.hold).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(weapon.name.uppercased()).font(HUD.font(13, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(names).font(.callout.weight(.semibold)).foregroundStyle(none ? Color.secondary : Color.primary).lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                // The line keeps its room, so no station grows when the mode changes.
+                Text(hold.isEmpty ? does : "\(does) · \(hold)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .modifier(StationFrame(hot: hot))
         }
@@ -181,22 +169,103 @@ private struct MissileStation: View {
         .help(tip)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
-        .accessibilityValue(held ? "held" : "ready")
+        .accessibilityValue(held ? "held" : none ? "none" : "ready")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { openButtons(m, button) }
-        .onAppear { show.follow(states(m, [button])) }
-        .onChange(of: states(m, [button])) { now in show.follow(now) }
+        .accessibilityAction { open(buttons.first, orders) }
+        .onAppear { show.follow(state, weapon) }
+        .onChange(of: state) { now in show.follow(now, weapon) }
     }
 
-    /// Up off the rail while the show lasts, gone until the button is let go, then slid back from below.
-    private func missile(at now: Date) -> MissileDrawing {
-        guard let began = show.began else { return MissileDrawing(rise: 0, flame: nil) }
-        if let ends = show.ends, now >= ends {
-            let back = min(1, now.timeIntervalSince(ends) / show.after)
-            return MissileDrawing(rise: -(1 - back) * (1 - back), flame: nil)
+    private func open(_ button: Int?, _ orders: WeaponOrders?) {
+        if let button = button, let orders = orders {
+            m.btn = button
+            m.btnLayer = orders.layer
         }
-        let gone = min(1, max(0, now.timeIntervalSince(began) / 0.45))
-        return MissileDrawing(rise: gone * gone * 1.25, flame: now.timeIntervalSinceReferenceDate)
+        m.open(6)
+    }
+
+    @ViewBuilder private func picture(hot: Bool) -> some View {
+        // The gun is still as soon as it stops; missile and bomb also move while they are reloaded.
+        let moving = !still && (weapon == .gun ? hot : show.active)
+        if moving {
+            TimelineView(.animation) { clock in drawing(at: clock.date) }
+        } else {
+            drawing(at: nil)
+        }
+    }
+
+    /// The weapon at a moment of its show; nil: at rest. Missile and bomb leave (up, or down), stay away until the
+    /// button is let go, and slide back from the other side.
+    private func moment(_ now: Date?) -> (gone: Double, clock: Double?) {
+        var gone = 0.0                 // how far it has left, in station heights; negative: on its way back
+        var clock: Double?             // runs while it fires
+        if let now = now, let began = show.began {
+            if let ends = show.ends, now >= ends {
+                let back = min(1, now.timeIntervalSince(ends) / max(0.01, weapon.reload))
+                gone = -(1 - back) * (1 - back)
+            } else {
+                let t = min(1, max(0, now.timeIntervalSince(began) / 0.45))
+                gone = t * t * 1.25
+                clock = now.timeIntervalSinceReferenceDate
+            }
+        }
+        return (gone, clock)
+    }
+
+    @ViewBuilder private func drawing(at now: Date?) -> some View {
+        let (gone, clock) = moment(now)
+        switch weapon {
+        case .missile: MissileDrawing(rise: gone, flame: clock)
+        case .gun: GunDrawing(firing: clock)
+        case .bomb: BombDrawing(drop: gone)
+        }
+    }
+}
+
+// MARK: - Drawings
+
+/// A bomb hanging from its rack. `drop`: how far it has fallen, in station heights (negative: above, coming back).
+private struct BombDrawing: View {
+    let drop: Double
+    var body: some View {
+        Canvas { context, size in
+            let height = size.height * 0.78, wide = min(size.width * 0.34, height * 0.36)
+            let x = size.width / 2, top = size.height * 0.14 + drop * size.height
+            // The rack and its two hooks stay where they are.
+            context.fill(Path(CGRect(x: x - wide * 1.2, y: 1, width: wide * 2.4, height: 4)), with: .color(HUD.green.opacity(0.55)))
+            for side in [-1.0, 1.0] {
+                context.fill(Path(CGRect(x: x + side * wide * 0.35 - 1, y: 4, width: 2, height: size.height * 0.1)),
+                             with: .color(HUD.green.opacity(0.4)))
+            }
+            func point(_ dx: Double, _ dy: Double) -> CGPoint { CGPoint(x: x + dx * wide, y: top + dy * height) }
+            // Nose down: the fins and their ring are at the top.
+            let fin = Color(red: 0.36, green: 0.42, blue: 0.28)
+            for side in [-1.0, 1.0] {
+                var p = Path()
+                p.addLines([point(side * 0.16, 0.24), point(side * 0.72, 0.03), point(side * 0.72, 0.2), point(side * 0.24, 0.36)])
+                p.closeSubpath()
+                context.fill(p, with: .color(fin))
+            }
+            context.fill(Path(CGRect(x: x - wide * 0.74, y: top, width: wide * 1.48, height: height * 0.045)), with: .color(fin))
+            context.fill(Path(CGRect(x: x - wide * 0.05, y: top, width: wide * 0.1, height: height * 0.28)), with: .color(fin))
+            var body = Path()
+            body.move(to: point(-0.16, 0.22))
+            body.addLine(to: point(0.16, 0.22))
+            body.addCurve(to: point(0, 1), control1: point(0.68, 0.46), control2: point(0.62, 0.9))
+            body.addCurve(to: point(-0.16, 0.22), control1: point(-0.62, 0.9), control2: point(-0.68, 0.46))
+            context.fill(body, with: .linearGradient(
+                Gradient(colors: [Color(red: 0.2, green: 0.24, blue: 0.14), Color(red: 0.56, green: 0.62, blue: 0.4), Color(red: 0.17, green: 0.2, blue: 0.12)]),
+                startPoint: point(-0.55, 0.5), endPoint: point(0.55, 0.5)))
+            var band = context
+            band.clip(to: body)
+            band.fill(Path(CGRect(x: x - wide, y: top + height * 0.79, width: 2 * wide, height: height * 0.045)), with: .color(HUD.amber))
+            if drop > 0.01 {   // lines of the air it falls through
+                for i in -1...1 {
+                    context.fill(Path(CGRect(x: x + Double(i) * wide * 0.45, y: top - height * (0.3 - 0.07 * Double(abs(i))), width: 1.5, height: height * 0.22)),
+                                 with: .color(.white.opacity(0.45)))
+                }
+            }
+        }
     }
 }
 
@@ -259,65 +328,6 @@ private struct MissileDrawing: View {
             nose.fill(Path(CGRect(x: x - wide, y: top + height * 0.58, width: 2 * wide, height: height * 0.018)), with: .color(HUD.red))
             context.fill(shape([point(-0.32, 0.9), point(0.32, 0.9), point(0.4, 0.93), point(-0.4, 0.93)]), with: .color(Color(white: 0.25)))
         }
-    }
-}
-
-// MARK: - The gun
-
-private struct GunStation: View {
-    @ObservedObject var m: Model
-    @StateObject private var show = Show(least: 0.4, after: 0)
-    @Environment(\.accessibilityReduceMotion) private var still
-
-    var body: some View {
-        let first = WeaponOrders(m, 1), second = WeaponOrders(m, 15)
-        let both = states(m, [1, 15])
-        let held = both.contains { $0.down }
-        let hot = show.busy(Date())
-        let safe = first.action.isEmpty && second.action.isEmpty
-        let word: String = hot ? "FIRING" : safe ? "SAFE" : "READY"
-        let wordColour: Color = hot ? HUD.amber : safe ? Color.secondary : HUD.green
-        let tip: String = "Trigger stage 1: \(said(first))\nTrigger stage 2: \(said(second))\nClick to program the trigger"
-        let spoken: String = "Trigger, machine gun: stage 1 \(said(first)), stage 2 \(said(second))"
-        return Button { openButtons(m, 1) } label: {
-            VStack(spacing: 3) {
-                Group {
-                    if hot && !still {
-                        TimelineView(.animation) { clock in GunDrawing(firing: clock.date.timeIntervalSinceReferenceDate) }
-                    } else {
-                        GunDrawing(firing: nil)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .saturation(safe && !hot ? 0 : 1)
-                .opacity(safe && !hot ? 0.38 : 1)
-                .clipped()
-                Text(word).font(HUD.font(11, .bold)).foregroundStyle(wordColour)
-                Text("GUN · TRIGGER").font(HUD.font(13, .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                stage("1", first, down: both.count == 2 && both[0].down)
-                stage("2", second, down: both.count == 2 && both[1].down)
-            }
-            .modifier(StationFrame(hot: hot))
-        }
-        .buttonStyle(.plain)
-        .help(tip)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
-        .accessibilityValue(held ? "held" : "ready")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { openButtons(m, 1) }
-        .onAppear { show.follow(states(m, [1, 15])) }
-        .onChange(of: states(m, [1, 15])) { now in show.follow(now) }
-    }
-
-    private func said(_ o: WeaponOrders) -> String {
-        (o.action.isEmpty ? "No action" : o.action) + (o.hold.isEmpty ? "" : ", \(o.hold)")
-    }
-    private func stage(_ number: String, _ orders: WeaponOrders, down: Bool) -> some View {
-        Text("\(number)  \(orders.action.isEmpty ? "No action" : orders.action)\(orders.hold.isEmpty ? "" : " · \(orders.hold)")")
-            .font(number == "1" ? .callout.weight(down ? .bold : .regular) : .caption.weight(down ? .bold : .regular))
-            .foregroundStyle(down ? HUD.amber : orders.action.isEmpty ? Color.secondary : Color.primary)
-            .lineLimit(1)
     }
 }
 

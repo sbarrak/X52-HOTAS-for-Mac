@@ -10,7 +10,8 @@ react when pressed.
 
 ## Not
 - No change to the X-Plane plugin or to any profile. No real ammunition counts from the simulator.
-- No sound. No borrowed pictures: camouflage, HUD marks, missiles and gun are drawn by the app.
+- No sound. HUD marks and weapons are drawn by the app; the camouflage is the maintainer's picture,
+  `assets/military-camouflage-background.png`.
 - No change to how the other skins look. No page that only this skin has.
 
 ## The skin
@@ -20,8 +21,7 @@ react when pressed.
 
 ## Look
 - **Background:** camouflage in dark green, olive and beige, behind every page and the calibration and pages-editor
-  windows. Drawn once from a fixed pattern (the same every start, no redraw with the stick), with a dark wash so
-  panels and words stand out. It covers the desktop; this skin's window is not see-through to the desktop.
+  windows. The maintainer's picture, filling the window, with a light dark wash so panels and words stand out. It covers the desktop; this skin's window is not see-through to the desktop.
 - **Panels:** dark and slightly see-through, so the camouflage shows faintly. The See-through slider (0 to 70 %,
   starts at 30 %, shared with Crystal and Frost) sets how much. With Reduce Transparency they are solid.
 - **HUD:** one phosphor green for accents and the dock, amber and red only for warnings and firing; thin borders with
@@ -32,9 +32,8 @@ react when pressed.
 ```
 + banner: power | throttle | stick screen, mode | stick | clock, brightness, Calibrate, Demo, Program +
 + ARMAMENT ------------------------------------------------------------------------------------------ +
-|   FIRE         A            GUN  (trigger)          B            C                                 |
-|   missile      missile      machine gun             missile      missile                           |
-|   action       action       stage 1 / stage 2       action       action                            |
+|      MISSILE              |          MACHINE GUN               |            BOMB                   |
+|      button, action       |          button, action            |            button, action         |
 + Buttons ------+ Lights ------+ Alarms ------+ Axes ------+ Test ----------------------------------- +
 ```
 - It fits the smallest window (1120 x 700); lower than that it scrolls.
@@ -42,17 +41,21 @@ react when pressed.
   opens the Screen & clock page.
 
 ## Armament display
-- Stations, left to right: **Fire** (2), **A** (3), **gun** (trigger, 1 and 15), **B** (4), **C** (5).
-- Each shows the button's name and what it does now: current mode, pinkie, and Any mode, worded as elsewhere in the
-  app. A hold action is shown on a second line. A button with no action: a dim weapon marked SAFE.
-- **Missile:** pressing launches it up off its rail with an exhaust flame; the station reads AWAY while held and the
-  missile slides back when let go. A short tap still plays the whole launch.
-- **Gun:** muzzle flash and tracers while either trigger stage is held; the label of the stage in use stands out.
-- It follows the buttons as they are physically held, in any profile. It does not send anything.
-- Clicking a station opens Buttons at that button; it does not fire.
+Changed 2026-12-02, after the first build: aircraft differ (the F-4 and F-14 fire different weapons from different
+buttons), so the symbols follow the profile instead of fixed buttons.
+- Three symbolic weapons, always drawn: **missile**, **machine gun** (centre, widest), **bomb**.
+- Each shows the buttons that fire it in the profile now (current mode, pinkie, Any mode) and the first one's action;
+  with none it is dim and reads **None**.
+- A button fires a weapon when its press or hold sends X-Plane's `sim/weapons/fire_guns` (gun),
+  `sim/weapons/fire_any_armed` or the F-14's `laminar/f14/wpns/fwd_weapon_trigger` (missile), or
+  `sim/weapons/fire_air_to_ground` (bomb). A button that fires by other means is not recognised.
+- **Missile:** pressing launches it up off its rail with an exhaust flame; **bomb:** it drops from its rack. Both
+  read AWAY and come back when the button is let go. **Gun:** muzzle flash and tracers while held, FIRING. A short
+  tap still plays in full.
+- Clicking a station opens Buttons at its button (without one, Buttons as it was); it does not fire.
 - Without a stick the weapons rest and the panel says No stick.
 - With Reduce Motion nothing travels or flickers: the station lights and reads AWAY or FIRING.
-- Each station is a keyboard stop, and VoiceOver reads the weapon, button, action and whether it is held.
+- Each station is a keyboard stop, and VoiceOver reads the weapon, buttons, action and whether it is held.
 - Animation runs only while something is held or finishing; at rest the panel costs nothing extra.
 
 ## Approaches
@@ -65,12 +68,12 @@ How the skin is built:
 - **`theme = military` on the glass layout** (builder's choice): reuses Frost's window and pages; a copied skin can
   use it; an older app ignores the key.
 - A new layout: repeats the window code for the same arrangement.
-- Camouflage as a picture file in the skin folder: softer at large sizes and needs artwork.
+- Camouflage drawn by the app: built first, then replaced by the maintainer's picture.
 
 ## Done when
 - `make` passes, with tests for the new key, the shipped skin list and reading whether a button is held.
 - Checked on real screenshots (see-through panels draw blank in `--snapshot`) at the smallest and a large window,
-  and by pressing the five weapon buttons on the stick.
+  and by pressing the weapon buttons on the stick with the F-4 and F-14 profiles.
 - CHANGELOG (2.0.0, Added), README, details page, manual, in-app help and the skins design table name the skin.
 
 ## Left to the builder

@@ -8,6 +8,7 @@
 #include "../src/core/callouts.h"
 #include "../src/core/catalog.h"
 #include "../src/core/demo.h"
+#include "../src/core/weapons.h"
 #include "../src/core/xpjoy.h"
 #include "../src/core/pagetree.h"
 #include "../src/core/pageview.h"
@@ -3813,4 +3814,30 @@ TEST(crystal_and_frost_read_glass_cockpits_squeeze_values) {
     CHECK_EQ(squeezeKey("classic"), std::string(""));
     CHECK_EQ(squeezeKey("sidebar"), std::string(""));
     CHECK_EQ(squeezeKey("workbench"), std::string(""));
+}
+
+TEST(each_weapon_is_found_on_the_buttons_that_fire_it) {
+    typedef std::vector<int> Buttons;
+    Profile f4, f14, civil;
+    CHECK(readyMade("aircraft-F-4.x52", f4));
+    CHECK(readyMade("aircraft-F-14D.x52", f14));
+    CHECK(readyMade("aircraft-Cessna_172SP.x52", civil));
+    for (int layer = 1; layer <= 3; ++layer) {
+        CHECK(weaponButtons(f4, layer, Weapon::Gun) == Buttons{1});
+        CHECK(weaponButtons(f4, layer, Weapon::Missile) == Buttons{15});
+        CHECK(weaponButtons(f4, layer, Weapon::Bomb) == Buttons{2});
+        // The F-14's first trigger stage only selects the gun; it carries no bombs.
+        CHECK(weaponButtons(f14, layer, Weapon::Gun) == Buttons{15});
+        CHECK(weaponButtons(f14, layer, Weapon::Missile) == Buttons{2});
+        CHECK(weaponButtons(f14, layer, Weapon::Bomb).empty());
+        for (Weapon w : {Weapon::Missile, Weapon::Gun, Weapon::Bomb}) CHECK(weaponButtons(civil, layer, w).empty());
+    }
+}
+
+TEST(a_weapon_follows_the_layer_and_counts_a_held_action) {
+    Profile p;
+    p.edit(3, 2).press.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    p.edit(4, kLayerAny).hold.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    CHECK(weaponButtons(p, 1, Weapon::Gun) == std::vector<int>{4});
+    CHECK((weaponButtons(p, 2, Weapon::Gun) == std::vector<int>{3, 4}));
 }

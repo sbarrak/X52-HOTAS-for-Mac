@@ -26,6 +26,11 @@
 4. See-through at 70 % over the beige patches: all words stay readable (Task 3 check).
 5. Long action names, hold actions, or no action at all: no station grows; SAFE when empty (Task 4 check).
 
+## Changed during the build
+Tasks 3 and 4 were revised on the maintainer's word: the camouflage is `assets/military-camouflage-background.png`,
+and the armament is missile, gun and bomb following the profile (`src/core/weapons.cpp`, `x52_weapon_buttons`,
+tests `each_weapon_is_found_on_the_buttons_that_fire_it`). The spec is the authority.
+
 ## Files
 - Modify: `src/core/skin.h`, `src/core/skin.cpp`, `src/app/bridge.h`, `src/app/bridge.cpp`, `src/app/agent.h`, `src/app/agent.cpp`, `src/app/skins.swift`, `src/app/seethrough.swift`, `src/app/glass.swift`, `src/app/crystalhome.swift` (card surface, make shared tiles visible), `src/app/dashboard.swift`, `src/app/main.swift`, `Makefile`
 - Create: `skins/Military/skin.txt`, `src/app/military.swift` (camouflage, HUD colours and shapes), `src/app/militaryhome.swift` (banner, lower tiles), `src/app/armament.swift` (stations and weapons)
