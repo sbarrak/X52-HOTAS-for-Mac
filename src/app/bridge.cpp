@@ -989,10 +989,6 @@ void x52_set(const char* name, int value) {
     });
 }
 
-int x52_view_initial(int saved, int used_before) {
-    return saved == 0 || saved == 1 ? saved : used_before ? 1 : 0;
-}
-
 int x52_used_before(const char* home, int has_preferences) {
     if (has_preferences) return 1;
     struct stat st;

@@ -48,7 +48,7 @@ final class Model: ObservableObject {
     @Published var key = "default"
     @Published var folder = ""
     @Published var xplane = ""          // the X-Plane 12 folder in use ("" when none was found)
-    @Published var tab = 0 {            // selected tab of the settings window
+    @Published var tab = 6 {            // selected tab of the settings window
         didSet { if tab != oldValue { clearOpen = false; DispatchQueue.main.async { [weak self] in self?.sightChanged() } } }
     }
     @Published var searchOpen = false   // the search panel is showing
@@ -59,18 +59,10 @@ final class Model: ObservableObject {
         let prefs = ["profileKey", "xplaneFolder", "lastUpdateCheck", "checkForUpdates", "manualTemplate"].contains { d.object(forKey: $0) != nil }
         return x52_used_before(userHome, prefs ? 1 : 0) != 0
     }()
-    // Basic or Advanced: how much the window shows. An app preference, never part of a profile. The first one is
-    // chosen here (see x52_view_initial).
-    let viewAtLaunch = UserDefaults.standard.object(forKey: "advancedView") as? Bool
-    @Published var advanced: Bool = {
-        let d = UserDefaults.standard
-        let saved: Int32 = (d.object(forKey: "advancedView") as? Bool).map { $0 ? 1 : 0 } ?? -1
-        let on = x52_view_initial(saved, Model.usedBefore ? 1 : 0) != 0
-        d.set(on, forKey: "advancedView")
-        return on
-    }()
+    // Basic or Advanced: how much the window shows. The app always opens in Basic, on the Buttons page; the switch
+    // lasts until the app quits.
+    @Published var advanced = false
     func setAdvanced(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: "advancedView")
         advanced = on
         if !visibleTabs(on).contains(where: { $0.0 == tab }) { tab = 6 }   // the tab showing is not in Basic: Buttons
     }
@@ -160,7 +152,7 @@ final class Model: ObservableObject {
         loginItem = SMAppService.mainApp.status == .enabled
         revision = -1
         reloadSkins()
-        if timer == nil { overview = skin.startsOnOverview }   // the app opening, not a change of X-Plane folder
+        if timer == nil { overview = false; tab = 6 }   // the app opening (not a change of X-Plane folder): Buttons, on a page
         listDone = 0
         tick()
         schedule(0.05)
@@ -3932,8 +3924,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                     draw(setupWindow, to: dir + "/setup-\(step + 1).png"); next()
                 }
             } else {
-                if let v = model.viewAtLaunch { UserDefaults.standard.set(v, forKey: "advancedView") }
-                else { UserDefaults.standard.removeObject(forKey: "advancedView") }
                 if let s = saved { UserDefaults.standard.set(s, forKey: "profileKey") }
                 else { UserDefaults.standard.removeObject(forKey: "profileKey") }
                 NSApp.terminate(nil)
