@@ -32,7 +32,7 @@ struct PageBadge: View {
 }
 
 /// The plugin's switch on the board: one large round button, green when the plugin is on and red when it is off.
-private struct PowerButton: View {
+struct PowerButton: View {
     @ObservedObject var m: Model
     var body: some View {
         let colour: Color = m.pluginEnabled ? .green : .red

@@ -36,23 +36,31 @@ struct CrystalHome: View {
 }
 
 /// A rounded glass card headed by a badge and a title; the heading opens the page.
-private struct ControlCard<Content: View>: View {
+struct ControlCard<Content: View>: View {
     @ObservedObject var m: Model
     let title: String
     let page: Int
     var note = ""
+    var calibration = false      // the card of the calibration, which has no page of its own
     @ViewBuilder let content: Content
+    /// Frost's tiles have a badge of the page's colour on a solid card; Crystal's cards are quiet glass.
+    private var frost: Bool { m.skin.seeThrough == "frost" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 8) {
-                Button { m.open(page) } label: {
+                Button { if calibration { m.openCalibration() } else { m.open(page) } } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: pageSymbol(page))
-                            .font(.system(size: 12, weight: .semibold))
-                            .frame(width: 22, height: 22)
-                            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(0.09)))
-                            .accessibilityHidden(true)
+                        let symbol = calibration ? "scope" : pageSymbol(page)
+                        if frost {
+                            PageBadge(symbol: symbol, size: 22, colour: calibration ? .gray : pageTint(page))
+                        } else {
+                            Image(systemName: symbol)
+                                .font(.system(size: 12, weight: .semibold))
+                                .frame(width: 22, height: 22)
+                                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(0.09)))
+                                .accessibilityHidden(true)
+                        }
                         Text(title).font(.system(.headline, design: .rounded)).lineLimit(1).fixedSize()
                         Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                     }
@@ -68,12 +76,19 @@ private struct ControlCard<Content: View>: View {
         }
         .padding(.horizontal, 13).padding(.vertical, 11)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .modifier(GlassSurface(radius: 18))
+        .modifier(CardSurface(frost: frost))
+    }
+}
+
+private struct CardSurface: ViewModifier {
+    let frost: Bool
+    func body(content: Content) -> some View {
+        if frost { content.modifier(HomeCard(radius: 18)) } else { content.modifier(GlassSurface(radius: 18)) }
     }
 }
 
 /// A round light: lit, it has a halo of its colour; off, it is a dim bead.
-private struct Bead: View {
+struct Bead: View {
     let colour: Color?
     var size: CGFloat = 12
     var halo: CGFloat = 3
@@ -140,9 +155,15 @@ private struct AxesCard: View {
         }
     }
 
-    private func bar(_ name: String, _ usage: Int) -> some View {
-        let value = percent(usage)
-        return HStack(spacing: 8) {
+    private func bar(_ name: String, _ usage: Int) -> some View { AxisBar(name: name, value: percent(usage)) }
+}
+
+/// One analog control: its name, how far it is, and the figure.
+struct AxisBar: View {
+    let name: String
+    let value: Double?      // 0...1; nil without a stick
+    var body: some View {
+        HStack(spacing: 8) {
             Text(name).font(.caption).lineLimit(1).frame(width: 58, alignment: .leading)
             GeometryReader { track in
                 ZStack(alignment: .leading) {
@@ -290,42 +311,49 @@ private struct ScreenCard: View {
         }
     }
 
-    private func time(_ date: Date, _ format: String) -> String {
+    private func time(_ date: Date, _ format: String) -> String { gmt(date, format) }
+}
+
+/// The time or date at Greenwich, as the stick's clock shows it.
+func gmt(_ date: Date, _ format: String) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "GMT")
         f.dateFormat = format
         return f.string(from: date)
-    }
 }
 
 // MARK: - Lights
 
 /// One lamp of the card: its light's number (see x52_led_title) and the short name under it.
-private struct LampSpot {
+struct LampSpot {
     let led: Int
     let name: String
 }
 
-private let lampGroups: [(title: String, spots: [LampSpot])] = [
+let lampGroups: [(title: String, spots: [LampSpot])] = [
     ("Stick", [LampSpot(led: 0, name: "Fire"), LampSpot(led: 1, name: "A"), LampSpot(led: 2, name: "B"), LampSpot(led: 8, name: "POV")]),
     ("Base toggles", [LampSpot(led: 5, name: "T1/T2"), LampSpot(led: 6, name: "T3/T4"), LampSpot(led: 7, name: "T5/T6")]),
     ("Throttle", [LampSpot(led: 3, name: "D"), LampSpot(led: 4, name: "E"), LampSpot(led: 9, name: "Clutch"), LampSpot(led: 10, name: "Lever")]),
 ]
 
+func lightsTitle(_ m: Model) -> String { "Lights / M\(max(1, min(3, m.mode)))\(m.shift ? " + Pinkie" : "")" }
+func pressedNote(_ pressed: Int) -> String {
+    pressed > 0 ? "\(toggleName(pressed) ?? str(x52_button_name(Int32(pressed)))) pressed" : "Press a button"
+}
+
 /// Buttons 9 to 14 are the base toggles' two ways each: T1 to T6.
-private func toggleName(_ button: Int) -> String? { (9...14).contains(button) ? "T\(button - 8)" : nil }
+func toggleName(_ button: Int) -> String? { (9...14).contains(button) ? "T\(button - 8)" : nil }
 
 /// The stick's lights in its mode (and the pinkie, while held), in rows by where they are. Each is a disc of the
 /// colours it has in that mode. Pushing its button turns it on in the colour it has right now, and rings it; for a
 /// toggle, the way it was pushed flashes under it.
-private struct LampsCard: View {
+struct LampsCard: View {
     @ObservedObject var m: Model
 
     var body: some View {
         let pressed = m.connected ? m.pressed : 0
-        let name = pressed > 0 ? toggleName(pressed) ?? str(x52_button_name(Int32(pressed))) : ""
-        ControlCard(m: m, title: "Lights / M\(max(1, min(3, m.mode)))\(m.shift ? " + Pinkie" : "")", page: 0, note: pressed > 0 ? "\(name) pressed" : "Press a button") {
+        ControlCard(m: m, title: lightsTitle(m), page: 0, note: pressedNote(pressed)) {
             VStack(spacing: 0) {
                 ForEach(lampGroups, id: \.title) { group in
                     VStack(alignment: .leading, spacing: 3) {
@@ -334,7 +362,7 @@ private struct LampsCard: View {
                         // Four equal places in every row, so the lamps stand in columns.
                         HStack(spacing: 3) {
                             ForEach(0..<4, id: \.self) { place in
-                                if place < group.spots.count { lamp(group.spots[place], pressed: pressed) }
+                                if place < group.spots.count { LampView(m: m, spot: group.spots[place], pressed: pressed) }
                                 else { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                             }
                         }
@@ -345,7 +373,14 @@ private struct LampsCard: View {
         }
     }
 
-    private func lamp(_ spot: LampSpot, pressed: Int) -> some View {
+}
+
+/// One light with its name, as described at LampsCard.
+struct LampView: View {
+    @ObservedObject var m: Model
+    let spot: LampSpot
+    let pressed: Int
+    var body: some View {
         let led = Int32(spot.led)
         let mode = Int32(max(1, min(3, m.mode)))
         let colours = Int(x52_led_colours(mode, led, m.shift ? 1 : 0))
@@ -401,7 +436,7 @@ private struct FlashingName: View {
 // MARK: - Alarms
 
 /// A lamp per alarm: one that is on pulses in its colour. A click tries the alarm on the stick.
-private struct AlarmLampsCard: View {
+struct AlarmLampsCard: View {
     @ObservedObject var m: Model
     private let line: CGFloat = 20
 
