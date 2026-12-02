@@ -204,6 +204,11 @@ struct PageContent: View {
     }
 }
 
+extension Notification.Name {
+    /// The next page is built and starts to come in.
+    static let pageArrives = Notification.Name("X52PageArrives")
+}
+
 private final class Fading<Key: Hashable>: ObservableObject {
     @Published var shown: Key?       // what is drawn; it trails the key while the old one fades out
     @Published var opacity = 1.0
@@ -266,6 +271,7 @@ struct FadeThrough<Key: Hashable, Content: View>: View {
         }
     }
     private func settle() {
+        NotificationCenter.default.post(name: .pageArrives, object: nil)
         withAnimation(.easeOut(duration: 0.25)) {
             fading.opacity = 1
             fading.offset = 0
@@ -276,13 +282,19 @@ struct FadeThrough<Key: Hashable, Content: View>: View {
 /// The page, giving way to the next: a later page comes from the right, an earlier one from the left.
 struct SlidingPage: View {
     @ObservedObject var m: Model
+    /// What goes above the page and changes with it (a skin's subtitle row), so it fades with the page and the space
+    /// the page has never changes while one gives way to the next (#196).
+    var top: ((Int) -> AnyView)? = nil
     var body: some View {
         // In Home Base the board is not drawn here: while the way goes back to it, the page left stays as it is.
         FadeThrough(key: m.overview && m.skin.layout == "home" ? m.tab : m.shownPage,
                     moving: { m.slides }, fromRight: { m.slideForward }) { page in
-            PageContent(m: m, page: page)
-                .padding(.horizontal, 14)
-                .padding(.vertical, page == -1 && m.skin.liveHome ? 6 : 14)
+            VStack(alignment: .leading, spacing: 10) {
+                if let top = top { top(page).zIndex(1) }
+                PageContent(m: m, page: page)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, page == -1 && m.skin.liveHome ? 6 : 14)
+            }
         }
         .clipped()
     }
