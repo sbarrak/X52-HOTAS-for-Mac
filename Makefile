@@ -102,7 +102,7 @@ build/AppIcon.icns: tools/make_icon.swift assets/AppIcon.png
 	swift tools/make_icon.swift assets/AppIcon.png build/AppIcon.iconset
 	iconutil -c icns build/AppIcon.iconset -o $@
 
-SWIFT = src/app/main.swift src/app/setup.swift src/app/search.swift src/app/chrome.swift src/app/skins.swift src/app/picture.swift src/app/focus.swift src/app/glass.swift src/app/home.swift src/app/dashboard.swift src/app/navigator.swift src/app/hangar.swift src/app/seethrough.swift src/app/squeeze.swift
+SWIFT = src/app/main.swift src/app/setup.swift src/app/search.swift src/app/chrome.swift src/app/skins.swift src/app/picture.swift src/app/focus.swift src/app/glass.swift src/app/home.swift src/app/dashboard.swift src/app/crystalhome.swift src/app/navigator.swift src/app/hangar.swift src/app/seethrough.swift src/app/squeeze.swift
 $(APPBIN): $(SWIFT) src/app/Info.plist $(APPSRC) $(HEADERS) $(XPL) build/AppIcon.icns VERSION templates/X52-Manual-Template.docx $(wildcard templates/light-icons/*.png)
 	@mkdir -p "$(APP)/Contents/MacOS" build/appobj
 	cd build/appobj && $(CXX) $(CXXFLAGS) -mmacosx-version-min=13.0 -c $(addprefix ../../,$(APPSRC))

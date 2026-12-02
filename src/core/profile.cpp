@@ -148,6 +148,22 @@ Color liveColor(const std::vector<LightRule>& rules, int led, Color modeColor, c
     return modeColor;
 }
 
+int stateColours(const std::vector<LightRule>& rules, int led, Color modeColor) {
+    int bits = 0;
+    auto add = [&](int c) {
+        Color shown = litOnly(led, c < 0 || c > 3 ? modeColor : (Color)c);
+        if (shown != Color::Off) bits |= 1 << ((int)shown - 1);
+    };
+    const LightRule* last = nullptr;
+    for (const LightRule& r : rules) {
+        if (r.led != led || !r.active()) continue;
+        add(r.thenColor);
+        last = &r;
+    }
+    add(last ? last->elseColor : kRuleMode);   // an earlier level's "otherwise" is left to the next level
+    return bits;
+}
+
 int levelsOnLed(const std::vector<LightRule>& rules, int led) {
     int n = 0;
     for (const LightRule& r : rules) n += r.led == led;
@@ -327,6 +343,13 @@ Binding& Profile::edit(int button, int layer) {
 void Profile::prune() {
     bindings.erase(std::remove_if(bindings.begin(), bindings.end(), [](const Binding& b) { return b.empty(); }),
                    bindings.end());
+}
+
+int Profile::programmedCount(int mode, bool pinkie) const {
+    int n = 0;
+    for (int b = 1; b <= kMaxButton; ++b)
+        if (!isReserved(b) && find(b, pinkie ? mode + 3 : mode)) ++n;
+    return n;
 }
 
 bool Profile::isReserved(int button) const {

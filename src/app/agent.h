@@ -127,6 +127,11 @@ public:
     // colours and blinking can be looked at (the Test tab). -1 stops it.
     void tryAlarm(int index);
     int triedAlarm() const;
+    // Whether alarm `index` is on at time t: 1 on (or being tried), 0 off, -1 unknown (X-Plane does not answer).
+    int alarmState(int index, double t) const;
+    // While Home shows the alarms, keep asking X-Plane for their datarefs, also when the plugin drives the stick.
+    void watchAlarms(bool on) { watchAlarms_ = on; }
+    double clockNow() const { return now(); }
 
     // Pretends master switch `which` (0 screen, 1 lights) is off for a few seconds whatever the simulator
     // says, so it can be seen working without X-Plane. -1 stops it.
@@ -198,6 +203,7 @@ private:
     int tryIndex_ = -1;
     double tryUntil_ = 0;
     bool watchPages_ = false;
+    bool watchAlarms_ = false;
     std::vector<std::function<void(Profile&)>> pending_;   // edits to a standard profile, waiting for a name
     bool copyAsked_ = false;
     bool haveText_ = false;

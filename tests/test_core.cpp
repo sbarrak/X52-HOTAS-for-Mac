@@ -1549,6 +1549,46 @@ TEST(a_new_day_begins_at_local_midnight) {
     CHECK(onNewDay(at(2026, 12, 2, 12, 0), noon));                   // the clock was set back: ask again
 }
 
+TEST(programmed_buttons_are_counted_per_mode_with_and_without_the_pinkie) {
+    Profile p = defaultProfile();
+    p.bindings.clear();
+    CHECK_EQ(p.programmedCount(1, false), 0);
+    p.edit(3, 1).label = "Gear";
+    p.edit(3, 1).press.push_back({StepKind::Command, "a", 0});
+    p.edit(4, kLayerAny).press.push_back({StepKind::Command, "b", 0});
+    p.edit(5, 5).press.push_back({StepKind::Command, "c", 0});   // mode 2 with the pinkie
+    p.edit(p.modeButtons[0], 1).press.push_back({StepKind::Command, "d", 0});   // the mode dial cannot be programmed
+    CHECK_EQ(p.programmedCount(1, false), 2);   // its own and the any-mode one
+    CHECK_EQ(p.programmedCount(2, false), 1);
+    CHECK_EQ(p.programmedCount(2, true), 2);
+    CHECK_EQ(p.programmedCount(3, true), 1);
+}
+
+TEST(a_lights_state_colours_are_its_modes_colour_or_its_live_lights) {
+    const int green = 1, amber = 2, red = 4;   // one bit each
+    std::vector<LightRule> rules;
+    CHECK_EQ(stateColours(rules, 2, Color::Amber), amber);
+    CHECK_EQ(stateColours(rules, 2, Color::Off), 0);
+    LightRule r;
+    r.led = 2;
+    r.dataref = "a";
+    r.thenColor = (int)Color::Amber;
+    r.elseColor = (int)Color::Green;
+    rules.push_back(r);
+    CHECK_EQ(stateColours(rules, 2, Color::Red), green | amber);   // the live light replaces the mode's colour
+    CHECK_EQ(stateColours(rules, 1, Color::Red), red);             // another light is not touched
+    rules[0].elseColor = kRuleMode;
+    CHECK_EQ(stateColours(rules, 2, Color::Red), amber | red);
+    rules[0].elseColor = (int)Color::Off;
+    CHECK_EQ(stateColours(rules, 2, Color::Red), amber);
+    LightRule second = r;   // a second level takes over the first one's "otherwise"
+    second.thenColor = (int)Color::Red;
+    second.elseColor = (int)Color::Off;
+    rules[0].elseColor = (int)Color::Green;
+    rules.push_back(second);
+    CHECK_EQ(stateColours(rules, 2, Color::Green), amber | red);
+}
+
 TEST(skin_file_is_read) {
     Skin s = parseSkin("Glass Cockpit", "x52pro-skin 1\r\nname = Glass Cockpit\nlayout = glass\norder = 2\nappearance = dark  # always\naccent = #2F7CF6\nfuture = 1\n");
     CHECK(s.error.empty());

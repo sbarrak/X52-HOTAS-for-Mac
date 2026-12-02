@@ -392,6 +392,15 @@ void Agent::tryAlarm(int index) {
 
 int Agent::triedAlarm() const { return tryIndex_ >= 0 && now() < tryUntil_ ? tryIndex_ : -1; }
 
+int Agent::alarmState(int index, double t) const {
+    if (index < 0 || index >= (int)profile_.alarms.size()) return -1;
+    if (tryIndex_ == index && t < tryUntil_) return 1;
+    SimLink* link = link_.get();
+    if (!link || !profile_.alarms[index].active()) return -1;
+    TriggerState s = evaluate(profile_.alarms[index], [link, t](const std::string& ref, double& v) { return link->value(ref, t, v); });
+    return s == TriggerState::True ? 1 : s == TriggerState::False ? 0 : -1;
+}
+
 void Agent::tryBright(int which, int level) {
     tryBright_ = which == 0 || which == 1 ? which : -1;
     tryBrightLevel_ = level ? 1 : 0;
@@ -520,8 +529,8 @@ void Agent::tick() {
     if (deviceRunning_) {
         updateLive(t);
         push(t);
-    } else if (watchPages_) {
-        updateLive(t);   // the plugin drives the stick, but the pages editor's preview still wants live numbers
+    } else if (watchPages_ || watchAlarms_) {
+        updateLive(t);   // the plugin drives the stick, but the pages editor's preview and Home's alarms still want live numbers
     } else if (link_) {
         link_.reset();   // the plugin took over: stop asking
     }

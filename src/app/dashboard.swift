@@ -27,8 +27,12 @@ struct DashboardTab: View {
     private var items: [Int?] { visibleTabs(m.advanced).map { $0.0 }.filter { $0 != 9 }.map { Optional($0) } + [nil] }
 
     var body: some View {
+        if m.skin.liveHome { CrystalHome(m: m) } else { cards }
+    }
+
+    private var cards: some View {
         let board = HomeBoard(m: m)
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if stageShown {
                     // The stage beside the page already shows the stick; the cockpit takes its place here.

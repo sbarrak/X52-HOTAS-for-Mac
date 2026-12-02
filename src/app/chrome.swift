@@ -227,7 +227,8 @@ struct SlidingPage: View {
     @ObservedObject var m: Model
     var body: some View {
         PageContent(m: m)
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.vertical, m.liveHome ? 6 : 14)
             .modifier(SlideIn(fromRight: m.slideForward, moving: m.slides))
             .id(m.shownPage)
             .clipped()

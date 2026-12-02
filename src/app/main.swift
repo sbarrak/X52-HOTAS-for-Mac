@@ -87,7 +87,14 @@ final class Model: ObservableObject {
     @Published var loginItem = false
     @Published var testLines = ["", "", ""]   // text typed on the Test tab
     @Published var demoRunning = false        // the Demo button's show is playing on the stick
-    @Published var axes: [AxisRow] = []       // every analog control, while the Axes tab is showing
+    @Published var axes: [AxisRow] = []       // every analog control, while the Axes tab or Crystal's Home is showing
+    @Published var pressed = 0                // the latest button pressed on the stick (0: none yet)
+    @Published var pressedAt = Date.distantPast   // when, so a repeated press can be shown again
+    @Published var alarmStates: [Int] = []    // each alarm's x52_alarm_state, while Crystal's Home is showing
+    @Published var ledsNow: [Int] = []        // each light's x52_led_now, likewise
+    private var testOn = false                // moving controls are being reported (see watchPage)
+    /// Home shows the controls themselves (Crystal), so it moves with the stick.
+    var liveHome: Bool { overview && skin.liveHome }
     @Published var calibration: [String] = [] // the stick calibration: what to say, then one line per measured axis
     @Published var calibrating = false
     @Published var calLive: [Int: CalAxis] = [:]   // the stick axes while the calibration window is open
@@ -151,6 +158,7 @@ final class Model: ObservableObject {
         folder = str(x52_dir())
         loginItem = SMAppService.mainApp.status == .enabled
         revision = -1
+        testOn = false
         reloadSkins()
         if timer == nil { overview = skin.hasHome; tab = 6 }   // the app opening (not a change of X-Plane folder): Home, or Buttons where the skin has no Home
         listDone = 0
@@ -168,7 +176,7 @@ final class Model: ObservableObject {
         }
         let main = seen(app?.window), calibration = seen(app?.calibrationWindow)
         let visible = main || calibration || seen(app?.pagesWindow) || seen(app?.setupWindow) || seen(app?.searchHelpWindow)
-        return (visible, calibration || (main && !overview && (tab == 4 || tab == 7)))
+        return (visible, calibration || (main && (liveHome || (!overview && (tab == 4 || tab == 7)))))
     }
 
     private func schedule(_ interval: Double) {
@@ -233,8 +241,12 @@ final class Model: ObservableObject {
         if seq == pressSeen { return }
         let restarted = seq < pressSeen   // the counter starts again when the stick is reconnected
         pressSeen = seq
-        if restarted { return }
+        if restarted { pressed = 0; return }
         let b = Int(x52_press_button())
+        if !str(x52_button_name(Int32(b))).hasPrefix("Mode ") {   // the dial's positions are not presses
+            pressed = b
+            pressedAt = Date()
+        }
         if tab == 6 && b >= 1 && b <= 51 && x52_button_reserved(Int32(b)) == 0 {
             if btn != b { btn = b }
             let layer = Int(x52_press_layer())   // the layer the press happened in, Any mode included
@@ -251,9 +263,21 @@ final class Model: ObservableObject {
     /// Everything the page just opened shows, read at once.
     func readPage() { refresh() }
 
+    // The Test page and Crystal's Home report the control moved last; Home also follows the alarms. Set from what is
+    // on show, not as views come and go: one page can appear before the other has left.
+    private func watchPage() {
+        let on = liveHome || (!overview && tab == 4)
+        if on != testOn {
+            testOn = on
+            x52_test(on ? 1 : 0)
+        }
+        x52_alarms_watch(liveHome ? 1 : 0)
+    }
+
     // Reads what the window shows. Only what changed is published.
     private func refresh() {
         followPress()
+        watchPage()
         set(\.connected, x52_connected() != 0)
         set(\.isPro, x52_is_pro() != 0 || x52_connected() == 0)
         set(\.pluginActive, x52_plugin_active() != 0)
@@ -282,7 +306,11 @@ final class Model: ObservableObject {
             }
         }
         if copyDeclined && NSEvent.pressedMouseButtons == 0 && Date() >= ignoreCopyUntil { copyDeclined = false }
-        if tab == 7 { set(\.axes, parseAxes(str(x52_axes()))) }   // changes constantly: only while it is shown
+        if tab == 7 || liveHome { set(\.axes, parseAxes(str(x52_axes()))) }   // changes constantly: only while it is shown
+        if liveHome {
+            set(\.alarmStates, (0..<Int(x52_alarm_count())).map { Int(x52_alarm_state(Int32($0))) })
+            set(\.ledsNow, (0..<11).map { Int(x52_led_now(Int32($0))) })
+        }
         if tab == 7 || calibrationOpen {
             set(\.calibration, str(x52_calibration()).split(separator: "\n", omittingEmptySubsequences: true).map(String.init))
             set(\.calibrating, x52_calibrating() != 0)
@@ -2500,8 +2528,6 @@ struct TestTab: View {
             // Takes whatever height the window has left, so a taller window shows more alarms.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .onAppear { x52_test(1) }
-        .onDisappear { x52_test(0) }
     }
 }
 
