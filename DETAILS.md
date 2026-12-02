@@ -85,7 +85,7 @@ inside X-Plane 12 and a menu bar app that works with or without the simulator.
 
 **An app that looks the way you like**
 
-- **Seven skins** with the same pages and the same features, light, dark or as the Mac, and a moving contour with glass that marks the stick's mode and your choices, with its own settings ([below](#skins)).
+- **Eight skins** with the same pages and the same features, light, dark or as the Mac, and a moving contour with glass that marks the stick's mode and your choices, with its own settings ([below](#skins)).
 - **Search** everything with Command-K, and **Basic** or **Advanced** to show as much as you want.
 - **Easy on the Mac** – it refreshes quickly only while there is something to watch (Test, Axes, calibration) and
   slows right down when its window is hidden.
