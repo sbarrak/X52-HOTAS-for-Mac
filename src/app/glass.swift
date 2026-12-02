@@ -324,9 +324,11 @@ private struct GlassStatus: View {
     }
 }
 
-/// The pages in their groups. The open one shows its name; the others are an icon.
+/// The pages in their groups. The open one shows its name; the others are an icon. On a click the tinted pill slides
+/// to the new page while its name opens out and the old one closes (at once with Reduce Motion).
 private struct GlassDock: View {
     @ObservedObject var m: Model
+    @Namespace private var pill
     private static let groups = [[-1], [6], [0, 1, 2], [3, 8, 5], [7, 4], [9]]
     private func step(_ d: Int) {
         let order = Self.groups.flatMap { $0 }.filter { id in id == -1 || visibleTabs(m.advanced).contains { $0.0 == id } }
@@ -342,6 +344,7 @@ private struct GlassDock: View {
                 ForEach(group, id: \.self) { id in item(id, tabs) }
             }
         }
+        .animation(calmly(.spring(response: 0.28, dampingFraction: 0.86)), value: m.shownPage)
         .arrowKeys(left: { step(-1) }, right: { step(1) })
         .padding(5)
         .modifier(GlassSurface(radius: 25))
@@ -354,10 +357,15 @@ private struct GlassDock: View {
                 Image(systemName: pageSymbol(id)).font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(on ? pageTint(id) : Color.primary.opacity(0.7))
                     .frame(width: 22)
-                if on { Text(pageTitle(id)).modifier(HUDHeading(size: 12, usual: .system(size: 13, weight: .semibold))).lineLimit(1).fixedSize() }
+                if on {
+                    Text(pageTitle(id)).modifier(HUDHeading(size: 12, usual: .system(size: 13, weight: .semibold))).lineLimit(1).fixedSize()
+                        .transition(.opacity.combined(with: .scale(scale: 0.6, anchor: .leading)))
+                }
             }
             .padding(.horizontal, on ? 12 : 5).frame(height: 40)
-            .background(Capsule().fill(on ? pageTint(id).opacity(0.22) : Color.clear))
+            .background {
+                if on { Capsule().fill(pageTint(id).opacity(0.22)).matchedGeometryEffect(id: "pill", in: pill) }
+            }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain).insideStop()

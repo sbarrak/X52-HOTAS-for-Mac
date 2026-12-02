@@ -43,6 +43,7 @@
 - **Tab stayed in a menu moved through with the arrows (#151).** Symptom: after the arrows in a skin's menu, Tab did not go on to the next control. Fix: Tab and Shift-Tab move to the next or previous control from anywhere outside a text being typed. Fixed in 2.0.0.
 
 ### Changed
+- **Glass Cockpit's page bar slides to the opened page (#192).** Before, the tinted pill and the page's name simply appeared on the new page. Now the pill slides across, the new page's name opens out while the old one closes back to its icon, and the icons between them move along, in about a quarter of a second. With **Reduce Motion** on, the bar changes at once.
 - **The app always opens in Basic, on Home (#164, #166).** Every time the app opens, in every skin, it shows the Basic view, on the Home page (Buttons in Classic, which has none); changing the skin leaves the page on show where it is. Before, it opened in the view used last (Advanced for someone who upgraded), and Home Base opened on its board. The Basic / Advanced switch still works while the app runs; it is no longer remembered between runs.
 
 ### Added
