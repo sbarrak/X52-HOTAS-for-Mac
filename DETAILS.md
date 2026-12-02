@@ -125,6 +125,8 @@ nothing in the app slides or fades.
 its own (below; Home Base shows its board). It takes a page's place, so the dock, sidebar or groups stay as they are.
 Command-[ goes Home. The app opens on Home.
 
+The top of the window names the app and the skin in use, beside the window's three buttons.
+
 **Crystal's Home** shows the controls, in three centred columns: Axes (stick pad and bars, live) over Test
 (write on the stick's screen; the control moved last); Buttons (programmed per mode, with and without the pinkie) over
 Screen & clock; Lights / M1, M2 or M3 (rows for stick, base toggles and throttle; a disc of the colours each light has in

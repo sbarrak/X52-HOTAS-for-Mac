@@ -50,7 +50,13 @@ struct NavigatorWindow: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TitleDrag().frame(height: 24)   // the window's own three buttons are here
+            // The window's own three buttons are at the left here; the app and the skin are named beside them.
+            TitleDrag().frame(height: 24)
+                .overlay(alignment: .leading) {
+                    (Text("X52 Pro").font(.headline) + Text("  · \(m.skin.name)").font(.callout).foregroundColor(.secondary))
+                        .lineLimit(1).padding(.leading, 66).offset(y: -4)
+                        .allowsHitTesting(false).accessibilityAddTraits(.isHeader)
+                }
             ProfilePicker(m: m) { m.select($0) }.zIndex(1)
             SkinPageList(m: m)
             Divider()
