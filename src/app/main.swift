@@ -4077,6 +4077,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     /// Keeps the window at least as large as the skin's layout needs, and on the screen.
     func fitWindow() {
         guard let w = window else { return }
+        // The title bar names the skin beside the app. Navigator and Hangar draw their own top and name it there.
+        w.title = "X52 Pro \(appVersion) · \(model.skin.name)"
         let area = (w.screen ?? NSScreen.main)?.visibleFrame ?? w.frame
         // Navigator and Hangar reach the top of the window, where the title bar otherwise is; in a see-through skin
         // the backdrop does, under a title bar that stays.

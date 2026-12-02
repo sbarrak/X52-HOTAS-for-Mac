@@ -73,6 +73,7 @@ struct HangarWindow: View {
             HStack(spacing: 8) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
                 Text("X52 Pro").font(.headline).fixedSize().accessibilityAddTraits(.isHeader)
+                Text("· \(m.skin.name)").font(.headline).foregroundStyle(.secondary).lineLimit(1).fixedSize()
             }
             .allowsHitTesting(false)
             ProfileControls(m: m, minWidth: 160, maxWidth: 210)
