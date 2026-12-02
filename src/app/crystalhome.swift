@@ -183,7 +183,7 @@ struct AxisBar: View {
 }
 
 /// Where the stick is: left to right, and forward at the top.
-private struct StickPad: View {
+struct StickPad: View {
     let x: Double?
     let y: Double?
     var body: some View {
@@ -457,7 +457,7 @@ struct AlarmLampsCard: View {
                     let all = count <= fit ? Array(0..<count) : on + (0..<count).filter { !active($0) }
                     let shown = Array(all.prefix(count <= fit ? count : fit - 1))
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(shown, id: \.self) { lamp($0).frame(height: line) }
+                        ForEach(shown, id: \.self) { AlarmLamp(m: m, index: $0).frame(height: line) }
                         if shown.count < count {
                             Button("\(count - shown.count) more") { m.open(2) }
                                 .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
@@ -468,9 +468,16 @@ struct AlarmLampsCard: View {
             }
         }
     }
+}
 
-    private func lamp(_ i: Int) -> some View {
-        let on = active(i)
+/// One alarm's lamp and name. A click tries it on the stick, or opens Alarms when it cannot be tried.
+struct AlarmLamp: View {
+    @ObservedObject var m: Model
+    let index: Int
+
+    var body: some View {
+        let i = index
+        let on = i < m.alarmStates.count && m.alarmStates[i] == 1
         let colour = swatch[max(1, min(3, Int(x52_alarm_color(Int32(i)))))]
         let name = str(x52_alarm_name(Int32(i)))
         let canTry = !m.pluginActive && m.connected
@@ -495,7 +502,7 @@ struct AlarmLampsCard: View {
 }
 
 /// Dim when off; when on it pulses, or glows steadily with Reduce Motion.
-private struct PulsingLamp: View {
+struct PulsingLamp: View {
     let on: Bool
     let colour: Color
     @Environment(\.accessibilityReduceMotion) private var still

@@ -91,13 +91,17 @@ struct NavigatorWindow: View {
 
     private var page: some View {
         let buttons = m.tab == 6 && !m.overview
+        // The Buttons page's editor column and Home's live column reach the window's edges.
+        let column = buttons || m.liveHome
         return VStack(alignment: .leading, spacing: 8) {
-            StatusStrip(m: m, pluginNote: true)
-                .padding(.trailing, buttons ? 14 : 0)
+            // Home leaves out the ready-made notice and the like; an error still shows.
+            if !m.liveHome || !m.error.isEmpty {
+                StatusStrip(m: m, pluginNote: true)
+                    .padding(.trailing, column ? 14 : 0)
+            }
             PageContent(m: m).environment(\.inspectorColumn, true)
         }
         .padding(.leading, 14).padding(.top, 10)
-        // The Buttons page's editor column reaches the window's edges.
-        .padding(.trailing, buttons ? 0 : 14).padding(.bottom, buttons ? 0 : 14)
+        .padding(.trailing, column ? 0 : 14).padding(.bottom, column ? 0 : 14)
     }
 }
