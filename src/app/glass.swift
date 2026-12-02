@@ -31,15 +31,21 @@ struct SkinCard: ViewModifier {
         if glass {
             VStack(alignment: .leading, spacing: 6) {
                 if !title.isEmpty {
-                    Text(title).font(.headline).padding(.leading, 4).accessibilityAddTraits(.isHeader)
+                    Text(title).modifier(HUDHeading()).padding(.leading, 4).accessibilityAddTraits(.isHeader)
                 }
                 content
                     .padding(14)
                     .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
                     // Nearly the window's own paper over the glow, so colours on the card stay true.
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(flat ? Color.primary.opacity(0.04) : Color.skinCard.opacity(0.72 * through.cover)))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.09)))
+                    .background {
+                        if HUD.on {
+                            HUD.surface(through.cover)
+                        } else {
+                            let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            shape.fill(flat ? Color.primary.opacity(0.04) : Color.skinCard.opacity(0.72 * through.cover))
+                                .overlay(shape.strokeBorder(Color.primary.opacity(0.09)))
+                        }
+                    }
             }
         } else {
             content
@@ -81,6 +87,7 @@ struct LightPriority: View {
 
 /// Each page's colour in the glass skin.
 func pageTint(_ tab: Int) -> Color {
+    if HUD.on { return tab == 2 ? HUD.amber : HUD.green }
     switch tab {
     case 6: return .blue
     case 0: return .yellow
@@ -119,7 +126,9 @@ struct GlassSurface: ViewModifier {
     @Environment(\.seeThrough) private var through
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if !through.kind.isEmpty && !flat {
+        if HUD.on && !flat {
+            content.background(HUD.surface(through.cover))
+        } else if !through.kind.isEmpty && !flat {
             // In a see-through skin the panels fade with the rest.
             content.background(shape.fill(Color.skinCard.opacity(through.cover)))
                 .overlay(shape.strokeBorder(Color.primary.opacity(0.14)))
@@ -155,8 +164,16 @@ struct GlassSurface: ViewModifier {
 /// lies under it, and the ground is as thin as the slider says.
 struct GlassBackdrop: View {
     let tint: Color
+    var camo = HUD.on
     @Environment(\.seeThrough) private var through
     var body: some View {
+        if camo {
+            CamoBackground().ignoresSafeArea()
+        } else {
+            glow
+        }
+    }
+    private var glow: some View {
         ZStack {
             if !through.kind.isEmpty { DesktopBackdrop(glass: through.kind == "glass").id(through.kind) }
             ZStack {
@@ -206,6 +223,7 @@ struct GlassWindow: View {
                         LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
                     })
             }
+            .modifier(HUDPage(on: m.skin.military && !m.liveHome))
             .padding(.horizontal, 16).padding(.top, 10)
             bar
         }
@@ -216,7 +234,7 @@ struct GlassWindow: View {
     private var header: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(pageTitle(m.shownPage)).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Text(pageTitle(m.shownPage)).modifier(HUDHeading(size: 14)).lineLimit(1).accessibilityAddTraits(.isHeader)
                 if !m.liveHome {
                     Text(profileTitle(m.key)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -231,6 +249,7 @@ struct GlassWindow: View {
             ViewSwitch(m: m)
         }
         .padding(.horizontal, 16).padding(.vertical, 9)
+        .modifier(HUDStrip(on: m.skin.military))
     }
 
     private var bar: some View {
@@ -243,6 +262,22 @@ struct GlassWindow: View {
             GlassDock(m: m)
         }
         .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 14)
+    }
+}
+
+/// The Military skin's top bar, and the ground of a page: over camouflage, words need a panel under them.
+private struct HUDStrip: ViewModifier {
+    let on: Bool
+    @Environment(\.seeThrough) private var through
+    func body(content: Content) -> some View {
+        content.background(on ? HUD.panel.opacity(through.cover) : Color.clear)
+    }
+}
+private struct HUDPage: ViewModifier {
+    let on: Bool
+    @Environment(\.seeThrough) private var through
+    func body(content: Content) -> some View {
+        content.padding(on ? 10 : 0).background { if on { HUD.surface(through.cover) } }
     }
 }
 
@@ -319,7 +354,7 @@ private struct GlassDock: View {
                 Image(systemName: pageSymbol(id)).font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(on ? pageTint(id) : Color.primary.opacity(0.7))
                     .frame(width: 22)
-                if on { Text(pageTitle(id)).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize() }
+                if on { Text(pageTitle(id)).modifier(HUDHeading(size: 12, usual: .system(size: 13, weight: .semibold))).lineLimit(1).fixedSize() }
             }
             .padding(.horizontal, on ? 12 : 5).frame(height: 40)
             .background(Capsule().fill(on ? pageTint(id).opacity(0.22) : Color.clear))

@@ -142,6 +142,7 @@ extension Model {
     func applySkin() {
         Color.skinAccent = Color.accentSkin(self)
         SqueezeLook.controlsOn = skin.layout == "glass"  
+        HUD.on = skin.military
         Color.onSkinAccent = Color.onAccentSkin(self)
         FocusGlow.shared.colour = Color.tint(skin.accent).map { NSColor($0) } ?? .controlAccentColor
         skinApplied = true
@@ -242,7 +243,7 @@ struct SkinBackdrop: View {
     @ObservedObject var m: Model
     @Environment(\.seeThrough) private var through
     var body: some View {
-        if !through.kind.isEmpty {
+        if !through.kind.isEmpty || m.skin.military {
             GlassBackdrop(tint: Color.accentSkin(m))
         } else {
             solid
@@ -377,8 +378,9 @@ struct SkinsTab: View {
                 }
                 AppearanceChooser(m: m)
                 // Its room stays when it is not shown, so the cards below do not jump when a see-through skin is chosen.
-                SeeThroughSlider().opacity(m.skin.seeThrough.isEmpty ? 0 : 1)
-                    .allowsHitTesting(!m.skin.seeThrough.isEmpty).accessibilityHidden(m.skin.seeThrough.isEmpty)
+                SeeThroughSlider().opacity(m.skin.seeThrough.isEmpty && !m.skin.military ? 0 : 1)
+                    .allowsHitTesting(!m.skin.seeThrough.isEmpty || m.skin.military)
+                    .accessibilityHidden(m.skin.seeThrough.isEmpty && !m.skin.military)
                 // Four in a row in every skin, so each keeps its place wherever the skin puts its menu.
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150, maximum: 240), spacing: 12), count: Self.columns),
                           alignment: .leading, spacing: 12) {

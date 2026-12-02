@@ -48,10 +48,11 @@ struct SeeThroughWindow: ViewModifier {
     @ObservedObject private var look = SeeThrough.shared
     @Environment(\.accessibilityReduceTransparency) private var solid
     func body(content: Content) -> some View {
-        let kind = solid ? "" : m.skin.seeThrough
+        // "camo": what shows through the panels is the Military skin's camouflage, in a window that stays opaque.
+        let kind = solid ? "" : m.skin.military ? "camo" : m.skin.seeThrough
         content
             .environment(\.seeThrough, SeeThroughLook(kind: kind, amount: kind.isEmpty ? 0 : Double(look.percent) / 100))
-            .background(WindowClarity(clear: !kind.isEmpty, titleBar: titleBar))
+            .background(WindowClarity(clear: kind == "glass" || kind == "frost", titleBar: titleBar))
     }
 }
 
@@ -132,6 +133,6 @@ struct SeeThroughSlider: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .help("How much of what is behind the window shows through")
+        .help("How much of what is behind shows through")
     }
 }

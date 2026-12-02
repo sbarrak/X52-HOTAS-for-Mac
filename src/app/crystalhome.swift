@@ -61,7 +61,7 @@ struct ControlCard<Content: View>: View {
                                 .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(0.09)))
                                 .accessibilityHidden(true)
                         }
-                        Text(title).font(.system(.headline, design: .rounded)).lineLimit(1).fixedSize()
+                        Text(title).modifier(HUDHeading(usual: .system(.headline, design: .rounded))).lineLimit(1).fixedSize()
                         Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())
