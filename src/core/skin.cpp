@@ -45,7 +45,7 @@ Skin parseSkin(const std::string& folder, const std::string& text) {
         s.error = "skin.txt does not start with \"x52pro-skin 1\"";
         return s;
     }
-    std::string name, layout, through;
+    std::string name, layout, through, theme;
     while (std::getline(in, line)) {
         line = trimmed(line);
         size_t eq = line.find('=');
@@ -57,6 +57,7 @@ Skin parseSkin(const std::string& folder, const std::string& text) {
         if (key == "name") name = clean(value).substr(0, 40);
         if (key == "layout") layout = value;
         if (key == "see-through") through = value;
+        if (key == "theme") theme = value;
         if (key == "appearance" && (value == "auto" || value == "light" || value == "dark")) s.appearance = value;
         if (key == "accent" && isColour(value)) s.accent = value;
         if (key == "order" && !value.empty()) s.order = std::max(0, std::min(9999, std::atoi(value.c_str())));
@@ -69,8 +70,13 @@ Skin parseSkin(const std::string& folder, const std::string& text) {
         s.error = layout.empty() ? "no layout" : "this version has no layout \"" + clean(layout) + "\"";
     if (s.error.empty() && !through.empty() && through != "glass" && through != "frost")
         s.error = "this version has no see-through \"" + clean(through) + "\"";
+    if (s.error.empty() && !theme.empty() && theme != "military")
+        s.error = "this version has no theme \"" + clean(theme) + "\"";
     if (s.error.empty()) s.layout = layout;
-    if (s.error.empty() && layout == "glass") s.seeThrough = through;
+    if (s.error.empty() && layout == "glass") {
+        s.theme = theme;
+        if (theme.empty()) s.seeThrough = through;   // camouflage covers the desktop
+    }
     return s;
 }
 

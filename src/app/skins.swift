@@ -15,6 +15,8 @@ extension EnvironmentValues {
 struct SkinInfo: Identifiable, Equatable {
     var folder = "Classic", name = "Classic", layout = "classic", appearance = "auto", accent = "", error = ""
     var seeThrough = ""   // "glass", "frost": the desktop shows through; "": solid
+    var theme = ""        // "military": camouflage behind the pages, a head-up display
+    var military: Bool { theme == "military" }
     var id: String { folder }
 
     /// The smallest window this layout works in.
@@ -35,6 +37,7 @@ struct SkinInfo: Identifiable, Equatable {
     /// The Buttons page offers the picture of the stick.
     var pictures: Bool { layout != "classic" }
     var summary: String {
+        if military { return "Military: camouflage, a head-up display and live weapons." }
         if seeThrough == "glass" { return "Apple's glass: what is behind the window shows through." }
         if seeThrough == "frost" { return "Frosted: what is behind shows through, softly blurred." }
         switch layout {
@@ -103,8 +106,8 @@ extension Model {
     func reloadSkins() {
         let found = str(x52_skins(appleGlassAvailable ? 1 : 0)).split(separator: "\n").compactMap { line -> SkinInfo? in
             let f = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-            return f.count == 7 ? SkinInfo(folder: f[0], name: f[1], layout: f[2], appearance: f[3], accent: f[4], error: f[5],
-                                           seeThrough: f[6]) : nil
+            return f.count == 8 ? SkinInfo(folder: f[0], name: f[1], layout: f[2], appearance: f[3], accent: f[4], error: f[5],
+                                           seeThrough: f[6], theme: f[7]) : nil
         }
         let before = skin
         DevicePictures.forget()
@@ -152,7 +155,7 @@ extension Model {
     }
 
     /// "auto", "light" or "dark": what was chosen, or else what the skin comes with.
-    var lookInUse: String { look.isEmpty ? skin.appearance : look }
+    var lookInUse: String { skin.military ? "dark" : look.isEmpty ? skin.appearance : look }
 
     func chooseLook(_ value: String) {
         var still = Transaction()
@@ -299,6 +302,9 @@ private struct AppearanceChooser: View {
                 ForEach(Self.looks, id: \.0) { look in choice(look.0, look.1) }
             }
             .arrowKeys(left: { step(-1) }, right: { step(1) })
+            .disabled(m.skin.military)
+            .opacity(m.skin.military ? 0.5 : 1)
+            .help(m.skin.military ? "Military is always dark" : "")
         }
     }
     private func choice(_ value: String, _ title: String) -> some View {

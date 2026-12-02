@@ -12,6 +12,7 @@ struct Skin {
     std::string accent;                // "#RRGGBB", or "" for the Mac's accent colour
     int order = 100;
     std::string seeThrough;            // "glass" or "frost": the desktop shows through (glass layout only); "": solid
+    std::string theme;                 // "military": camouflage and a head-up display (glass layout only); "": none
     std::string error;                 // why it cannot be used ("" when it can)
 };
 

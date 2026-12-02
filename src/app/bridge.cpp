@@ -185,7 +185,7 @@ const char* x52_skins(int glass_available) {
     if (stat(dir.c_str(), &st) != 0 && !setupPaths.resources.empty()) dir = setupPaths.resources + "/skins";
     for (const Skin& k : offeredSkins(listSkins(dir), glass_available != 0))
         lines.push_back(k.folder + "\t" + k.name + "\t" + k.layout + "\t" + k.appearance + "\t" + k.accent + "\t" + k.error +
-                        "\t" + k.seeThrough);
+                        "\t" + k.seeThrough + "\t" + k.theme);
     s = joined(lines);
     return s.c_str();
 }

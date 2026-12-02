@@ -1624,6 +1624,14 @@ TEST(a_see_through_skin_is_read) {
     CHECK_EQ(unknown.seeThrough, std::string(""));
 }
 
+TEST(a_theme_is_read_on_the_glass_layout_only) {
+    const std::string head = "x52pro-skin 1\nname = A\n";
+    CHECK_EQ(parseSkin("a", head + "layout = glass\ntheme = military\n").theme, std::string("military"));
+    CHECK_EQ(parseSkin("a", head + "layout = sidebar\ntheme = military\n").theme, std::string(""));
+    CHECK(parseSkin("a", head + "layout = sidebar\ntheme = military\n").error.empty());
+    CHECK(!parseSkin("a", head + "layout = glass\ntheme = navy\n").error.empty());
+}
+
 TEST(glass_is_offered_only_where_it_can_be_drawn) {
     const std::string head = "x52pro-skin 1\nname = A\nlayout = glass\n";
     const std::vector<Skin> all = {parseSkin("Plain", head), parseSkin("Crystal", head + "see-through = glass\n"),
@@ -1685,9 +1693,9 @@ TEST(skins_are_listed_with_classic_last_even_without_files) {
 
 TEST(every_shipped_skin_can_be_used) {
     std::vector<Skin> all = listSkins("skins");
-    const char* const expected[] = {"Crystal", "Frost", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Classic"};
-    CHECK_EQ((int)all.size(), 7);
-    for (size_t i = 0; i < all.size() && i < 7; ++i) {
+    const char* const expected[] = {"Crystal", "Frost", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Military", "Classic"};
+    CHECK_EQ((int)all.size(), 8);
+    for (size_t i = 0; i < all.size() && i < 8; ++i) {
         CHECK_EQ(all[i].name, std::string(expected[i]));
         CHECK(all[i].error.empty());
     }
