@@ -52,7 +52,9 @@ struct ControlCard<Content: View>: View {
                 Button { if calibration { m.openCalibration() } else { m.open(page) } } label: {
                     HStack(spacing: 7) {
                         let symbol = calibration ? "scope" : pageSymbol(page)
-                        if frost {
+                        if HUD.on {
+                            EmptyView()
+                        } else if frost {
                             PageBadge(symbol: symbol, size: 22, colour: calibration ? .gray : pageTint(page))
                         } else {
                             Image(systemName: symbol)

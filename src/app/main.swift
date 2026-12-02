@@ -319,10 +319,9 @@ final class Model: ObservableObject {
         if liveHome {
             set(\.alarmStates, (0..<Int(x52_alarm_count())).map { Int(x52_alarm_state(Int32($0))) })
             set(\.ledsNow, (0..<11).map { Int(x52_led_now(Int32($0))) })
-            if skin.military {
-                set(\.weapons, armamentButtons.map { WeaponState(down: x52_button_down(Int32($0)) != 0, presses: Int(x52_button_presses(Int32($0)))) })
-            }
         }
+        // Read only while the armament display is on show: coming back to it, what was pressed elsewhere is no launch.
+        set(\.weapons, liveHome && skin.military ? armamentButtons.map { WeaponState(down: x52_button_down(Int32($0)) != 0, presses: Int(x52_button_presses(Int32($0)))) } : [])
         if tab == 7 || calibrationOpen {
             set(\.calibration, str(x52_calibration()).split(separator: "\n", omittingEmptySubsequences: true).map(String.init))
             set(\.calibrating, x52_calibrating() != 0)
