@@ -27,8 +27,6 @@ struct SkinInfo: Identifiable, Equatable {
     }
     /// What the window holds reaches its top edge, where the title bar otherwise is.
     var reachesTop: Bool { layout == "sidebar" || layout == "workbench" }
-    /// Opens on an overview rather than on a page.
-    var startsOnOverview: Bool { layout == "home" }
     /// Has a Home page: the board of Home Base, or the dashboard that takes a page's place in the other skins.
     var hasHome: Bool { layout != "classic" }
     /// The Buttons page offers the picture of the stick.
@@ -128,7 +126,8 @@ extension Model {
             skinFolder = folder
             UserDefaults.standard.set(folder, forKey: "skin")
             skinNotice = ""
-            overview = false   // stay on the page: the choice was made on one
+            // The page on show stays where it is (Home too, where the new skin has one; the check is in reloadSkins).
+            if overview && !skin.hasHome { overview = false }
             applySkin()
         }
     }

@@ -125,7 +125,7 @@ nothing in the app slides or fades.
 throttle around the stick's screen with the plugin switch, and a card for every page with a small picture of what is
 in it; a click opens the page. Home Base shows it as its board; in the other skins it takes a page's place, so the
 dock, sidebar or groups stay as they are. Hangar, which always shows the stick, shows round gauges instead (buttons
-programmed, screen brightness, lights on, the stick's mode). Command-[ goes Home. The app still opens on Buttons.
+programmed, screen brightness, lights on, the stick's mode). Command-[ goes Home. The app opens on Home.
 
 **The moving contour.** In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
 mode with a contour with glass inside: when the mode changes it travels to the new one and is squeezed thinner where
@@ -239,8 +239,8 @@ live lights, alarms, screen pages, settings, actions and profiles in the profile
 Up, Down or Tab, press Return to go there, Escape to close. `/help` opens a window listing everything that can be
 found. Choosing something Basic hides switches to Advanced; searching never changes a profile.
 
-**Basic and Advanced.** The **Basic / Advanced** switch sets how much the window shows. The app always opens on
-the **Buttons** page in Basic, whatever skin is chosen; the switch holds until you quit the app. It never changes a profile.
+**Basic and Advanced.** The **Basic / Advanced** switch sets how much the window shows. The app always opens in Basic on the
+**Home** page (Buttons in Classic), whatever skin is chosen, and changing the skin leaves the page where it is; the switch holds until you quit the app. It never changes a profile.
 
 - **Basic** has the Buttons, Lights, Alarms, Screen & clock, Axes, Test and Skins pages, and leaves out the rarely changed
   settings: keystroke, dataref and wait steps and empty held and released sections, blank alarms and trigger

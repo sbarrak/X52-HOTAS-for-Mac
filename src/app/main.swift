@@ -152,7 +152,7 @@ final class Model: ObservableObject {
         loginItem = SMAppService.mainApp.status == .enabled
         revision = -1
         reloadSkins()
-        if timer == nil { overview = false; tab = 6 }   // the app opening (not a change of X-Plane folder): Buttons, on a page
+        if timer == nil { overview = skin.hasHome; tab = 6 }   // the app opening (not a change of X-Plane folder): Home, or Buttons where the skin has no Home
         listDone = 0
         tick()
         schedule(0.05)
