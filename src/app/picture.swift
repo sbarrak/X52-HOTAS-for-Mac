@@ -217,10 +217,14 @@ private struct ClipUnlessShadowed: ViewModifier {
 struct SidePicker: View {
     @ObservedObject var m: Model
     var body: some View {
-        Picker("Side", selection: Binding(get: { m.side }, set: { m.side = $0 })) {
-            ForEach(DeviceSide.allCases, id: \.self) { Text($0.title).tag($0) }
+        if SqueezeLook.controlsOn {
+            SqueezePicker(titles: DeviceSide.allCases.map { $0.title }, selection: Binding(get: { m.side.rawValue }, set: { m.side = DeviceSide(rawValue: $0) ?? .stick }), label: "Side")
+        } else {
+            Picker("Side", selection: Binding(get: { m.side }, set: { m.side = $0 })) {
+                ForEach(DeviceSide.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .labelsHidden().pickerStyle(.segmented).fixedSize()
         }
-        .labelsHidden().pickerStyle(.segmented).fixedSize()
     }
 }
 

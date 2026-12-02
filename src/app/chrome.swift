@@ -102,11 +102,17 @@ struct UndoDeleteButton: View {
 struct ViewSwitch: View {
     @ObservedObject var m: Model
     var body: some View {
-        Picker("View", selection: Binding(get: { m.advanced }, set: { m.setAdvanced($0) })) {
-            Text("Basic").tag(false)
-            Text("Advanced").tag(true)
+        Group {
+            if SqueezeLook.controlsOn {
+                SqueezePicker(titles: ["Basic", "Advanced"], selection: Binding(get: { m.advanced ? 1 : 0 }, set: { m.setAdvanced($0 == 1) }), label: "View")
+            } else {
+                Picker("View", selection: Binding(get: { m.advanced }, set: { m.setAdvanced($0) })) {
+                    Text("Basic").tag(false)
+                    Text("Advanced").tag(true)
+                }
+                .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("View")
+            }
         }
-        .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("View")
         .help("Basic shows the everyday settings, Advanced shows everything. Your profiles are not changed.")
     }
 }

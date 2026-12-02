@@ -1,4 +1,5 @@
 #include <cctype>
+#include <cstdio>
 #include "bridge.h"
 
 #include <algorithm>
@@ -17,6 +18,7 @@
 #include "../core/refresh.h"
 #include "../core/search.h"
 #include "../core/skin.h"
+#include "../core/squeeze.h"
 #include "../core/catalog.h"
 #include "../core/docxfill.h"
 #include "../core/manual.h"
@@ -196,6 +198,18 @@ int x52_see_through(int saved) { return seeThroughPercent(saved); }
 const char* x52_first_skin(const char* saved, int used_before) {
     static std::string s;
     s = firstSkin(saved ? saved : "", used_before != 0);
+    return s.c_str();
+}
+const char* x52_squeeze(const char* built_in, const char* local, const char* layout) {
+    static std::string s;
+    std::string key = squeezeKey(layout ? layout : "");
+    if (key.empty()) { s.clear(); return s.c_str(); }
+    SqueezeValues v = squeezeValues(built_in ? built_in : "", local ? local : "", key);
+    char head[160];
+    std::snprintf(head, sizeof head, "%.4f\t%.4f\t%.4f\t%.4f\t", v.thinness, v.area, v.fade, v.duration);
+    char tail[160];
+    std::snprintf(tail, sizeof tail, "\t%.4f\t%.4f\t%.4f\t%.4f", v.tint, v.border, v.borderOpacity, v.distortion);
+    s = std::string(head) + v.frost + tail;
     return s.c_str();
 }
 const char* x52_setup_guides_dir(void) {

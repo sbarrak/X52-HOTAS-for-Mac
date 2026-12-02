@@ -91,10 +91,10 @@ private struct HomePage: View {
                         Image(systemName: "chevron.left").font(.system(size: 15, weight: .bold))
                         Text("Home").font(.system(.headline, design: .rounded))
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.black.opacity(0.85))
                     .padding(.leading, 12).padding(.trailing, 15).frame(height: 42)
-                    .background(Capsule().fill(Color.skinAccent))
-                    .shadow(color: Color.skinAccent.opacity(0.4), radius: 5, y: 2)
+                    .background(Capsule().fill(Color.homeButton))
+                    .shadow(color: Color.homeButton.opacity(0.45), radius: 5, y: 2)
                     .contentShape(Capsule())
                 }
                     .buttonStyle(.plain).fixedSize()
@@ -204,12 +204,16 @@ private struct HomeBoard: View {
                 Text("YOUR X52 PRO").font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(.white.opacity(0.55))
                 StickScreen(lines: m.screen)
                 // The mode the stick's dial is in; the dial is on the stick.
-                HStack(spacing: 2) {
-                    ForEach(1...3, id: \.self) { n in
-                        Text("Mode \(n)").font(.callout.weight(m.mode == n ? .semibold : .regular))
-                            .foregroundStyle(.white.opacity(m.mode == n ? 1 : 0.6))
-                            .frame(width: 62, height: 24)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(m.mode == n ? Color.skinAccent : Color.white.opacity(0.08)))
+                // The words are plain text; only the contour behind them, with glass inside, marks the mode and travels.
+                ZStack(alignment: .topLeading) {
+                    SqueezeContour(count: 3, selected: m.mode - 1, width: 62, height: 24, gap: 2, radius: 12,
+                                   accent: .skinAccent, layout: "home")
+                    HStack(spacing: 2) {
+                        ForEach(1...3, id: \.self) { n in
+                            Text("Mode \(n)").font(.callout.weight(m.mode == n ? .semibold : .regular))
+                                .foregroundStyle(.white.opacity(m.mode == n ? 1 : 0.6))
+                                .frame(width: 62, height: 24)
+                        }
                     }
                 }
                 .accessibilityElement(children: .ignore).accessibilityLabel("Stick mode \(m.mode)")
@@ -433,5 +437,15 @@ private struct ResponseCurve: View {
             context.stroke(curve, with: .color(.skinAccent), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
         }
         .accessibilityHidden(true)
+    }
+}
+
+extension Color {
+    /// The Home button: a soft colour opposite the skin's accent on the colour wheel, so it stands out from the theme.
+    static var homeButton: Color {
+        let c = NSColor(skinAccent).usingColorSpace(.sRGB) ?? NSColor.systemBlue
+        var h: CGFloat = 0, sat: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.getHue(&h, saturation: &sat, brightness: &b, alpha: &a)
+        return Color(hue: Double((h + 0.5).truncatingRemainder(dividingBy: 1)), saturation: 0.45, brightness: 0.96)
     }
 }

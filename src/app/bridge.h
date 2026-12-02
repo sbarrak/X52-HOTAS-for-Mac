@@ -325,6 +325,9 @@ const char* x52_feedback_url(const char* app, const char* macos);
 int x52_see_through(int saved);
 // The skin to open with: `saved` ("" when none was ever chosen), else Glass Cockpit for a new user.
 const char* x52_first_skin(const char* saved, int used_before);
+// The squeeze selector's values for a skin layout, tab-separated: thinness, area, fade, duration, frost, tint, border,
+// border opacity, distortion. `built_in` and `local` are the values files' texts; "" for a layout without the selector.
+const char* x52_squeeze(const char* built_in, const char* local, const char* layout);
 const char* x52_skins_dir(void);
 // Places the numbers beside a stick picture (core/callouts.h): `anchors` and `out` hold x, y pairs.
 void x52_callouts(const double* anchors, int count, double left, double right, double split, double height,

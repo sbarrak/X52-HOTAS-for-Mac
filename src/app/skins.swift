@@ -134,6 +134,7 @@ extension Model {
     /// Light or dark for every window of the app, and a window no smaller than the layout needs.
     func applySkin() {
         Color.skinAccent = Color.accentSkin(self)
+        SqueezeLook.controlsOn = skin.layout == "glass"  
         Color.onSkinAccent = Color.onAccentSkin(self)
         FocusGlow.shared.colour = Color.tint(skin.accent).map { NSColor($0) } ?? .controlAccentColor
         skinApplied = true
@@ -161,6 +162,7 @@ extension Model {
 
     /// Opens a page.
     func open(_ number: Int) {
+        if number == 9 { (NSApp.delegate as? AppDelegate)?.openSkinsWindow(); return }   // the skins have a window of their own
         slides = true
         slideForward = overview || position(number) >= position(tab)
         overview = false
@@ -340,10 +342,19 @@ private struct AppearanceChooser: View {
 
 struct SkinsTab: View {
     @ObservedObject var m: Model
+    var close: (() -> Void)? = nil   // in a window of its own: the button that closes it
     @Environment(\.colorScheme) private var scheme
     @FocusState private var gridFocused: Bool
     private static let columns = 4
     var body: some View {
+        VStack(spacing: 10) {
+            scrolling
+            if let close = close {
+                HStack { Spacer(); Button("Close", action: close).keyboardShortcut(.cancelAction) }
+            }
+        }
+    }
+    private var scrolling: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("A skin changes how the window looks. Every skin has the same pages, and your profiles stay as they are.")
@@ -352,7 +363,9 @@ struct SkinsTab: View {
                     Text(m.skinNotice).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
                 AppearanceChooser(m: m)
-                if !m.skin.seeThrough.isEmpty { SeeThroughSlider() }
+                // Its room stays when it is not shown, so the cards below do not jump when a see-through skin is chosen.
+                SeeThroughSlider().opacity(m.skin.seeThrough.isEmpty ? 0 : 1)
+                    .allowsHitTesting(!m.skin.seeThrough.isEmpty).accessibilityHidden(m.skin.seeThrough.isEmpty)
                 // Four in a row in every skin, so each keeps its place wherever the skin puts its menu.
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150, maximum: 240), spacing: 12), count: Self.columns),
                           alignment: .leading, spacing: 12) {
@@ -402,6 +415,7 @@ struct SkinsTab: View {
                 HStack(spacing: 6) {
                     Text(skin.name).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: 2)
+                    if squeezeConfigurable(skin.layout) { Color.clear.frame(width: 24, height: 1) }   // room for the cog
                     Image(systemName: chosen ? "checkmark.circle.fill" : "circle").accessibilityHidden(true)
                 }
                 .foregroundStyle(Self.reads(on: skin.accent))
@@ -426,6 +440,19 @@ struct SkinsTab: View {
             .opacity(gridFocused && m.skinCursor == skin.folder ? 1 : 0).allowsHitTesting(false))
         .accessibilityLabel("\(skin.name). \(usable ? skin.summary : "Cannot be used")")
         .accessibilityAddTraits(chosen ? .isSelected : [])
+        // The cog is beside the choice circle, for the skins that have settings.
+        .overlay(alignment: .topTrailing) {
+            if usable && squeezeConfigurable(skin.layout) {
+                Button { SqueezeConfig.shared.open(layout: skin.layout, skinName: skin.name) } label: {
+                    Image(systemName: "gearshape.fill").foregroundStyle(Self.reads(on: skin.accent)).frame(width: 28, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 32)
+                .help("Movement of the contour")
+                .accessibilityLabel("Settings for \(skin.name): movement of the contour")
+            }
+        }
     }
     private static func reads(on accent: String) -> Color {
         guard accent.count == 7, let v = UInt32(accent.dropFirst(), radix: 16) else { return .white }
