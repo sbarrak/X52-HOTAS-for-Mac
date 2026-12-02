@@ -168,14 +168,22 @@ private struct WeaponStation: View {
         m.open(6)
     }
 
+    /// A weapon takes the same part of its station at any window size, so it grows and shrinks with the window.
+    private func scaled<Picture: View>(_ picture: Picture) -> some View {
+        GeometryReader { room in
+            picture.frame(width: room.size.width * 0.68, height: room.size.height * 0.72)
+                .frame(width: room.size.width, height: room.size.height)
+        }
+    }
+
     private func picture(none: Bool) -> some View {
-        Group {
+        scaled(Group {
             if let image = weapon.picture {
                 Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
             } else {
                 Color.clear
             }
-        }
+        })
         .saturation(none ? 0 : 1)
         .opacity(none ? 0.35 : 1)
         .accessibilityHidden(true)
@@ -198,9 +206,9 @@ private struct WeaponStation: View {
             if let image = weapon.picture {
                 // The weapon itself lights up, in its own shape.
                 VStack(spacing: 3) {
-                    Image(nsImage: image).resizable().renderingMode(.template).aspectRatio(contentMode: .fit)
+                    scaled(Image(nsImage: image).resizable().renderingMode(.template).aspectRatio(contentMode: .fit)
                         .foregroundStyle(HUD.amber.opacity(0.75))
-                        .shadow(color: HUD.amber, radius: 14)
+                        .shadow(color: HUD.amber, radius: 14))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     // The words' room, so the light lies on the picture.
                     wordsRoom

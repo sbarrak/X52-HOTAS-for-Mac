@@ -50,7 +50,8 @@ buttons), so the symbols follow the profile instead of fixed buttons.
   `sim/weapons/fire_any_armed` or the F-14's `laminar/f14/wpns/fwd_weapon_trigger` (missile), or
   `sim/weapons/fire_air_to_ground` (bomb). A button that fires by other means is not recognised.
 - Changed again 2026-12-02: the weapons are the maintainer's pictures (missile, aircraft cannon, bomb; transparent
-  margins trimmed), shown large, with no movement. While its button is held the triggered weapon **flashes** amber,
+  margins trimmed), each taking about two thirds of its station so it grows and shrinks with the window; the panel's height follows the window's width (made
+  smaller than first built, on the maintainer's word), with no movement. While its button is held the triggered weapon **flashes** amber,
   about three times a second, and reads AWAY or FIRING; a short tap flashes for 0.8 s.
 - Clicking a station opens Buttons at its button (without one, Buttons as it was); it does not fire.
 - Without a stick the weapons rest and the panel says No stick.

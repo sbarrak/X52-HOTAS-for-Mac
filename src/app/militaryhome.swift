@@ -18,11 +18,13 @@ struct MilitaryHome: View {
 
     var body: some View {
         GeometryReader { space in
-            // Banner, armament and tiles share the height there is; the weapons take the most of what is spare.
-            let banner = max(136, min(190, (space.size.height * 0.25).rounded(.down)))
-            let tiles = max(162, min(220, (space.size.height * 0.29).rounded(.down)))
-            let weapons = max(216, min(440, space.size.height - banner - tiles - 2 * gap))
+            // Banner, armament and tiles share the height there is. The armament's height follows the window's width, as
+            // the weapons' size does, so its stations keep their shape.
             let width = min(1500, space.size.width)
+            let banner = max(136, min(210, (space.size.height * 0.25).rounded(.down)))
+            let tiles = max(162, min(240, (space.size.height * 0.29).rounded(.down)))
+            let room = space.size.height - banner - tiles - 2 * gap
+            let weapons = max(216, min((width * 0.21).rounded(.down), room))
             let column = ((width - 4 * gap) / 5).rounded(.down)
             ScrollView {
                 VStack(spacing: gap) {
