@@ -34,6 +34,7 @@ struct PageBadge: View {
 /// The plugin's switch on the board: one large round button, green when the plugin is on and red when it is off.
 struct PowerButton: View {
     @ObservedObject var m: Model
+    var size: CGFloat = 62
     var body: some View {
         let colour: Color = m.pluginEnabled ? .green : .red
         Button {
@@ -41,9 +42,9 @@ struct PowerButton: View {
             m.tick()
         } label: {
             Image(systemName: "power")
-                .font(.system(size: 28, weight: .bold))
+                .font(.system(size: (size * 0.45).rounded(), weight: .bold))
                 .foregroundStyle(.white)
-                .frame(width: 62, height: 62)
+                .frame(width: size, height: size)
                 .background(Circle().fill(colour))
                 .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
                 .padding(4)
