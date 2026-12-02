@@ -653,6 +653,11 @@ int x52_button_count(int mode, int pinkie) {
 }
 int x52_bind_exists(int b, int l) { const Binding* x = bindAt(b, l); return x && !x->empty() ? 1 : 0; }
 
+int x52_bind_layer(int b, int l) {
+    const Binding* x = agent && okBind(b, l) ? agent->profile().find(b, l) : nullptr;
+    return x ? x->layer : -1;
+}
+
 const char* x52_bind_summary(int b, int l) {
     static std::string s;
     s.clear();

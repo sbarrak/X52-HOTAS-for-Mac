@@ -186,6 +186,7 @@ struct AxisBar: View {
 struct StickPad: View {
     let x: Double?
     let y: Double?
+    var colour = Color.blue
     var body: some View {
         GeometryReader { pad in
             let side = min(pad.size.width, pad.size.height), dot: CGFloat = 14
@@ -194,7 +195,7 @@ struct StickPad: View {
                 Rectangle().fill(Color.primary.opacity(0.16)).frame(width: 1, height: max(0, side - 10)).offset(x: side / 2, y: 5)
                 Rectangle().fill(Color.primary.opacity(0.16)).frame(width: max(0, side - 10), height: 1).offset(x: 5, y: side / 2)
                 if let x = x, let y = y {
-                    Bead(colour: .blue, size: dot, halo: 4).offset(x: x * (side - dot), y: y * (side - dot))
+                    Bead(colour: colour, size: dot, halo: 4).offset(x: x * (side - dot), y: y * (side - dot))
                 }
             }
             .frame(width: side, height: side)

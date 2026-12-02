@@ -110,7 +110,8 @@ struct HangarWindow: View {
             }
             Divider()
             VStack(alignment: .leading, spacing: 8) {
-                StatusStrip(m: m, pluginNote: true)
+                // Home leaves out the ready-made notice and the like; an error still shows.
+                if !m.liveHome || !m.error.isEmpty { StatusStrip(m: m, pluginNote: true) }
                 PageContent(m: m).environment(\.stageShown, true)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
@@ -163,20 +164,27 @@ private struct HangarStage: View {
             PictureKey()
             HStack(spacing: 12) {
                 StickScreen(lines: m.screen)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(str(x52_button_name(button))).font(.title3.weight(.semibold))
-                    Text("Button \(m.btn) · \(str(x52_layer_name(layer)))").font(.callout).foregroundStyle(.secondary)
-                    Text(action.isEmpty ? "No action" : action).font(.callout)
-                        .foregroundStyle(action.isEmpty ? Color.secondary : Color.skinAccent)
+                // Home says what the button does in every mode, beside the stage.
+                if !m.liveHome {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(str(x52_button_name(button))).font(.title3.weight(.semibold))
+                        Text("Button \(m.btn) · \(str(x52_layer_name(layer)))").font(.callout).foregroundStyle(.secondary)
+                        Text(action.isEmpty ? "No action" : action).font(.callout)
+                            .foregroundStyle(action.isEmpty ? Color.secondary : Color.skinAccent)
+                    }
+                    .lineLimit(1)
+                    .accessibilityElement(children: .combine)
+                    Spacer(minLength: 0)
                 }
-                .lineLimit(1)
-                .accessibilityElement(children: .combine)
-                Spacer(minLength: 0)
             }
             .padding(.horizontal, 16).padding(.bottom, 12)
         }
         .onChange(of: m.btn) { now in
             if !m.side.places.contains(where: { $0.0 == now }), let other = DeviceSide.of(now) { m.side = other }
+        }
+        // On Home the stage turns to the control just pressed, also when it is the one already chosen.
+        .onChange(of: m.pressedAt) { _ in
+            if m.liveHome && !m.side.places.contains(where: { $0.0 == m.pressed }), let other = DeviceSide.of(m.pressed) { m.side = other }
         }
         // The screen and what dims it are on the throttle.
         .onChange(of: m.tab) { now in if now == 3 || now == 5 { m.side = .throttle } }

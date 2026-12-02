@@ -121,13 +121,11 @@ the pages fade with it, so the higher it is, the more of what lies behind compet
 **Reduce Transparency** on (System Settings > Accessibility > Display), both are solid. With **Reduce Motion** on,
 nothing in the app slides or fades.
 
-**The Home page.** Every skin but Classic has a Home page, first in its list of pages (the house icon): the stick and
-throttle around the stick's screen with the plugin switch, and a card for every page with a small picture of what is
-in it; a click opens the page. Home Base shows it as its board; in the other skins it takes a page's place, so the
-dock, sidebar or groups stay as they are. Hangar, which always shows the stick, shows round gauges instead (buttons
-programmed, screen brightness, lights on, the stick's mode). Command-[ goes Home. The app opens on Home.
+**The Home page.** Every skin but Classic has a Home page, first in its list of pages (the house icon). Each skin draws
+its own (below; Home Base shows its board). It takes a page's place, so the dock, sidebar or groups stay as they are.
+Command-[ goes Home. The app opens on Home.
 
-**Crystal's Home** shows the controls instead, in three centred columns: Axes (stick pad and bars, live) over Test
+**Crystal's Home** shows the controls, in three centred columns: Axes (stick pad and bars, live) over Test
 (write on the stick's screen; the control moved last); Buttons (programmed per mode, with and without the pinkie) over
 Screen & clock; Lights / M1, M2 or M3 (rows for stick, base toggles and throttle; a disc of the colours each light has in
 that mode, from the mode's colour or its live lights, alarms not counted; a push turns it on in its colour of that moment,
@@ -149,6 +147,10 @@ counts, Program buttons) and the mode's lights; a strip with the plugin button, 
 the mode's lights; a lamp per alarm) and Stick and screen (GMT and brightness; dead zone and expo; held and moved last;
 Calibrate). The column at the right edge has the stick's screen and mode, the stick's position, bars for the other axes
 and Program buttons.
+
+**Hangar's Home** is a workbench beside the stage: the button last pressed, with what it does in each mode (the stage
+marks it) and Program it; a stick pad and levers for the other axes; the mode's lights; an annunciator panel for the
+alarms; and a strip with the GMT time, brightness, Test and Calibrate.
 
 **The moving contour.** In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
 mode with a contour with glass inside: when the mode changes it travels to the new one and is squeezed thinner where
