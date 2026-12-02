@@ -90,6 +90,14 @@ extension Color {
     /// The chosen skin's colour, and what reads on it, for controls the app draws itself (set by applySkin).
     static var skinAccent = Color.accentColor
     static var onSkinAccent = Color.white
+    /// The bar under a chosen row with white words (search): a pale accent is deepened in both appearances.
+    static var skinSelection = Color.accentColor
+    static func selectionSkin(_ m: Model) -> Color {
+        guard let plain = Color(hex: m.skin.accent) else { return .accentColor }
+        guard isPale(m.skin.accent), let base = NSColor(plain).usingColorSpace(.sRGB) else { return plain }
+        return Color(nsColor: NSColor(hue: base.hueComponent, saturation: min(1, base.saturationComponent + 0.25),
+                                      brightness: base.brightnessComponent * 0.45, alpha: 1))
+    }
     /// What reads on the accent: black on a pale one (as it shows in a dark window), white otherwise.
     static func onAccentSkin(_ m: Model) -> Color {
         guard isPale(m.skin.accent) else { return .white }
@@ -144,6 +152,7 @@ extension Model {
         SqueezeLook.controlsOn = skin.layout == "glass"  
         HUD.on = skin.military
         Color.onSkinAccent = Color.onAccentSkin(self)
+        Color.skinSelection = Color.selectionSkin(self)
         FocusGlow.shared.colour = Color.tint(skin.accent).map { NSColor($0) } ?? .controlAccentColor
         skinApplied = true
         // Classic keeps the Mac's own light and dark, as it always had.
