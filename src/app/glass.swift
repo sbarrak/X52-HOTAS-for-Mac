@@ -97,6 +97,7 @@ func pageTint(_ tab: Int) -> Color {
 
 func pageSubtitle(_ tab: Int) -> String {
     switch tab {
+    case -1: return "Your setup at a glance."
     case 6: return "Give any button an action, for every layer."
     case 8: return "Choose what the stick's screen shows, and in which order."
     case 0: return "A colour for every light, in every mode."
@@ -181,11 +182,11 @@ struct GlassWindow: View {
             Divider()
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    Image(systemName: pageSymbol(m.tab)).font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(pageTint(m.tab)).accessibilityHidden(true)
-                    Text(pageSubtitle(m.tab)).font(.title3).foregroundStyle(.secondary).lineLimit(1)
+                    Image(systemName: pageSymbol(m.shownPage)).font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(pageTint(m.shownPage)).accessibilityHidden(true)
+                    Text(pageSubtitle(m.shownPage)).font(.title3).foregroundStyle(.secondary).lineLimit(1)
                     Spacer(minLength: 12)
-                    if m.tab == 7 || m.tab == 4 {
+                    if !m.overview && (m.tab == 7 || m.tab == 4) {
                         Button { m.openCalibration() } label: { Label("Calibrate stick...", systemImage: "scope") }
                             .fixedSize()
                     }
@@ -204,13 +205,14 @@ struct GlassWindow: View {
             .padding(.horizontal, 16).padding(.top, 10)
             bar
         }
-        .background(GlassBackdrop(tint: pageTint(m.tab)))
+        .background(HomeKey(m: m))
+        .background(GlassBackdrop(tint: pageTint(m.shownPage)))
     }
 
     private var header: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(pageTitle(m.tab)).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Text(pageTitle(m.shownPage)).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
                 Text(profileTitle(m.key)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(minWidth: 150, alignment: .leading)
@@ -283,15 +285,15 @@ private struct GlassStatus: View {
 /// The pages in their groups. The open one shows its name; the others are an icon.
 private struct GlassDock: View {
     @ObservedObject var m: Model
-    private static let groups = [[6], [0, 1, 2], [3, 8, 5], [7, 4], [9]]
+    private static let groups = [[-1], [6], [0, 1, 2], [3, 8, 5], [7, 4], [9]]
     private func step(_ d: Int) {
-        let order = Self.groups.flatMap { $0 }.filter { id in visibleTabs(m.advanced).contains { $0.0 == id } }
-        guard let i = order.firstIndex(of: m.tab) else { return }
+        let order = Self.groups.flatMap { $0 }.filter { id in id == -1 || visibleTabs(m.advanced).contains { $0.0 == id } }
+        guard let i = order.firstIndex(of: m.shownPage) else { return }
         m.open(order[max(0, min(order.count - 1, i + d))])
     }
     var body: some View {
         let tabs = visibleTabs(m.advanced)
-        let shown = Self.groups.map { $0.filter { id in tabs.contains { $0.0 == id } } }.filter { !$0.isEmpty }
+        let shown = Self.groups.map { $0.filter { id in id == -1 || tabs.contains { $0.0 == id } } }.filter { !$0.isEmpty }
         return HStack(spacing: 2) {
             ForEach(Array(shown.enumerated()), id: \.element) { g, group in
                 if g > 0 { Capsule().fill(Color.primary.opacity(0.14)).frame(width: 1, height: 22).padding(.horizontal, 4) }
@@ -304,7 +306,7 @@ private struct GlassDock: View {
     }
     private func item(_ id: Int, _ tabs: [(Int, String)]) -> some View {
         let n = tabs.firstIndex { $0.0 == id } ?? 10
-        let on = m.tab == id
+        let on = m.shownPage == id
         return Button { m.open(id) } label: {
             HStack(spacing: 6) {
                 Image(systemName: pageSymbol(id)).font(.system(size: 16, weight: .semibold))
@@ -318,7 +320,7 @@ private struct GlassDock: View {
         }
         .buttonStyle(.plain).insideStop()
         .pageShortcut(n)
-        .help(pageHelp(pageTitle(id), n))
+        .help(id == -1 ? "Home (Command-[)" : pageHelp(pageTitle(id), n))
         .accessibilityLabel(pageTitle(id))
         .accessibilityAddTraits(on ? .isSelected : [])
     }

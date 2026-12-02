@@ -43,6 +43,7 @@ struct NavigatorWindow: View {
                 page
             }
         }
+        .background(HomeKey(m: m))
         .background(Color.skinGround)
         .ignoresSafeArea()
     }
@@ -65,7 +66,7 @@ struct NavigatorWindow: View {
     private var bar: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(pageTitle(m.tab)).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Text(pageTitle(m.shownPage)).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
                 Text(profileTitle(m.key)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             .frame(minWidth: 130, alignment: .leading)
@@ -77,7 +78,7 @@ struct NavigatorWindow: View {
             UndoRedoButtons(m: m)
             ViewSwitch(m: m)
             ProfileMenu(m: m)
-            if m.tab == 6 {
+            if m.tab == 6 && !m.overview {
                 Button { m.inspectorHidden.toggle() } label: { Image(systemName: "sidebar.right") }
                     .help(m.inspectorHidden ? "Show the button's editor" : "Hide the button's editor")
                     .accessibilityLabel("Button editor")
@@ -89,7 +90,7 @@ struct NavigatorWindow: View {
     }
 
     private var page: some View {
-        let buttons = m.tab == 6
+        let buttons = m.tab == 6 && !m.overview
         return VStack(alignment: .leading, spacing: 8) {
             StatusStrip(m: m, pluginNote: true)
                 .padding(.trailing, buttons ? 14 : 0)

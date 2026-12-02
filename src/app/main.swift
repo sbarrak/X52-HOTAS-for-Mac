@@ -152,7 +152,7 @@ final class Model: ObservableObject {
         loginItem = SMAppService.mainApp.status == .enabled
         revision = -1
         reloadSkins()
-        if timer == nil { overview = false; tab = 6 }   // the app opening (not a change of X-Plane folder): Buttons, on a page
+        if timer == nil { overview = skin.hasHome; tab = 6 }   // the app opening (not a change of X-Plane folder): Home, or Buttons where the skin has no Home
         listDone = 0
         tick()
         schedule(0.05)
@@ -3875,14 +3875,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let width = asked.count == 2 ? asked[0] : max(960, model.skin.minimum.width)
         let height = asked.count == 2 ? asked[1] : max(800, model.skin.minimum.height)
         window?.setContentSize(NSSize(width: width, height: height))
-        if model.skin.startsOnOverview {
+        if model.skin.hasHome {
             model.overview = true
         }
         let all: [(String, Int)] = [("buttons", 6), ("lights", 0), ("live-lights", 1), ("alarms", 2), ("screen", 3),
                                     ("pages", 8), ("master", 5), ("axes", 7), ("test", 4), ("skins", 9)]
         let shots = all.filter { shot in visibleTabs(model.advanced).contains { $0.0 == shot.1 } }
         var n = 0
-        var overviewDrawn = !model.skin.startsOnOverview
+        var overviewDrawn = !model.skin.hasHome
         func next() {
             if !overviewDrawn {
                 overviewDrawn = true

@@ -4,10 +4,11 @@ import AppKit
 import SwiftUI
 
 /// The pages the window offers now, as (number, title).
-func pageTitle(_ tab: Int) -> String { tabList.first { $0.0 == tab }?.1 ?? "" }
+func pageTitle(_ tab: Int) -> String { tab == -1 ? "Home" : tabList.first { $0.0 == tab }?.1 ?? "" }
 
 func pageSymbol(_ tab: Int) -> String {
     switch tab {
+    case -1: return "house"
     case 6: return "target"
     case 0: return "lightbulb"
     case 1: return "waveform.path.ecg"
@@ -182,6 +183,7 @@ struct PageContent: View {
     @ObservedObject var m: Model
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if m.overview { DashboardTab(m: m) } else {
             switch m.tab {
             case 6: ButtonsTab(m: m)
             case 0: LightsTab(m: m)
@@ -193,6 +195,7 @@ struct PageContent: View {
             case 8: PagesTab(m: m)
             case 9: SkinsTab(m: m)
             default: TestTab(m: m)
+            }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -226,7 +229,7 @@ struct SlidingPage: View {
         PageContent(m: m)
             .padding(14)
             .modifier(SlideIn(fromRight: m.slideForward, moving: m.slides))
-            .id(m.tab)
+            .id(m.shownPage)
             .clipped()
     }
 }
@@ -291,6 +294,7 @@ private struct PageIcon: View {
     let tab: Int
     private var colour: Color {
         switch tab {
+        case -1: return .cyan
         case 6: return .blue
         case 0: return .yellow
         case 1: return .green
@@ -318,11 +322,11 @@ private struct PageIcon: View {
 struct SkinPageList: View {
     @ObservedObject var m: Model
     private static let groups: [(String, [Int])] = [
-        ("Program", [6]), ("Lights", [0, 1, 2]), ("Screen", [3, 8, 5]), ("Stick", [7, 4]), ("App", [9])
+        ("Overview", [-1]), ("Program", [6]), ("Lights", [0, 1, 2]), ("Screen", [3, 8, 5]), ("Stick", [7, 4]), ("App", [9])
     ]
     private func step(_ d: Int) {
-        let order = Self.groups.flatMap { $0.1 }.filter { id in visibleTabs(m.advanced).contains { $0.0 == id } }
-        guard let i = order.firstIndex(of: m.tab) else { return }
+        let order = Self.groups.flatMap { $0.1 }.filter { id in id == -1 || visibleTabs(m.advanced).contains { $0.0 == id } }
+        guard let i = order.firstIndex(of: m.shownPage) else { return }
         m.open(order[max(0, min(order.count - 1, i + d))])
     }
     var body: some View {
@@ -330,7 +334,7 @@ struct SkinPageList: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Self.groups, id: \.0) { group in
-                    let ids = group.1.filter { id in tabs.contains { $0.0 == id } }
+                    let ids = group.1.filter { id in id == -1 || tabs.contains { $0.0 == id } }
                     if !ids.isEmpty {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(group.0).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -345,7 +349,7 @@ struct SkinPageList: View {
     }
     private func row(_ id: Int, _ tabs: [(Int, String)]) -> some View {
         let n = tabs.firstIndex { $0.0 == id } ?? 10
-        let on = m.tab == id && !m.overview
+        let on = m.shownPage == id
         // How many rules, alarms and pages of your own the profile has.
         let count = id == 1 ? Int(x52_rule_count()) : id == 2 ? Int(x52_alarm_count()) : id == 8 ? Int(x52_page_count()) : 0
         return Button { m.open(id) } label: {
@@ -365,7 +369,7 @@ struct SkinPageList: View {
         }
         .buttonStyle(.plain).insideStop()
         .pageShortcut(n)
-        .help(pageHelp(pageTitle(id), n))
+        .help(id == -1 ? "Home (Command-[)" : pageHelp(pageTitle(id), n))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

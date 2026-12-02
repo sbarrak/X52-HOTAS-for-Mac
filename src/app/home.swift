@@ -5,7 +5,7 @@ import AppKit
 import SwiftUI
 
 /// The rounded surface a page and a tile sit on.
-private struct HomeCard: ViewModifier {
+struct HomeCard: ViewModifier {
     var radius: CGFloat = 22
     func body(content: Content) -> some View {
         content
@@ -17,7 +17,7 @@ private struct HomeCard: ViewModifier {
 }
 
 /// A page's symbol on a square of the skin's colour.
-private struct PageBadge: View {
+struct PageBadge: View {
     let symbol: String
     var size: CGFloat = 24
     var colour = Color.skinAccent
@@ -147,7 +147,7 @@ struct PageKeys: View {
     }
 }
 
-private struct HomeBoard: View {
+struct HomeBoard: View {
     @ObservedObject var m: Model
     @FocusState private var tile: Int?
     private let columns = 5
@@ -196,7 +196,7 @@ private struct HomeBoard: View {
         .zIndex(1)
     }
 
-    private var hero: some View {
+    var hero: some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         return HStack(spacing: 8) {
             device(.throttle)
@@ -242,7 +242,7 @@ private struct HomeBoard: View {
             .help("Program the buttons")
     }
 
-    private var status: some View {
+    var status: some View {
         VStack(alignment: .leading, spacing: 12) {
             Spacer(minLength: 0)
             HStack(spacing: 14) {
@@ -274,8 +274,8 @@ private struct HomeBoard: View {
         .modifier(HomeCard(radius: 24))
     }
 
-    private var mode: Int { max(1, min(3, m.mode)) }
-    private var programmed: Int { (1...51).filter { !str(x52_bind_summary(Int32($0), Int32(mode))).isEmpty }.count }
+    var mode: Int { max(1, min(3, m.mode)) }
+    var programmed: Int { (1...51).filter { !str(x52_bind_summary(Int32($0), Int32(mode))).isEmpty }.count }
 
     private func tileView(_ i: Int, _ page: Int?) -> some View {
         let position = page.flatMap { p in visibleTabs(m.advanced).firstIndex { $0.0 == p } }
@@ -315,7 +315,7 @@ private struct HomeBoard: View {
     }
 
     /// A small picture of the page, from the profile in use and the stick.
-    @ViewBuilder private func preview(_ page: Int?) -> some View {
+    @ViewBuilder func preview(_ page: Int?) -> some View {
         switch page {
         case 6?:
             VStack(alignment: .leading, spacing: 6) {
