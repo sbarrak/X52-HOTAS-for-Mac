@@ -341,6 +341,8 @@ private struct AppearanceChooser: View {
 struct SkinsTab: View {
     @ObservedObject var m: Model
     @Environment(\.colorScheme) private var scheme
+    @FocusState private var gridFocused: Bool
+    private static let columns = 4
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -352,10 +354,16 @@ struct SkinsTab: View {
                 AppearanceChooser(m: m)
                 if !m.skin.seeThrough.isEmpty { SeeThroughSlider() }
                 // Four in a row in every skin, so each keeps its place wherever the skin puts its menu.
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150, maximum: 240), spacing: 12), count: 4),
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150, maximum: 240), spacing: 12), count: Self.columns),
                           alignment: .leading, spacing: 12) {
                     ForEach(m.skins) { card($0) }
                 }
+                // One Tab stop for the cards: the arrows move over them, Space or Return chooses (a choice changes the
+                // whole window, so the arrows only point).
+                .arrowKeys(left: { point(-1) }, right: { point(1) }, up: { point(-Self.columns) }, down: { point(Self.columns) },
+                           activate: { if let at = m.skins.first(where: { $0.folder == m.skinCursor }), at.error.isEmpty { m.chooseSkin(at.folder) } })
+                .focused($gridFocused)
+                .onChange(of: gridFocused) { now in if now { m.skinCursor = m.skin.folder } }
                 HStack {
                     Button("Open skins folder") { m.openSkinsFolder() }
                     Button("Read the folder again") { m.reloadSkins() }
@@ -369,6 +377,12 @@ struct SkinsTab: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { m.reloadSkins() }
+    }
+    /// Moves the arrow keys' place over the cards, one step or one row, and stays where it is at an edge.
+    private func point(_ by: Int) {
+        guard let from = m.skins.firstIndex(where: { $0.folder == m.skinCursor }) ?? m.skins.firstIndex(where: { $0.folder == m.skin.folder }) else { return }
+        let to = from + by
+        if m.skins.indices.contains(to) { m.skinCursor = m.skins[to].folder }
     }
     /// A skin's button, in that skin's own colours: light or dark, with its accent.
     private func card(_ skin: SkinInfo) -> some View {
@@ -406,8 +420,10 @@ struct SkinsTab: View {
                                                                      lineWidth: chosen ? 3 : 1))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).insideStop()
         .disabled(!usable)
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+            .opacity(gridFocused && m.skinCursor == skin.folder ? 1 : 0).allowsHitTesting(false))
         .accessibilityLabel("\(skin.name). \(usable ? skin.summary : "Cannot be used")")
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }

@@ -986,23 +986,6 @@ int x52_used_before(const char* home, int has_preferences) {
     return stat(support.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
 
-int x52_hidden_settings(int tab) {
-    if (!agent) return 0;
-    const Profile p = agent->profile(), d;
-    if (tab == 0) return p.brightLights.active();
-    if (tab == 3)
-        return p.brightScreen.active() || p.modeBannerMs != d.modeBannerMs || p.clutchLatched != d.clutchLatched ||
-               p.dial.on != d.dial.on || p.dial.factor != d.dial.factor;
-    if (tab == 7) {
-        const AxisSettings &a = p.axes, &b = d.axes;
-        return a.smoothingMs != b.smoothingMs || a.damping != b.damping || a.lowerRotary.deadzone != b.lowerRotary.deadzone ||
-               a.upperRotary.deadzone != b.upperRotary.deadzone || a.slider.deadzone != b.slider.deadzone ||
-               a.lowerFrom != b.lowerFrom || a.lowerTo != b.lowerTo || a.upperFrom != b.upperFrom || a.upperTo != b.upperTo ||
-               a.zoomSteps != b.zoomSteps || a.wheelZoomSteps != b.wheelZoomSteps;
-    }
-    return 0;
-}
-
 namespace {
 // The search's lines; tabs and line breaks inside a name become spaces.
 std::string searchLines(const std::vector<SearchItem>& items, const std::vector<int>& which) {
