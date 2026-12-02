@@ -195,6 +195,10 @@ travelling.
 
 ![Home Base: a picture of the stick and throttle, the plugin switch and a tile for every page](docs/images/skin-home.png)
 
+**Military**, on its Home page with the F-4 profile.
+
+![Military: camouflage behind head-up display panels, with the stick and throttle, the armament display and five live tiles](docs/images/skin-military.png)
+
 **Classic**
 
 ![Classic: the pages in a row under the controls](docs/images/skin-classic.png)

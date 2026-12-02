@@ -243,7 +243,12 @@ struct SkinBackdrop: View {
     @ObservedObject var m: Model
     @Environment(\.seeThrough) private var through
     var body: some View {
-        if !through.kind.isEmpty || m.skin.military {
+        if m.skin.military {
+            // The words of these windows lie on the ground itself: a panel's shade goes over the whole camouflage,
+            // never a solid one, so the camouflage stays in sight.
+            GlassBackdrop(tint: Color.accentSkin(m))
+                .overlay(HUD.panel.opacity(HUD.opacity(min(through.cover, 0.7))).ignoresSafeArea().allowsHitTesting(false))
+        } else if !through.kind.isEmpty {
             GlassBackdrop(tint: Color.accentSkin(m))
         } else {
             solid
@@ -287,6 +292,14 @@ struct SkinPane: ViewModifier {
     }
 }
 
+/// Why the choice is greyed out; other skins get no tooltip at all, rather than an empty one.
+private struct AlwaysDarkHint: ViewModifier {
+    let on: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if on { content.help("Military is always dark") } else { content }
+    }
+}
+
 /// Auto, Light or Dark as three small pictures of a window, as in the Mac's own settings.
 private struct AppearanceChooser: View {
     @ObservedObject var m: Model
@@ -305,7 +318,7 @@ private struct AppearanceChooser: View {
             .arrowKeys(left: { step(-1) }, right: { step(1) })
             .disabled(m.skin.military)
             .opacity(m.skin.military ? 0.5 : 1)
-            .help(m.skin.military ? "Military is always dark" : "")
+            .modifier(AlwaysDarkHint(on: m.skin.military))
         }
     }
     private func choice(_ value: String, _ title: String) -> some View {

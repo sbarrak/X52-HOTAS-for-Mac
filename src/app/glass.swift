@@ -270,7 +270,7 @@ private struct HUDStrip: ViewModifier {
     let on: Bool
     @Environment(\.seeThrough) private var through
     func body(content: Content) -> some View {
-        content.background(on ? HUD.panel.opacity(through.cover) : Color.clear)
+        content.background(on ? HUD.panel.opacity(HUD.opacity(through.cover)) : Color.clear)
     }
 }
 private struct HUDPage: ViewModifier {

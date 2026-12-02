@@ -23,7 +23,8 @@ react when pressed.
 - **Background:** camouflage in dark green, olive and beige, behind every page and the calibration and pages-editor
   windows. The maintainer's picture, filling the window, with a light dark wash so panels and words stand out. It covers the desktop; this skin's window is not see-through to the desktop.
 - **Panels:** dark and slightly see-through, so the camouflage shows faintly. The See-through slider (0 to 70 %,
-  starts at 30 %, shared with Crystal and Frost) sets how much. With Reduce Transparency they are solid.
+  starts at 30 %, shared with Crystal and Frost) sets how much; above 30 % the panels thin more slowly, to 0.55 at
+  the most, so grey words stay readable. With Reduce Transparency they are solid.
 - **HUD:** one phosphor green for accents and the dock, amber and red only for warnings and firing; thin borders with
   corner brackets on panels; capital monospaced lettering for headings, tile titles and armament labels. The shared
   pages keep their normal text, so nothing changes width or gets harder to read.
@@ -54,7 +55,7 @@ buttons), so the symbols follow the profile instead of fixed buttons.
   smaller than first built, on the maintainer's word), with no movement. While its button is held the triggered weapon **flashes** amber,
   about three times a second, and reads AWAY or FIRING; a short tap flashes for 0.8 s.
 - Clicking a station opens Buttons at its button (without one, Buttons as it was); it does not fire.
-- Without a stick the weapons rest and the panel says No stick.
+- Without a stick the weapons rest, and the panel and each weapon say No stick.
 - With Reduce Motion it does not flash: the station stays lit and reads AWAY or FIRING.
 - Each station is a keyboard stop, and VoiceOver reads the weapon, buttons, action and whether it is held.
 - Animation runs only while something is held or finishing; at rest the panel costs nothing extra.

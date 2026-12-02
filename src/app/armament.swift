@@ -39,26 +39,57 @@ private enum Armament: Int {
     var picture: NSImage? { Self.pictures[rawValue] }
 }
 
-/// What a button does now: in the stick's mode, with the pinkie while it is held, Any mode included.
-private struct WeaponOrders {
-    var action = ""
+/// A weapon of the armament display (numbered as in x52_weapon_buttons): the buttons that fire it now and what the
+/// first one does, whether one is held, and how often they went down.
+struct WeaponState: Equatable {
+    var buttons: [Int] = []
+    var names = ""         // of the buttons
+    var action = ""        // the first button's, with its hold action
     var hold = ""
     var layer = 1          // where Buttons opens to change it
+    var down = false
+    var presses = 0
+}
 
-    init(_ m: Model, _ button: Int) {
-        let mode = max(1, min(3, m.mode))
+/// Reads the weapons. Which buttons fire them and what they do can only change with the profile, the stick's mode or
+/// the pinkie, so that is looked up then; every other refresh reads the buttons alone.
+final class ArmamentReader {
+    private var asked = [-1]
+    private var orders: [WeaponState] = []
+
+    func read(revision: Int, mode: Int, shift: Bool) -> [WeaponState] {
+        let now = [revision, mode, shift ? 1 : 0]
+        if now != asked {
+            asked = now
+            orders = (0..<3).map { Self.lookUp($0, mode: mode, shift: shift) }
+        }
+        return orders.map { weapon in
+            var weapon = weapon
+            weapon.down = weapon.buttons.contains { x52_button_down(Int32($0)) != 0 }
+            weapon.presses = weapon.buttons.reduce(0) { $0 + Int(x52_button_presses(Int32($1))) }
+            return weapon
+        }
+    }
+
+    private static func lookUp(_ weapon: Int, mode: Int, shift: Bool) -> WeaponState {
+        var found = WeaponState()
+        found.buttons = str(x52_weapon_buttons(Int32(weapon))).split(separator: " ").compactMap { Int($0) }
+        found.names = found.buttons.map { str(x52_button_name(Int32($0))) }.joined(separator: " · ")
+        guard let first = found.buttons.first else { return found }
+        let mode = max(1, min(3, mode))
         // With the pinkie held, a mode without a pinkie shift still does its plain action.
-        let wanted = m.shift && x52_button_count(Int32(mode), 1) >= 0 ? mode + 3 : mode
-        let b = Int32(button)
-        let found = Int(x52_bind_layer(b, Int32(wanted)))
-        layer = found >= 0 ? found : wanted
-        guard found >= 0 else { return }
-        let l = Int32(found)
-        action = str(x52_bind_summary(b, l))
+        let wanted = shift && x52_button_count(Int32(mode), 1) >= 0 ? mode + 3 : mode
+        let b = Int32(first)
+        let layer = Int(x52_bind_layer(b, Int32(wanted)))
+        found.layer = layer >= 0 ? layer : wanted
+        guard layer >= 0 else { return found }
+        let l = Int32(layer)
+        found.action = str(x52_bind_summary(b, l))
         if x52_step_count(b, l, 1) > 0 {
             let held = str(x52_bind_label(b, l, 1))
-            hold = "Hold: \(held.isEmpty ? "an action" : held)"
+            found.hold = "Hold: \(held.isEmpty ? "an action" : held)"
         }
+        return found
     }
 }
 
@@ -123,19 +154,21 @@ private struct WeaponStation: View {
 
     var body: some View {
         // Which buttons they are is the profile's, known with or without a stick.
-        let buttons: [Int] = m.weapons.count == 3 ? m.weapons[weapon.rawValue].buttons : []
+        let read: WeaponState? = m.weapons.count == 3 ? m.weapons[weapon.rawValue] : nil
+        let buttons: [Int] = read?.buttons ?? []
         let none = buttons.isEmpty
+        let away = !m.connected
         let hot = flash.began != nil
         let held = state?.down ?? false
-        let word: String = hot ? weapon.busyWord : none ? "NONE" : "READY"
-        let wordColour: Color = hot ? HUD.amber : none ? Color.secondary : HUD.green
-        let names: String = none ? "None" : buttons.map { str(x52_button_name(Int32($0))) }.joined(separator: " · ")
-        let orders: WeaponOrders? = buttons.first.map { WeaponOrders(m, $0) }
-        let does: String = orders?.action ?? "No button assigned"
-        let hold: String = orders?.hold ?? ""
+        // Without a stick nothing is ready, whatever the profile gives it.
+        let word: String = hot ? weapon.busyWord : none ? "NONE" : away ? "NO STICK" : "READY"
+        let wordColour: Color = hot || (away && !none) ? HUD.amber : none ? Color.secondary : HUD.green
+        let names: String = none ? "None" : read?.names ?? ""
+        let does: String = none ? "No button assigned" : read?.action ?? ""
+        let hold: String = read?.hold ?? ""
         let spoken: String = "\(weapon.name): \(none ? "no button assigned" : "\(names), \(does)")" + (hold.isEmpty ? "" : ", \(hold)")
         let tip: String = spoken + (none ? "\nClick to open Buttons" : "\nClick to program this button")
-        return Button { open(buttons.first, orders) } label: {
+        return Button { open(read) } label: {
             VStack(spacing: 3) {
                 picture(none: none)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -153,17 +186,17 @@ private struct WeaponStation: View {
         .help(tip)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
-        .accessibilityValue(held ? "held" : none ? "none" : "ready")
+        .accessibilityValue(held ? "held" : none ? "none" : away ? "no stick" : "ready")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { open(buttons.first, orders) }
+        .accessibilityAction { open(read) }
         .onAppear { flash.follow(state) }
         .onChange(of: state) { now in flash.follow(now) }
     }
 
-    private func open(_ button: Int?, _ orders: WeaponOrders?) {
-        if let button = button, let orders = orders {
+    private func open(_ weapon: WeaponState?) {
+        if let weapon = weapon, let button = weapon.buttons.first {
             m.btn = button
-            m.btnLayer = orders.layer
+            m.btnLayer = weapon.layer
         }
         m.open(6)
     }

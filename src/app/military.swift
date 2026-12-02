@@ -42,10 +42,16 @@ struct HUDBrackets: View {
 extension HUD {
     static let radius: CGFloat = 5
 
+    /// How solid a dark panel is at what the See-through slider leaves (`cover`, 1 to 0.3). Towards the clear end it
+    /// thins more slowly, to 0.55 at the most see-through, so grey words stay readable over the camouflage's beige.
+    static func opacity(_ cover: Double) -> Double {
+        cover >= 0.7 ? cover : 0.55 + max(0, cover - 0.3) * 0.375
+    }
+
     /// The surface of a panel: dark, and as see-through as `cover` leaves it.
     static func surface(_ cover: Double) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(panel.opacity(cover))
+            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(panel.opacity(opacity(cover)))
             HUDBrackets()
         }
     }

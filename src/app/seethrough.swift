@@ -29,6 +29,9 @@ var appleGlassAvailable: Bool {
 struct SeeThroughLook: Equatable {
     var kind = ""
     var amount = 0.0   // 0 to 0.7
+    /// The Military skin. The panels read HUD.on, which SwiftUI cannot watch; this redraws them when it changes, also
+    /// when nothing is see-through (Reduce Transparency).
+    var hud = false
     /// What is left of a surface's own opacity.
     var cover: Double { 1 - amount }
 }
@@ -51,7 +54,8 @@ struct SeeThroughWindow: ViewModifier {
         // "camo": what shows through the panels is the Military skin's camouflage, in a window that stays opaque.
         let kind = solid ? "" : m.skin.military ? "camo" : m.skin.seeThrough
         content
-            .environment(\.seeThrough, SeeThroughLook(kind: kind, amount: kind.isEmpty ? 0 : Double(look.percent) / 100))
+            .environment(\.seeThrough, SeeThroughLook(kind: kind, amount: kind.isEmpty ? 0 : Double(look.percent) / 100,
+                                                     hud: m.skin.military))
             .background(WindowClarity(clear: kind == "glass" || kind == "frost", titleBar: titleBar))
     }
 }

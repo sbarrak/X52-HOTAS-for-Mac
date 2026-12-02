@@ -3,6 +3,23 @@
 ## 2.0.0
 
 ### Fixed
+- **Military: a weapon read Ready with no stick (#184).** Symptom: with the stick unplugged the armament panel said
+  No stick while each weapon said Ready. Cause: the word looked only at whether a button was assigned. Fix: each
+  weapon says **No stick**. Fixed in 2.0.0.
+- **Military: grey words were faint at high see-through (#184).** Symptom: small grey text was hard to read over the
+  beige patches with **See-through** near 70 %. Cause: the panels thinned as far as the slider went, and the words of
+  the other windows had no panel at all. Fix: above 30 % the panels thin more slowly (0.55 at the most), and the
+  Skins, calibration and pages editor windows lay a shade over the camouflage. Fixed in 2.0.0.
+- **Military and Glass Cockpit could keep each other's panels with Reduce Transparency (#184).** Symptom: after
+  switching between them, parts of a page kept the old style until the page changed. Cause: nothing the panels watch
+  changed, since neither is see-through then. Fix: they are told when the head-up display comes or goes. Fixed in
+  2.0.0.
+- **An empty tooltip on the Appearance choice (#184).** Symptom: in every skin but Military, resting the pointer on
+  **Appearance** showed an empty tooltip. Cause: the Military hint was set to no text elsewhere. Fix: other skins get
+  no tooltip. Fixed in 2.0.0.
+- **Military looked its weapons up again on every refresh (#184).** Symptom: needless work while Home was on show,
+  also at every axis movement. Cause: the buttons and their actions were read each time. Fix: they are read when the
+  profile, the stick's mode or the pinkie changes. Fixed in 2.0.0.
 - **The ASK 21 button map described B's light as flaps (#169).** Symptom: the Live lights table of the Schleicher ASK 21 map (Word and PDF) gave B's condition as "Flap handle deployment > 0.01"; the glider has no flaps. Cause: the wording in the map did not match the profile, whose rule reads the airbrakes. Fix: the map says "Airbrake handle deployment > 0.01"; the profile was already right. Fixed in 2.0.0.
 - **The list of buttons and the Skins cards could not be used with the arrow keys (#158).** Symptom: on the Buttons page's list (seen in Hangar) the arrow keys did nothing and Tab stopped at each of the 51 rows; the cards on the Skins page behaved the same. Cause: every row and card was its own Tab stop and neither list handled the arrows. Fix: each is one Tab stop; Up and Down move in the list, all four arrows over the cards, and Space or Return chooses a skin. The other lists already worked this way.
 - **Some fades and scrolls ignored Reduce Motion (#158).** Symptom: with **Reduce Motion** on, the highlight on an opened list, the colour change of Glass Cockpit's background and some scrolling still animated; only the page slides and the keyboard highlight stood still. Fix: every animation of the app stands still with Reduce Motion on.
