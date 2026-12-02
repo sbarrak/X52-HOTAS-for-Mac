@@ -330,6 +330,11 @@ const Binding* Profile::find(int button, int layer) const {
     return b && !b->empty() ? b : nullptr;
 }
 
+int Profile::shownLayer(int button, int pressed) const {
+    const Binding* b = find(button, pressed);
+    return b ? b->layer : pressed;
+}
+
 Binding& Profile::edit(int button, int layer) {
     for (Binding& b : bindings)
         if (b.button == button && b.layer == layer) return b;

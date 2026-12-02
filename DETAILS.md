@@ -30,7 +30,8 @@ inside X-Plane 12 and a menu bar app that works with or without the simulator.
 - **Tap versus hold** – a short press and a long press can do different things. A button can also do something when it is let go, and a *Save* dataref step plus a *Restore* step put a setting back (the F-14 trigger selects the Gun while held and puts the weapon back).
 - **Commands, datarefs and keystrokes** – a button can run any X-Plane command, set, toggle or add to a dataref, or
   type a key or shortcut. Searches use X-Plane's own command and dataref lists, plus the add-on aircraft's own (the F-14's weapon select, ...), so the app works without the sim. Type several words to narrow the list; the Down and Up arrows move through the suggestions and Return picks one.
-- **Press to select** – with the Buttons page open, pressing a button on the stick selects it. In the list, each button that has a light shows that light's colour next to its number.
+- **Press to select** – with the Buttons page open, pressing a button on the stick selects it, in the stick's mode
+  (with the pinkie while it is held), or in **Any mode** when its action is stored only there. In the list, each button that has a light shows that light's colour next to its number.
 - **Pick it on a picture** – in every skin but Classic, choose a button on a photo of the stick or throttle: each number sits beside the device, joined to its button by a line, and a green dot marks the buttons that do something.
 - **Import what X-Plane has** – start from the buttons X-Plane already has on the stick instead of from nothing.
 

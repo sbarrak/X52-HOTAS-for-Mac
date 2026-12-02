@@ -3841,3 +3841,15 @@ TEST(a_weapon_follows_the_layer_and_counts_a_held_action) {
     CHECK(weaponButtons(p, 1, Weapon::Gun) == std::vector<int>{4});
     CHECK((weaponButtons(p, 2, Weapon::Gun) == std::vector<int>{3, 4}));
 }
+
+TEST(a_press_shows_any_mode_when_the_action_is_only_there) {
+    Profile p;
+    p.edit(1, kLayerAny).press.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    p.edit(2, kLayerAny).press.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    p.edit(2, 4).hold.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    CHECK_EQ(p.shownLayer(1, 1), (int)kLayerAny);   // only in Any mode
+    CHECK_EQ(p.shownLayer(1, 5), (int)kLayerAny);   // with the pinkie too
+    CHECK_EQ(p.shownLayer(2, 4), 4);                // the pressed layer has its own
+    CHECK_EQ(p.shownLayer(2, 3), (int)kLayerAny);
+    CHECK_EQ(p.shownLayer(3, 2), 2);                // nothing anywhere: where the press happened
+}

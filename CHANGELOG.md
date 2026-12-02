@@ -3,6 +3,10 @@
 ## 2.0.0
 
 ### Fixed
+- **The Buttons page looked empty for a button programmed in Any mode (#184).** Symptom: pressing such a button on the
+  stick (the trigger of the fighter profiles) opened it with no action. Cause: a press opened the layer of the stick's
+  mode, while the action is stored under **Any mode**. Fix: when only Any mode holds the button's action, the press
+  opens Any mode. Fixed in 2.0.0.
 - **Military: a weapon read Ready with no stick (#184).** Symptom: with the stick unplugged the armament panel said
   No stick while each weapon said Ready. Cause: the word looked only at whether a button was assigned. Fix: each
   weapon says **No stick**. Fixed in 2.0.0.

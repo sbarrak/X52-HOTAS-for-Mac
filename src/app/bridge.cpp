@@ -645,7 +645,7 @@ const char* x52_button_name(int b) { return buttonName(b); }
 int x52_button_led(int b) { return buttonLed(b); }
 int x52_press_seq(void) { return agent ? agent->pressSeq() : 0; }
 int x52_press_button(void) { return agent ? agent->pressButton() : 0; }
-int x52_press_layer(void) { return agent ? agent->pressLayer() : 1; }
+int x52_press_layer(void) { return agent ? agent->profile().shownLayer(agent->pressButton(), agent->pressLayer()) : 1; }
 const char* x52_layer_name(int l) { return layerName(l); }
 int x52_button_down(int b) { return agent && agent->buttonDown(b) ? 1 : 0; }
 int x52_button_presses(int b) { return agent ? agent->buttonPresses(b) : 0; }
