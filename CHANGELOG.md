@@ -3,6 +3,11 @@
 ## 2.0.0
 
 ### Fixed
+- **The window caught every two seconds (#194).** Symptom: moving things in the window, such as the page bar or a page
+  sliding in, stopped for a moment every two seconds. Cause: to say whether the X-Plane plugin is installed and up to
+  date, the app read the installed plugin and its own copy byte by byte and compared them, every two seconds, on the
+  thread that draws the window (about 30 ms each time). Fix: the files are compared only when one of them changed;
+  otherwise the last answer stands. Fixed in 2.0.0.
 - **The chosen search result was hard to read in Military and Hangar (#189).** Symptom: in the Command-K search the
   highlighted row's white words could hardly be read. Cause: the bar under it was the skin's colour, which is pale in
   those skins (green, amber). Fix: on a pale skin colour the bar is a deep shade of it; the words stay white. Fixed in
