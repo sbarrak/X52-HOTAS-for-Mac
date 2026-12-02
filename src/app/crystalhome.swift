@@ -52,7 +52,9 @@ struct ControlCard<Content: View>: View {
                 Button { if calibration { m.openCalibration() } else { m.open(page) } } label: {
                     HStack(spacing: 7) {
                         let symbol = calibration ? "scope" : pageSymbol(page)
-                        if frost {
+                        if HUD.on {
+                            EmptyView()
+                        } else if frost {
                             PageBadge(symbol: symbol, size: 22, colour: calibration ? .gray : pageTint(page))
                         } else {
                             Image(systemName: symbol)
@@ -61,7 +63,7 @@ struct ControlCard<Content: View>: View {
                                 .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(0.09)))
                                 .accessibilityHidden(true)
                         }
-                        Text(title).font(.system(.headline, design: .rounded)).lineLimit(1).fixedSize()
+                        Text(title).modifier(HUDHeading(usual: .system(.headline, design: .rounded))).lineLimit(1).fixedSize()
                         Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())

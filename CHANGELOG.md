@@ -3,6 +3,27 @@
 ## 2.0.0
 
 ### Fixed
+- **The Buttons page looked empty for a button programmed in Any mode (#184).** Symptom: pressing such a button on the
+  stick (the trigger of the fighter profiles) opened it with no action. Cause: a press opened the layer of the stick's
+  mode, while the action is stored under **Any mode**. Fix: when only Any mode holds the button's action, the press
+  opens Any mode. Fixed in 2.0.0.
+- **Military: a weapon read Ready with no stick (#184).** Symptom: with the stick unplugged the armament panel said
+  No stick while each weapon said Ready. Cause: the word looked only at whether a button was assigned. Fix: each
+  weapon says **No stick**. Fixed in 2.0.0.
+- **Military: grey words were faint at high see-through (#184).** Symptom: small grey text was hard to read over the
+  beige patches with **See-through** near 70 %. Cause: the panels thinned as far as the slider went, and the words of
+  the other windows had no panel at all. Fix: above 30 % the panels thin more slowly (0.55 at the most), and the
+  Skins, calibration and pages editor windows lay a shade over the camouflage. Fixed in 2.0.0.
+- **Military and Glass Cockpit could keep each other's panels with Reduce Transparency (#184).** Symptom: after
+  switching between them, parts of a page kept the old style until the page changed. Cause: nothing the panels watch
+  changed, since neither is see-through then. Fix: they are told when the head-up display comes or goes. Fixed in
+  2.0.0.
+- **An empty tooltip on the Appearance choice (#184).** Symptom: in every skin but Military, resting the pointer on
+  **Appearance** showed an empty tooltip. Cause: the Military hint was set to no text elsewhere. Fix: other skins get
+  no tooltip. Fixed in 2.0.0.
+- **Military looked its weapons up again on every refresh (#184).** Symptom: needless work while Home was on show,
+  also at every axis movement. Cause: the buttons and their actions were read each time. Fix: they are read when the
+  profile, the stick's mode or the pinkie changes. Fixed in 2.0.0.
 - **The ASK 21 button map described B's light as flaps (#169).** Symptom: the Live lights table of the Schleicher ASK 21 map (Word and PDF) gave B's condition as "Flap handle deployment > 0.01"; the glider has no flaps. Cause: the wording in the map did not match the profile, whose rule reads the airbrakes. Fix: the map says "Airbrake handle deployment > 0.01"; the profile was already right. Fixed in 2.0.0.
 - **The list of buttons and the Skins cards could not be used with the arrow keys (#158).** Symptom: on the Buttons page's list (seen in Hangar) the arrow keys did nothing and Tab stopped at each of the 51 rows; the cards on the Skins page behaved the same. Cause: every row and card was its own Tab stop and neither list handled the arrows. Fix: each is one Tab stop; Up and Down move in the list, all four arrows over the cards, and Space or Return chooses a skin. The other lists already worked this way.
 - **Some fades and scrolls ignored Reduce Motion (#158).** Symptom: with **Reduce Motion** on, the highlight on an opened list, the colour change of Glass Cockpit's background and some scrolling still animated; only the page slides and the keyboard highlight stood still. Fix: every animation of the app stands still with Reduce Motion on.
@@ -21,6 +42,7 @@
 - **The app always opens in Basic, on Home (#164, #166).** Every time the app opens, in every skin, it shows the Basic view, on the Home page (Buttons in Classic, which has none); changing the skin leaves the page on show where it is. Before, it opened in the view used last (Advanced for someone who upgraded), and Home Base opened on its board. The Basic / Advanced switch still works while the app runs; it is no longer remembered between runs.
 
 ### Added
+- **A Military skin (#184).** Camouflage behind every page, dark panels that let it show through, and head-up display styling; always dark. Its Home keeps the stick across the top (with the GMT time, brightness and Calibrate) over an **armament display**: pictures of a missile, an aircraft cannon and a bomb, each showing the button that fires it in the profile in use, or **None**. Holding that button makes its weapon flash (a short tap flashes for a moment; with **Reduce Motion** it stays lit); a click opens Buttons there. The weapons are recognised by X-Plane's fire commands (guns, armed weapon, air-to-ground) and the F-14's weapon trigger. The **See-through** slider sets how much camouflage shows through. Version 2.0.0.
 - **Skins (#151).** A **Skins** tab chooses how the window looks: **Classic** (the window as before), **Glass Cockpit** (pages with a floating dock), **Navigator** (a sidebar), **Hangar** (dark, with the stick beside the pages), and **Home Base** (tiles with previews). Every skin has the same pages, search, profile controls and plugin switch. **Use the Classic skin** in the menu bar icon's menu always goes back. A skin is a folder in `Documents/X52 Pro/Skins` with a `skin.txt` that picks a layout, light or dark, and a colour; it holds no code, and a broken or missing one gives Classic.
 - **The buttons on a picture (#151).** In every skin but Classic, the Buttons page can show the stick and throttle with each button's number in a column beside the device, joined to it by a line; a click or the arrow keys choose a button. The photos are X-Plane's own, read from your X-Plane folder, or your own `stick.png`, `throttle.png` and `throttle-top.png` of the same shape in a skin's folder.
 - **Crystal's Home shows the controls (#168).** In Crystal, Home is six glass cards in three centred columns: **Axes** (a stick pad and bars for twist, throttle, both rotaries and the slider, moving live) over **Test** (write three lines on the stick's screen, and the control moved last); **Buttons** (how many are programmed in each mode, with and without the pinkie) over **Screen & clock** (the screen's three lines, its brightness and the GMT time); and **Lights**, titled with the stick's mode (**Lights / M1**) (the lamps in rows for the stick, the base toggles and the throttle; each is a disc of the colours it has in that mode, from the mode's colour or its live lights, in halves or thirds when more than one; pushing its button turns it on in the colour it has right now, rings and names it; a pushed toggle also flashes as T1 to T6) over **Alarms** (a lamp per alarm; an active one pulses, a click tries it on the stick). A card's title opens its page. On this page the profile picker is in the top line, and the description and ready-made notice are left out. Frost, Glass Cockpit, Navigator and Hangar have their own (below). Version 2.0.0.

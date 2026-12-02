@@ -136,7 +136,8 @@ const char* x52_button_name(int button);
 int x52_button_led(int button);                // the light on that control (0..x52_led_count()-1), -1 when it has none
 int x52_press_seq(void);                       // goes up with every press of a button on the stick
 int x52_press_button(void);                    // the button of the latest press
-int x52_press_layer(void);                     // its layer: 1..3 the mode, 4..6 the mode with the pinkie held
+int x52_press_layer(void);                     // the layer to show for it: 1..3 the mode, 4..6 with the pinkie held,
+                                               // 0 Any mode when its action is stored only there
 const char* x52_layer_name(int layer);
 int x52_button_reserved(int button);           // mode dial, pinkie and clutch cannot be programmed
 int x52_button_count(int mode, int pinkie);    // buttons that do something in mode 1..3 (any-mode assignments count), -1 when the pinkie does not shift there
@@ -298,6 +299,9 @@ int x52_restore_profile(const char* key);      // 1 if it came back (and is in u
 
 const char* x52_screen(int line);
 const char* x52_held(void);
+int x52_button_down(int b);       // 1 while the stick's button b is held
+const char* x52_weapon_buttons(int weapon);   // 0 missile, 1 gun, 2 bomb: the buttons that fire it now, "4 15"
+int x52_button_presses(int b);    // how often it went down since the start, so a short tap is not missed
 const char* x52_moved(void);
 void x52_test(int on);
 void x52_text(const char* l0, const char* l1, const char* l2);
@@ -318,7 +322,7 @@ const char* x52_search_all(int layer);   // everything findable, in the same lin
 
 // Skins (core/skin.h) in <guides folder>/Skins, one line each, Classic last:
 // "folder TAB name TAB layout TAB appearance TAB accent TAB why it cannot be used ("" when it can) TAB see-through
-// ("glass", "frost" or "")". `glass_available` 0 leaves out the skins that need Apple's glass. While the folder does
+// ("glass", "frost" or "") TAB theme ("military" or "")". `glass_available` 0 leaves out the skins that need Apple's glass. While the folder does
 // not exist (before the first setup), the skins that come with the app are listed.
 const char* x52_skins(int glass_available);
 // The address of a new issue on GitHub with the app and macOS versions written in (core/update.h).

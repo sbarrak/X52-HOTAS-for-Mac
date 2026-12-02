@@ -18,6 +18,7 @@ Let the user pick how the app looks, with at least the usability of 1.9.2. Visua
 | 4 | Navigator | `sidebar` | Mac sidebar |
 | 5 | Hangar | `workbench` | dark, stick photo on view |
 | 6 | Home Base | `home` | tiles that open pages |
+| 7 | Military | `glass`, `theme = military` | `2026-12-02-military-skin-design.md` |
 | last | Classic (kept on update) | `classic` | the 1.9.2 window |
 
 Classic closes the list whatever order the other skins ask for.

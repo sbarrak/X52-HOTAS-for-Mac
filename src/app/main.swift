@@ -39,6 +39,8 @@ final class Model: ObservableObject {
     @Published var revision = -1
     @Published var error = ""
     @Published var held = ""
+    @Published var weapons: [WeaponState] = []   // the armament display: missile, gun, bomb
+    private let armament = ArmamentReader()
     @Published var moved = ""
     @Published var screen = ["", "", ""]
     @Published var inspectorHidden = false   // Navigator's editor column
@@ -250,7 +252,7 @@ final class Model: ObservableObject {
         // Hangar's Home marks it on the stage's picture, too.
         if (tab == 6 || (liveHome && skin.layout == "workbench")) && b >= 1 && b <= 51 && x52_button_reserved(Int32(b)) == 0 {
             if btn != b { btn = b }
-            let layer = Int(x52_press_layer())   // the layer the press happened in, Any mode included
+            let layer = Int(x52_press_layer())   // where the press happened, or Any mode when only that holds its action
             if btnLayer != layer { btnLayer = layer }
         }
     }
@@ -312,6 +314,8 @@ final class Model: ObservableObject {
             set(\.alarmStates, (0..<Int(x52_alarm_count())).map { Int(x52_alarm_state(Int32($0))) })
             set(\.ledsNow, (0..<11).map { Int(x52_led_now(Int32($0))) })
         }
+        // Read only while the armament display is on show: coming back to it, what was pressed elsewhere is no launch.
+        set(\.weapons, liveHome && skin.military ? armament.read(revision: revision, mode: mode, shift: shift) : [])
         if tab == 7 || calibrationOpen {
             set(\.calibration, str(x52_calibration()).split(separator: "\n", omittingEmptySubsequences: true).map(String.init))
             set(\.calibrating, x52_calibrating() != 0)

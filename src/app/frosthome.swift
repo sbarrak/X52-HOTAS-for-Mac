@@ -110,7 +110,7 @@ private struct FrostBanner: View {
 }
 
 /// How many of the 51 buttons are programmed in each mode; the stick's mode stands out.
-private struct ModeCountsTile: View {
+struct ModeCountsTile: View {
     @ObservedObject var m: Model
     var body: some View {
         ControlCard(m: m, title: "Buttons", page: 6, note: "of 51") {
@@ -142,7 +142,7 @@ private struct ModeCountsTile: View {
 }
 
 /// The eleven lights in one grid; they behave as on Crystal's Lights card.
-private struct LampTile: View {
+struct LampTile: View {
     @ObservedObject var m: Model
     var body: some View {
         let pressed = m.connected ? m.pressed : 0
@@ -283,7 +283,7 @@ private struct CentreBar: View {
     }
 }
 
-private struct HeldTile: View {
+struct HeldTile: View {
     @ObservedObject var m: Model
     var body: some View {
         ControlCard(m: m, title: "Test", page: 4, note: m.connected ? "" : "No stick") {

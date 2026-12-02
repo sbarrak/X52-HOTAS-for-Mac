@@ -14,6 +14,7 @@
 #include <map>
 #include <sstream>
 
+#include "../core/weapons.h"
 #include "../core/callouts.h"
 #include "../core/refresh.h"
 #include "../core/search.h"
@@ -185,7 +186,7 @@ const char* x52_skins(int glass_available) {
     if (stat(dir.c_str(), &st) != 0 && !setupPaths.resources.empty()) dir = setupPaths.resources + "/skins";
     for (const Skin& k : offeredSkins(listSkins(dir), glass_available != 0))
         lines.push_back(k.folder + "\t" + k.name + "\t" + k.layout + "\t" + k.appearance + "\t" + k.accent + "\t" + k.error +
-                        "\t" + k.seeThrough);
+                        "\t" + k.seeThrough + "\t" + k.theme);
     s = joined(lines);
     return s.c_str();
 }
@@ -644,8 +645,19 @@ const char* x52_button_name(int b) { return buttonName(b); }
 int x52_button_led(int b) { return buttonLed(b); }
 int x52_press_seq(void) { return agent ? agent->pressSeq() : 0; }
 int x52_press_button(void) { return agent ? agent->pressButton() : 0; }
-int x52_press_layer(void) { return agent ? agent->pressLayer() : 1; }
+int x52_press_layer(void) { return agent ? agent->profile().shownLayer(agent->pressButton(), agent->pressLayer()) : 1; }
 const char* x52_layer_name(int l) { return layerName(l); }
+int x52_button_down(int b) { return agent && agent->buttonDown(b) ? 1 : 0; }
+int x52_button_presses(int b) { return agent ? agent->buttonPresses(b) : 0; }
+const char* x52_weapon_buttons(int weapon) {
+    static std::string s;
+    s.clear();
+    if (!agent || weapon < 0 || weapon > 2) return s.c_str();
+    const int mode = std::max(1, std::min(3, agent->mode()));
+    const int layer = agent->shift() && agent->profile().shiftIn(mode) ? mode + 3 : mode;
+    for (int b : weaponButtons(agent->profile(), layer, (Weapon)weapon)) s += (s.empty() ? "" : " ") + std::to_string(b);
+    return s.c_str();
+}
 int x52_button_reserved(int b) { return agent && agent->profile().isReserved(b) ? 1 : 0; }
 int x52_button_count(int mode, int pinkie) {
     if (!agent || mode < 1 || mode > 3 || (pinkie && !(agent->profile().pinkieShift && agent->profile().shiftIn(mode)))) return -1;

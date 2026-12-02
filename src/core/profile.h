@@ -275,6 +275,9 @@ struct Profile {
     Profile();
     // Binding that applies to this button in this layer: exact layer first, else "any".
     const Binding* find(int button, int layer) const;
+    // The layer to show for a button pressed in `pressed`: Any mode when what it did is stored only there, else
+    // `pressed`, also when it did nothing.
+    int shownLayer(int button, int pressed) const;
     // Binding stored for exactly this button+layer, or nullptr.
     const Binding* exact(int button, int layer) const;
     Binding& edit(int button, int layer);   // creates it if missing

@@ -8,6 +8,7 @@
 #include "../src/core/callouts.h"
 #include "../src/core/catalog.h"
 #include "../src/core/demo.h"
+#include "../src/core/weapons.h"
 #include "../src/core/xpjoy.h"
 #include "../src/core/pagetree.h"
 #include "../src/core/pageview.h"
@@ -1624,6 +1625,14 @@ TEST(a_see_through_skin_is_read) {
     CHECK_EQ(unknown.seeThrough, std::string(""));
 }
 
+TEST(a_theme_is_read_on_the_glass_layout_only) {
+    const std::string head = "x52pro-skin 1\nname = A\n";
+    CHECK_EQ(parseSkin("a", head + "layout = glass\ntheme = military\n").theme, std::string("military"));
+    CHECK_EQ(parseSkin("a", head + "layout = sidebar\ntheme = military\n").theme, std::string(""));
+    CHECK(parseSkin("a", head + "layout = sidebar\ntheme = military\n").error.empty());
+    CHECK(!parseSkin("a", head + "layout = glass\ntheme = navy\n").error.empty());
+}
+
 TEST(glass_is_offered_only_where_it_can_be_drawn) {
     const std::string head = "x52pro-skin 1\nname = A\nlayout = glass\n";
     const std::vector<Skin> all = {parseSkin("Plain", head), parseSkin("Crystal", head + "see-through = glass\n"),
@@ -1685,9 +1694,9 @@ TEST(skins_are_listed_with_classic_last_even_without_files) {
 
 TEST(every_shipped_skin_can_be_used) {
     std::vector<Skin> all = listSkins("skins");
-    const char* const expected[] = {"Crystal", "Frost", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Classic"};
-    CHECK_EQ((int)all.size(), 7);
-    for (size_t i = 0; i < all.size() && i < 7; ++i) {
+    const char* const expected[] = {"Crystal", "Frost", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Military", "Classic"};
+    CHECK_EQ((int)all.size(), 8);
+    for (size_t i = 0; i < all.size() && i < 8; ++i) {
         CHECK_EQ(all[i].name, std::string(expected[i]));
         CHECK(all[i].error.empty());
     }
@@ -3805,4 +3814,42 @@ TEST(crystal_and_frost_read_glass_cockpits_squeeze_values) {
     CHECK_EQ(squeezeKey("classic"), std::string(""));
     CHECK_EQ(squeezeKey("sidebar"), std::string(""));
     CHECK_EQ(squeezeKey("workbench"), std::string(""));
+}
+
+TEST(each_weapon_is_found_on_the_buttons_that_fire_it) {
+    typedef std::vector<int> Buttons;
+    Profile f4, f14, civil;
+    CHECK(readyMade("aircraft-F-4.x52", f4));
+    CHECK(readyMade("aircraft-F-14D.x52", f14));
+    CHECK(readyMade("aircraft-Cessna_172SP.x52", civil));
+    for (int layer = 1; layer <= 3; ++layer) {
+        CHECK(weaponButtons(f4, layer, Weapon::Gun) == Buttons{1});
+        CHECK(weaponButtons(f4, layer, Weapon::Missile) == Buttons{15});
+        CHECK(weaponButtons(f4, layer, Weapon::Bomb) == Buttons{2});
+        // The F-14's first trigger stage only selects the gun; it carries no bombs.
+        CHECK(weaponButtons(f14, layer, Weapon::Gun) == Buttons{15});
+        CHECK(weaponButtons(f14, layer, Weapon::Missile) == Buttons{2});
+        CHECK(weaponButtons(f14, layer, Weapon::Bomb).empty());
+        for (Weapon w : {Weapon::Missile, Weapon::Gun, Weapon::Bomb}) CHECK(weaponButtons(civil, layer, w).empty());
+    }
+}
+
+TEST(a_weapon_follows_the_layer_and_counts_a_held_action) {
+    Profile p;
+    p.edit(3, 2).press.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    p.edit(4, kLayerAny).hold.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    CHECK(weaponButtons(p, 1, Weapon::Gun) == std::vector<int>{4});
+    CHECK((weaponButtons(p, 2, Weapon::Gun) == std::vector<int>{3, 4}));
+}
+
+TEST(a_press_shows_any_mode_when_the_action_is_only_there) {
+    Profile p;
+    p.edit(1, kLayerAny).press.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    p.edit(2, kLayerAny).press.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    p.edit(2, 4).hold.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    CHECK_EQ(p.shownLayer(1, 1), (int)kLayerAny);   // only in Any mode
+    CHECK_EQ(p.shownLayer(1, 5), (int)kLayerAny);   // with the pinkie too
+    CHECK_EQ(p.shownLayer(2, 4), 4);                // the pressed layer has its own
+    CHECK_EQ(p.shownLayer(2, 3), (int)kLayerAny);
+    CHECK_EQ(p.shownLayer(3, 2), 2);                // nothing anywhere: where the press happened
 }

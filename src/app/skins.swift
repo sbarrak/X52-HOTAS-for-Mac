@@ -15,6 +15,8 @@ extension EnvironmentValues {
 struct SkinInfo: Identifiable, Equatable {
     var folder = "Classic", name = "Classic", layout = "classic", appearance = "auto", accent = "", error = ""
     var seeThrough = ""   // "glass", "frost": the desktop shows through; "": solid
+    var theme = ""        // "military": camouflage behind the pages, a head-up display
+    var military: Bool { theme == "military" }
     var id: String { folder }
 
     /// The smallest window this layout works in.
@@ -35,6 +37,7 @@ struct SkinInfo: Identifiable, Equatable {
     /// The Buttons page offers the picture of the stick.
     var pictures: Bool { layout != "classic" }
     var summary: String {
+        if military { return "Military: camouflage, a head-up display and live weapons." }
         if seeThrough == "glass" { return "Apple's glass: what is behind the window shows through." }
         if seeThrough == "frost" { return "Frosted: what is behind shows through, softly blurred." }
         switch layout {
@@ -103,8 +106,8 @@ extension Model {
     func reloadSkins() {
         let found = str(x52_skins(appleGlassAvailable ? 1 : 0)).split(separator: "\n").compactMap { line -> SkinInfo? in
             let f = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-            return f.count == 7 ? SkinInfo(folder: f[0], name: f[1], layout: f[2], appearance: f[3], accent: f[4], error: f[5],
-                                           seeThrough: f[6]) : nil
+            return f.count == 8 ? SkinInfo(folder: f[0], name: f[1], layout: f[2], appearance: f[3], accent: f[4], error: f[5],
+                                           seeThrough: f[6], theme: f[7]) : nil
         }
         let before = skin
         DevicePictures.forget()
@@ -139,6 +142,7 @@ extension Model {
     func applySkin() {
         Color.skinAccent = Color.accentSkin(self)
         SqueezeLook.controlsOn = skin.layout == "glass"  
+        HUD.on = skin.military
         Color.onSkinAccent = Color.onAccentSkin(self)
         FocusGlow.shared.colour = Color.tint(skin.accent).map { NSColor($0) } ?? .controlAccentColor
         skinApplied = true
@@ -152,7 +156,7 @@ extension Model {
     }
 
     /// "auto", "light" or "dark": what was chosen, or else what the skin comes with.
-    var lookInUse: String { look.isEmpty ? skin.appearance : look }
+    var lookInUse: String { skin.military ? "dark" : look.isEmpty ? skin.appearance : look }
 
     func chooseLook(_ value: String) {
         var still = Transaction()
@@ -239,7 +243,12 @@ struct SkinBackdrop: View {
     @ObservedObject var m: Model
     @Environment(\.seeThrough) private var through
     var body: some View {
-        if !through.kind.isEmpty {
+        if m.skin.military {
+            // The words of these windows lie on the ground itself: a panel's shade goes over the whole camouflage,
+            // never a solid one, so the camouflage stays in sight.
+            GlassBackdrop(tint: Color.accentSkin(m))
+                .overlay(HUD.panel.opacity(HUD.opacity(min(through.cover, 0.7))).ignoresSafeArea().allowsHitTesting(false))
+        } else if !through.kind.isEmpty {
             GlassBackdrop(tint: Color.accentSkin(m))
         } else {
             solid
@@ -283,6 +292,14 @@ struct SkinPane: ViewModifier {
     }
 }
 
+/// Why the choice is greyed out; other skins get no tooltip at all, rather than an empty one.
+private struct AlwaysDarkHint: ViewModifier {
+    let on: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if on { content.help("Military is always dark") } else { content }
+    }
+}
+
 /// Auto, Light or Dark as three small pictures of a window, as in the Mac's own settings.
 private struct AppearanceChooser: View {
     @ObservedObject var m: Model
@@ -299,6 +316,9 @@ private struct AppearanceChooser: View {
                 ForEach(Self.looks, id: \.0) { look in choice(look.0, look.1) }
             }
             .arrowKeys(left: { step(-1) }, right: { step(1) })
+            .disabled(m.skin.military)
+            .opacity(m.skin.military ? 0.5 : 1)
+            .modifier(AlwaysDarkHint(on: m.skin.military))
         }
     }
     private func choice(_ value: String, _ title: String) -> some View {
@@ -371,8 +391,9 @@ struct SkinsTab: View {
                 }
                 AppearanceChooser(m: m)
                 // Its room stays when it is not shown, so the cards below do not jump when a see-through skin is chosen.
-                SeeThroughSlider().opacity(m.skin.seeThrough.isEmpty ? 0 : 1)
-                    .allowsHitTesting(!m.skin.seeThrough.isEmpty).accessibilityHidden(m.skin.seeThrough.isEmpty)
+                SeeThroughSlider().opacity(m.skin.seeThrough.isEmpty && !m.skin.military ? 0 : 1)
+                    .allowsHitTesting(!m.skin.seeThrough.isEmpty || m.skin.military)
+                    .accessibilityHidden(m.skin.seeThrough.isEmpty && !m.skin.military)
                 // Four in a row in every skin, so each keeps its place wherever the skin puts its menu.
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150, maximum: 240), spacing: 12), count: Self.columns),
                           alignment: .leading, spacing: 12) {

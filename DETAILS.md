@@ -30,7 +30,8 @@ inside X-Plane 12 and a menu bar app that works with or without the simulator.
 - **Tap versus hold** – a short press and a long press can do different things. A button can also do something when it is let go, and a *Save* dataref step plus a *Restore* step put a setting back (the F-14 trigger selects the Gun while held and puts the weapon back).
 - **Commands, datarefs and keystrokes** – a button can run any X-Plane command, set, toggle or add to a dataref, or
   type a key or shortcut. Searches use X-Plane's own command and dataref lists, plus the add-on aircraft's own (the F-14's weapon select, ...), so the app works without the sim. Type several words to narrow the list; the Down and Up arrows move through the suggestions and Return picks one.
-- **Press to select** – with the Buttons page open, pressing a button on the stick selects it. In the list, each button that has a light shows that light's colour next to its number.
+- **Press to select** – with the Buttons page open, pressing a button on the stick selects it, in the stick's mode
+  (with the pinkie while it is held), or in **Any mode** when its action is stored only there. In the list, each button that has a light shows that light's colour next to its number.
 - **Pick it on a picture** – in every skin but Classic, choose a button on a photo of the stick or throttle: each number sits beside the device, joined to its button by a line, and a green dot marks the buttons that do something.
 - **Import what X-Plane has** – start from the buttons X-Plane already has on the stick instead of from nothing.
 
@@ -112,9 +113,12 @@ switch, and your profiles stay as they are. **Skins** opens a window of its own 
 | **Navigator** | A sidebar with every page, one bar across the top and the button editor in its own column. |
 | **Hangar** | Dark graphite and amber: the stick stays on view beside the pages, with its screen and the chosen button below. |
 | **Home Base** | A board of tiles with live previews around a picture of your stick; a page opens full window. |
+| **Military** | Frost's layout over camouflage, with head-up display styling and a live armament display on Home. Always dark. |
 | **Classic** | The pages in a row under the controls. The skin of anyone updating the app. |
 
 **Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**.
+
+In Military the slider sets how much of the camouflage shows through the panels, and Appearance does not change it.
 
 With Crystal or Frost chosen, a **See-through** slider appears there, from 0 to 70 % (30 % at first). The window and
 the pages fade with it, so the higher it is, the more of what lies behind competes with the page's words. With
@@ -154,7 +158,15 @@ and Program buttons.
 marks it) and Program it; a stick pad and levers for the other axes; the mode's lights; an annunciator panel for the
 alarms; and a strip with the GMT time, brightness, Test and Calibrate.
 
-**The moving contour.** In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
+**Military's Home** keeps the stick across the top (plugin button, stick screen and mode, GMT time, brightness,
+Calibrate, Demo, Program buttons) over the armament display and five small tiles (Buttons, Lights, Alarms, Axes, Test).
+The display shows a missile, an aircraft cannon and a bomb. Each names the button that fires it in the profile in use, in the
+stick's mode and with the pinkie, or reads **None**. Holding the button makes its weapon flash;
+nothing is sent. A button counts when it sends X-Plane's `sim/weapons/fire_guns`,
+`sim/weapons/fire_any_armed`, `sim/weapons/fire_air_to_ground` or the F-14's `laminar/f14/wpns/fwd_weapon_trigger`.
+It does not know the aircraft's ammunition or which weapon is selected.
+
+**The moving contour.** In Glass Cockpit, Crystal, Frost, Military and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
 mode with a contour with glass inside: when the mode changes it travels to the new one and is squeezed thinner where
 it passes between two. In the glass skins the same contour moves over Basic / Advanced, Picture / List, Stick /
 Throttle, Pinkie released / held and Only this test / AND / OR. A **cog** on those skins' cards opens its settings
@@ -162,7 +174,7 @@ Throttle, Pinkie released / held and Only this test / AND / OR. A **cog** on tho
 goes back, with Command-Z and Command-Shift-Z to undo and redo. With **Reduce Motion** it changes place without
 travelling.
 
-![The Skins page: three appearances and seven skins](docs/images/app-skins.png)
+![The Skins page: appearance and skins](docs/images/app-skins.png)
 
 **Crystal**, over a coloured backdrop: what is behind the window shows through Apple's glass (Frost looks the same, with a soft blur).
 
@@ -183,6 +195,10 @@ travelling.
 **Home Base**
 
 ![Home Base: a picture of the stick and throttle, the plugin switch and a tile for every page](docs/images/skin-home.png)
+
+**Military**, on its Home page with the F-4 profile.
+
+![Military: camouflage behind head-up display panels, with the stick and throttle, the armament display and five live tiles](docs/images/skin-military.png)
 
 **Classic**
 
