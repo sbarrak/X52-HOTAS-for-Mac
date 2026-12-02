@@ -229,10 +229,6 @@ void x52_set_mode_name(int mode, const char* name);
 int x52_get(const char* name);
 void x52_set(const char* name, int value);
 
-// The Basic and Advanced views (an app preference, never part of a profile).
-// The view to open with: `saved` is -1 (never chosen), 0 Basic or 1 Advanced; without a saved choice an app that was
-// used before opens in Advanced and a new one in Basic.
-int x52_view_initial(int saved, int used_before);
 // 1 when this Mac used the app before: it has saved preferences, or the support folder every start makes under `home`.
 int x52_used_before(const char* home, int has_preferences);
 

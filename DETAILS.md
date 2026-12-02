@@ -131,6 +131,10 @@ travelling.
 
 ![The Skins page: three appearances and seven skins](docs/images/app-skins.png)
 
+**Crystal**, over a coloured backdrop: what is behind the window shows through Apple's glass (Frost looks the same, with a soft blur).
+
+![Crystal: the window lets the desktop show through](docs/images/skin-crystal.png)
+
 **Glass Cockpit**, dark. It is the skin in most of the pictures on this page.
 
 ![Glass Cockpit in dark](docs/images/skin-glass-dark.png)
@@ -229,8 +233,8 @@ live lights, alarms, screen pages, settings, actions and profiles in the profile
 Up, Down or Tab, press Return to go there, Escape to close. `/help` opens a window listing everything that can be
 found. Choosing something Basic hides switches to Advanced; searching never changes a profile.
 
-**Basic and Advanced.** The **Basic / Advanced** switch sets how much the window shows, and the app remembers it.
-A new user starts in Basic; someone upgrading starts in Advanced. The switch never changes a profile.
+**Basic and Advanced.** The **Basic / Advanced** switch sets how much the window shows. The app always opens on
+the **Buttons** page in Basic, whatever skin is chosen; the switch holds until you quit the app. It never changes a profile.
 
 - **Basic** has the Buttons, Lights, Alarms, Screen & clock, Axes, Test and Skins pages, and leaves out the rarely changed
   settings: keystroke, dataref and wait steps and empty held and released sections, blank alarms and trigger

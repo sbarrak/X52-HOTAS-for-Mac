@@ -190,7 +190,7 @@ add(p("If a button should type a keyboard key, macOS needs to be told that X-Pla
 add(h2("2.5  The menu bar icon and the window"));
 add(p("Once running, the app lives in the menu bar, with the app's own icon. **Click** the icon to open the app's window; **right-click** it (or Control-click) for its menu. The menu shows the version and the state of the stick, and has **About X52 Pro**, **Check for updates...**, **Check for updates automatically**, **Report a bug or give feedback...**, **Open settings...**, **Open pages editor...**, **Calibrate stick...**, **Open guides**, **Setup...**, **Use the Classic skin**, **Uninstall X52 Pro...**, **Start at login** and **Quit X52 Pro**. While a window is open the app also appears in the Dock; hiding it or closing the last window takes the Dock icon away. **Command-Q** quits it: the stick is no longer driven by the app. **Command-H** only hides it, and it keeps running; closing the window also leaves it running in the menu bar."));
 add(p("The stick forgets its lights when it loses power, so the app sends them again whenever the stick is plugged in. Lights, screen and clock settings hold in any program; the button programming stays inside X-Plane."));
-add(p("**Basic and Advanced.** The **Basic / Advanced** switch sets how much the window shows, and the app remembers it. A new user starts in **Basic**; someone upgrading starts in **Advanced**. The switch never changes a profile."));
+add(p("**Basic and Advanced.** The **Basic / Advanced** switch sets how much the window shows. The app always opens on the **Buttons** page in **Basic**, whatever skin is chosen; the switch holds until you quit the app. The switch never changes a profile."));
 add(bullet("**Basic** has the Buttons, Lights, Alarms, Screen & clock, Axes, Test and Skins pages. It leaves out: adding keystroke, dataref and wait steps and empty held and released sections; the button numbering help; blank alarms and editing an alarm's trigger; how long a mode name shows, the latched clutch and fast wheel turns; stick smoothing and damping, Steady, From and To, zoom steps, calibration values and the list of every control; and the folder paths."));
 add(bullet("**Advanced** shows everything, including the **Live lights**, **Pages** and **Master & brightness** pages."));
 add(bullet("A button that already has a keystroke, wait or held action still shows it in Basic."));
@@ -389,11 +389,12 @@ add(bullet("**Squeeze**: how thin the contour gets between two choices; **Squeez
 add(bullet("**Border**, **Glass tint** and **Glass inside** (Off, Clear, Regular or Frosted): how the contour looks."));
 add(p("**Save** keeps the values; **Drop changes**, or closing the window, goes back to what they were when it opened. **Command-Z** and **Command-Shift-Z** undo and redo a change, and **Back to built-in values** returns to the standard ones. The values are kept in `squeeze-values.json` in `Library/Application Support/X52Pro`; deleting that file does the same as **Back to built-in values**. Classic, Navigator and Hangar have no cog: they have no contour."));
 add(...image("app-skins.png", "Figure 11. The Skins window: the appearance and the seven skins."));
-add(...image("skin-glass-dark.png", "Figure 12. Glass Cockpit in dark."));
-add(...image("skin-navigator.png", "Figure 13. Navigator, in the Basic view."));
-add(...image("skin-hangar.png", "Figure 14. Hangar, in the Basic view."));
-add(...image("skin-home.png", "Figure 15. Home Base."));
-add(...image("skin-classic.png", "Figure 16. Classic, in the Basic view."));
+add(...image("skin-crystal.png", "Figure 12. Crystal: what is behind the window shows through Apple's glass."));
+add(...image("skin-glass-dark.png", "Figure 13. Glass Cockpit in dark."));
+add(...image("skin-navigator.png", "Figure 14. Navigator, in the Basic view."));
+add(...image("skin-hangar.png", "Figure 15. Hangar, in the Basic view."));
+add(...image("skin-home.png", "Figure 16. Home Base."));
+add(...image("skin-classic.png", "Figure 17. Classic, in the Basic view."));
 add(p("The menu bar icon's menu has **Use the Classic skin**, which always goes back."));
 add(h3("A skin of your own"));
 add(p("A skin is a folder in `Documents/X52 Pro/Skins` with a text file, `skin.txt`. Copy a folder under a new name (the shipped ones are replaced by updates), edit the file and press **Read the folder again**. It holds no code; a broken or missing skin gives Classic."));

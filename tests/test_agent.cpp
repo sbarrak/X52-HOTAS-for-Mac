@@ -1008,13 +1008,6 @@ TEST(a_ready_made_profile_has_nothing_to_undo) {
     CHECK(!a.undo());
 }
 
-TEST(the_first_view_is_advanced_after_earlier_use_and_basic_for_a_new_user) {
-    CHECK_EQ(x52_view_initial(-1, 0), 0);
-    CHECK_EQ(x52_view_initial(-1, 1), 1);
-    CHECK_EQ(x52_view_initial(0, 1), 0);     // a saved choice wins
-    CHECK_EQ(x52_view_initial(1, 0), 1);
-}
-
 TEST(an_app_used_before_is_known_by_its_preferences_or_its_support_folder) {
     std::string home = freshDir("view_home");
     CHECK_EQ(x52_used_before(home.c_str(), 0), 0);   // a new user
