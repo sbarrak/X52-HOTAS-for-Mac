@@ -145,6 +145,11 @@ fill from the centre, each in its colour, and five more bars), Test (held now, l
 screen brightness) beside a block per alarm; below, the stick marker, the stick's screen (mode, GMT time, button
 counts, Program buttons) and the mode's lights; a strip with the plugin button, Demo, Test and Calibrate.
 
+**Navigator's Home** is grouped rows with a live column: Programming (buttons per mode, with and without the pinkie;
+the mode's lights; a lamp per alarm) and Stick and screen (GMT and brightness; dead zone and expo; held and moved last;
+Calibrate). The column at the right edge has the stick's screen and mode, the stick's position, bars for the other axes
+and Program buttons.
+
 **The moving contour.** In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
 mode with a contour with glass inside: when the mode changes it travels to the new one and is squeezed thinner where
 it passes between two. In the glass skins the same contour moves over Basic / Advanced, Picture / List, Stick /

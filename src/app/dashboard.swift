@@ -28,6 +28,7 @@ struct DashboardTab: View {
 
     var body: some View {
         if !m.skin.liveHome { cards }
+        else if m.skin.layout == "sidebar" { NavigatorHome(m: m) }
         else if m.skin.seeThrough == "glass" { CrystalHome(m: m) }
         else if m.skin.seeThrough == "frost" { FrostHome(m: m) }
         else { CockpitHome(m: m) }
