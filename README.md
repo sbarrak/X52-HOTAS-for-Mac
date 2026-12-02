@@ -17,6 +17,24 @@ A plugin and a menu bar app. Free and open source.
 
 <sub>The Home page in the Frost skin, one of <a href="DETAILS.md#skins">eight looks</a> for the app.</sub>
 
+<br>
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/home-crystal.png" alt="Crystal's Home page: cards for axes, buttons, lights, test, screen and clock, and alarms" width="400"><br><sub><b>Crystal</b></sub></td>
+<td align="center"><img src="docs/images/home-glass-cockpit.png" alt="Glass Cockpit's Home page: dials for the axes, alarm lamps, the stick position, the stick's screen and the lights" width="400"><br><sub><b>Glass Cockpit</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/home-navigator.png" alt="Navigator's Home page: rows for programming and for the stick and screen, beside a live column" width="400"><br><sub><b>Navigator</b></sub></td>
+<td align="center"><img src="docs/images/home-hangar.png" alt="Hangar's Home page: the stick on stage beside the pressed button, the axes, lights and alarms" width="400"><br><sub><b>Hangar</b></sub></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/images/skin-military.png" alt="Military's Home page with the F-4 profile: the stick and throttle over the armament display and live tiles" width="400"><br><sub><b>Military, with the F-4 profile</b></sub></td>
+</tr>
+</table>
+
+<sub>Each skin draws its own Home page. <a href="DETAILS.md#skins">See what each one shows.</a></sub>
+
 </div>
 
 ## Install
