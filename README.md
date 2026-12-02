@@ -15,7 +15,7 @@ A plugin and a menu bar app. Free and open source.
 
 <img src="docs/images/app-home-frost.png" alt="The X52 Pro app's Home page in the Frost skin: the stick, throttle and stick screen above tiles for buttons, lights, alarms, clock, axes, test and calibration" width="820">
 
-<sub>The Home page in the Frost skin, one of <a href="DETAILS.md#skins">seven looks</a> for the app.</sub>
+<sub>The Home page in the Frost skin, one of <a href="DETAILS.md#skins">eight looks</a> for the app.</sub>
 
 </div>
 

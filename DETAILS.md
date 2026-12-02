@@ -112,9 +112,12 @@ switch, and your profiles stay as they are. **Skins** opens a window of its own 
 | **Navigator** | A sidebar with every page, one bar across the top and the button editor in its own column. |
 | **Hangar** | Dark graphite and amber: the stick stays on view beside the pages, with its screen and the chosen button below. |
 | **Home Base** | A board of tiles with live previews around a picture of your stick; a page opens full window. |
+| **Military** | Frost's layout over camouflage, with head-up display styling and a live armament display on Home. Always dark. |
 | **Classic** | The pages in a row under the controls. The skin of anyone updating the app. |
 
 **Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**.
+
+In Military the slider sets how much of the camouflage shows through the panels, and Appearance does not change it.
 
 With Crystal or Frost chosen, a **See-through** slider appears there, from 0 to 70 % (30 % at first). The window and
 the pages fade with it, so the higher it is, the more of what lies behind competes with the page's words. With
@@ -154,7 +157,15 @@ and Program buttons.
 marks it) and Program it; a stick pad and levers for the other axes; the mode's lights; an annunciator panel for the
 alarms; and a strip with the GMT time, brightness, Test and Calibrate.
 
-**The moving contour.** In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
+**Military's Home** keeps the stick across the top (plugin button, stick screen and mode, GMT time, brightness,
+Calibrate, Demo, Program buttons) over the armament display and five small tiles (Buttons, Lights, Alarms, Axes, Test).
+The display has a missile, a machine gun and a bomb. Each names the button that fires it in the profile in use, in the
+stick's mode and with the pinkie, or reads **None**. Holding the button launches the missile, drops the bomb or fires
+the gun on screen; nothing is sent. A button counts when it sends X-Plane's `sim/weapons/fire_guns`,
+`sim/weapons/fire_any_armed`, `sim/weapons/fire_air_to_ground` or the F-14's `laminar/f14/wpns/fwd_weapon_trigger`.
+It does not know the aircraft's ammunition or which weapon is selected.
+
+**The moving contour.** In Glass Cockpit, Crystal, Frost, Military and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
 mode with a contour with glass inside: when the mode changes it travels to the new one and is squeezed thinner where
 it passes between two. In the glass skins the same contour moves over Basic / Advanced, Picture / List, Stick /
 Throttle, Pinkie released / held and Only this test / AND / OR. A **cog** on those skins' cards opens its settings
@@ -162,7 +173,7 @@ Throttle, Pinkie released / held and Only this test / AND / OR. A **cog** on tho
 goes back, with Command-Z and Command-Shift-Z to undo and redo. With **Reduce Motion** it changes place without
 travelling.
 
-![The Skins page: three appearances and seven skins](docs/images/app-skins.png)
+![The Skins page: appearance and skins](docs/images/app-skins.png)
 
 **Crystal**, over a coloured backdrop: what is behind the window shows through Apple's glass (Frost looks the same, with a soft blur).
 
