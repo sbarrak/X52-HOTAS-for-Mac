@@ -54,6 +54,8 @@ int x52_led_count(void);
 const char* x52_led_title(int led);
 int x52_led_single(int led);
 int x52_get_led(int mode, int led, int pinkie);   // mode 1..3; 0 off, 1 green, 2 amber, 3 red
+int x52_led_colours(int mode, int led, int pinkie);   // the colours of the light's states in that mode: bits 1 green, 2 amber, 4 red
+int x52_led_now(int led);                         // the colour the light has right now, live lights and alarms included
 void x52_set_led(int mode, int led, int pinkie, int color);   // pinkie 1: the colours used while it is held
 void x52_copy_mode(int from_mode, int pinkie); // this mode's lights to the other two
 
@@ -93,6 +95,8 @@ const char* x52_alarm_preset_name(int i);
 int x52_alarm_add_preset(int preset);          // adds a copy of the template, returns its number
 void x52_alarm_try(int alarm);                 // shows the alarm on the stick for a few seconds
 int x52_alarm_tried(void);                     // the alarm being shown that way, or -1
+int x52_alarm_state(int alarm);                // 1 on (or being tried), 0 off, -1 unknown (X-Plane does not answer)
+void x52_alarms_watch(int on);                 // ask X-Plane for the alarms' datarefs even while the plugin drives the stick
 
 // What a rule (kind 0) or an alarm (kind 1) waits for: condition `which` 0 is the first, 1 the second, 2 the third.
 // Join: 0 none (one condition), 1 and, 2 or.
@@ -135,6 +139,7 @@ int x52_press_button(void);                    // the button of the latest press
 int x52_press_layer(void);                     // its layer: 1..3 the mode, 4..6 the mode with the pinkie held
 const char* x52_layer_name(int layer);
 int x52_button_reserved(int button);           // mode dial, pinkie and clutch cannot be programmed
+int x52_button_count(int mode, int pinkie);    // buttons that do something in mode 1..3 (any-mode assignments count), -1 when the pinkie does not shift there
 const char* x52_bind_summary(int button, int layer);   // what the button does there, "" when nothing is assigned
 int x52_bind_exists(int button, int layer);
 void x52_bind_clear(int button, int layer);

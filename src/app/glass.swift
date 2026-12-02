@@ -178,22 +178,26 @@ struct GlassWindow: View {
     @ObservedObject var m: Model
     var body: some View {
         VStack(spacing: 0) {
-            header
+            header.zIndex(1)
             Divider()
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Image(systemName: pageSymbol(m.shownPage)).font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(pageTint(m.shownPage)).accessibilityHidden(true)
-                    Text(pageSubtitle(m.shownPage)).font(.title3).foregroundStyle(.secondary).lineLimit(1)
-                    Spacer(minLength: 12)
-                    if !m.overview && (m.tab == 7 || m.tab == 4) {
-                        Button { m.openCalibration() } label: { Label("Calibrate stick...", systemImage: "scope") }
-                            .fixedSize()
+                if !m.liveHome {
+                    HStack(spacing: 10) {
+                        Image(systemName: pageSymbol(m.shownPage)).font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(pageTint(m.shownPage)).accessibilityHidden(true)
+                        Text(pageSubtitle(m.shownPage)).font(.title3).foregroundStyle(.secondary).lineLimit(1)
+                        Spacer(minLength: 12)
+                        if !m.overview && (m.tab == 7 || m.tab == 4) {
+                            Button { m.openCalibration() } label: { Label("Calibrate stick...", systemImage: "scope") }
+                                .fixedSize()
+                        }
+                        ProfileControls(m: m, minWidth: 190, maxWidth: 240)
                     }
-                    ProfileControls(m: m, minWidth: 190, maxWidth: 240)
+                    .zIndex(1)
+                    StatusStrip(m: m, pluginNote: true).environment(\.glass, true)
+                } else if !m.error.isEmpty {
+                    StatusStrip(m: m)
                 }
-                .zIndex(1)
-                StatusStrip(m: m, pluginNote: true).environment(\.glass, true)
                 SlidingPage(m: m)
                     .environment(\.glass, true)
                     // What scrolls on towards the bar fades out rather than ending in a straight edge.
@@ -213,9 +217,12 @@ struct GlassWindow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(pageTitle(m.shownPage)).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
-                Text(profileTitle(m.key)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if !m.liveHome {
+                    Text(profileTitle(m.key)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
-            .frame(minWidth: 150, alignment: .leading)
+            .frame(minWidth: m.liveHome ? nil : 150, alignment: .leading)
+            if m.liveHome { ProfileControls(m: m, minWidth: 150, maxWidth: 230) }
             Spacer(minLength: 8)
             SearchBar(m: m).frame(width: 220)
             UndoDeleteButton(m: m)

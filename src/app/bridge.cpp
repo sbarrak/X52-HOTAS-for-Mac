@@ -310,6 +310,12 @@ int x52_led_single(int led) { return ledIsSingleColor(led); }
 
 int x52_shift(void) { return agent && agent->shift(); }
 
+int x52_led_colours(int mode, int led, int pinkie) {
+    return agent && okLed(mode, led) ? stateColours(agent->profile().rules, led, agent->profile().ledAt(mode, pinkie != 0, led)) : 0;
+}
+
+int x52_led_now(int led) { return agent && okLed(1, led) ? (int)agent->lightColor(led, agent->clockNow()) : 0; }
+
 int x52_get_led(int mode, int led, int pinkie) {
     return agent && okLed(mode, led) ? (int)agent->profile().ledAt(mode, pinkie != 0, led) : 0;
 }
@@ -499,6 +505,10 @@ void x52_alarm_try(int i) {
     if (agent) agent->tryAlarm(i);
 }
 int x52_alarm_tried(void) { return agent ? agent->triedAlarm() : -1; }
+int x52_alarm_state(int i) { return agent ? agent->alarmState(i, agent->clockNow()) : -1; }
+void x52_alarms_watch(int on) {
+    if (agent) agent->watchAlarms(on != 0);
+}
 
 const char* x52_trg_ref(int kind, int i, int which) {
     static std::string s;
@@ -637,6 +647,10 @@ int x52_press_button(void) { return agent ? agent->pressButton() : 0; }
 int x52_press_layer(void) { return agent ? agent->pressLayer() : 1; }
 const char* x52_layer_name(int l) { return layerName(l); }
 int x52_button_reserved(int b) { return agent && agent->profile().isReserved(b) ? 1 : 0; }
+int x52_button_count(int mode, int pinkie) {
+    if (!agent || mode < 1 || mode > 3 || (pinkie && !(agent->profile().pinkieShift && agent->profile().shiftIn(mode)))) return -1;
+    return agent->profile().programmedCount(mode, pinkie != 0);
+}
 int x52_bind_exists(int b, int l) { const Binding* x = bindAt(b, l); return x && !x->empty() ? 1 : 0; }
 
 const char* x52_bind_summary(int b, int l) {

@@ -132,6 +132,10 @@ Color ruleColor(const LightRule& r, int led, bool valid, double current, Color m
 // colour" leaves the light alone, otherwise the FIRST rule for that light wins.
 Color liveColor(const std::vector<LightRule>& rules, int led, Color modeColor, const DatarefReader& read);
 
+// The colours a light's own states have, as bits (1 green, 2 amber, 4 red): those of its live lights, with the
+// mode's colour for "mode colour", or just the mode's colour when it has none. Alarms are not counted.
+int stateColours(const std::vector<LightRule>& rules, int led, Color modeColor);
+
 // A light can have up to kMaxLevels levels: rules (live lights) or alarms, in list order, the first one that says
 // something wins. A level that is not the last one of its light leaves its "otherwise" to the next level.
 constexpr int kMaxLevels = 3;
@@ -276,6 +280,8 @@ struct Profile {
     Binding& edit(int button, int layer);   // creates it if missing
     void prune();                           // drop bindings with no actions
     // Mode switch, pinkie-as-shift and clutch-as-safe-mode cannot carry bindings.
+    // How many buttons do something in mode 1..3, released or with the pinkie held (any-mode assignments count).
+    int programmedCount(int mode, bool pinkie) const;
     bool isReserved(int button) const;
 };
 

@@ -175,6 +175,58 @@ TEST(an_alarm_can_be_tried_on_the_stick_and_alarms_are_saved_in_order) {
     CHECK(ag.lightColor(LedA, 10.0) == plain);
 }
 
+TEST(an_alarm_says_whether_it_is_on_off_or_unknown) {
+    std::string dir = freshDir("alarm_state");
+    int srv = socket(AF_INET, SOCK_DGRAM, 0);
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    bind(srv, (sockaddr*)&a, sizeof a);
+    socklen_t len = sizeof a;
+    getsockname(srv, (sockaddr*)&a, &len);
+    timeval tv{1, 0};
+    setsockopt(srv, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+
+    Agent ag;
+    ag.open(dir, "default");
+    ag.setSimPort(ntohs(a.sin_port));
+    CHECK(ag.change([](Profile& p) {
+        Alarm al;
+        al.name = "Brake";
+        al.dataref = "sim/flightmodel/controls/parkbrake";
+        al.op = Compare::Greater;
+        al.value = 0.5;
+        p.alarms = {al};
+    }));
+    CHECK_EQ(ag.alarmState(0, 10.0), -1);   // no answer from X-Plane
+    CHECK_EQ(ag.alarmState(7, 10.0), -1);   // no such alarm
+    ag.tryAlarm(0);
+    CHECK_EQ(ag.alarmState(0, 10.0), 1);    // being tried on the stick
+    ag.tryAlarm(-1);
+    ag.updateLive(10.0);
+    char buf[1024];
+    sockaddr_in from{};
+    socklen_t fl = sizeof from;
+    CHECK_EQ(recvfrom(srv, buf, sizeof buf, 0, (sockaddr*)&from, &fl), (ssize_t)413);
+    int id;
+    memcpy(&id, buf + 9, 4);
+    auto answer = [&](float v, double t) {
+        std::string ans("RREF,", 5);
+        ans.append((const char*)&id, 4);
+        ans.append((const char*)&v, 4);
+        sendto(srv, ans.data(), ans.size(), 0, (sockaddr*)&from, fl);
+        for (int i = 0; i < 50 && ag.alarmState(0, t) != (v > 0.5f ? 1 : 0); ++i) {
+            usleep(10000);
+            ag.updateLive(t);
+        }
+    };
+    answer(1.0f, 10.1);
+    CHECK_EQ(ag.alarmState(0, 10.1), 1);
+    answer(0.0f, 10.2);
+    CHECK_EQ(ag.alarmState(0, 10.2), 0);
+    close(srv);
+}
+
 TEST(the_demo_starts_and_stops_without_touching_the_profile) {
     std::string dir = freshDir("demo");
     Agent ag;

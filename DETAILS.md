@@ -127,6 +127,15 @@ in it; a click opens the page. Home Base shows it as its board; in the other ski
 dock, sidebar or groups stay as they are. Hangar, which always shows the stick, shows round gauges instead (buttons
 programmed, screen brightness, lights on, the stick's mode). Command-[ goes Home. The app opens on Home.
 
+**Crystal's Home** shows the controls instead, in three centred columns: Axes (stick pad and bars, live) over Test
+(write on the stick's screen; the control moved last); Buttons (programmed per mode, with and without the pinkie) over
+Screen & clock; Lights / M1, M2 or M3 (rows for stick, base toggles and throttle; a disc of the colours each light has in
+that mode, from the mode's colour or its live lights, alarms not counted; a push turns it on in its colour of that moment,
+ringed and named; a pushed toggle flashes as T1 to T6) over Alarms (a lamp each; an active one pulses, a click tries it).
+Writing on the screen and trying an alarm need the stick connected and X-Plane's plugin not driving it. Whether an
+alarm is active is what X-Plane answers; without an answer the card says it is waiting. The profile picker is in the
+top line there.
+
 **The moving contour.** In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
 mode with a contour with glass inside: when the mode changes it travels to the new one and is squeezed thinner where
 it passes between two. In the glass skins the same contour moves over Basic / Advanced, Picture / List, Stick /

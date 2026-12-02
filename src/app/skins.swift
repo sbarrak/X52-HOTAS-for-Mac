@@ -29,6 +29,9 @@ struct SkinInfo: Identifiable, Equatable {
     var reachesTop: Bool { layout == "sidebar" || layout == "workbench" }
     /// Has a Home page: the board of Home Base, or the dashboard that takes a page's place in the other skins.
     var hasHome: Bool { layout != "classic" }
+    /// Home shows the controls and their states (crystalhome.swift) instead of a card for every page. Crystal first;
+    /// the other skins follow one at a time.
+    var liveHome: Bool { layout == "glass" && seeThrough == "glass" }
     /// The Buttons page offers the picture of the stick.
     var pictures: Bool { layout != "classic" }
     var summary: String {
