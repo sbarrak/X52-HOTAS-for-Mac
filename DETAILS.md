@@ -136,6 +136,11 @@ Writing on the screen and trying an alarm need the stick connected and X-Plane's
 alarm is active is what X-Plane answers; without an answer the card says it is waiting. The profile picker is in the
 top line there.
 
+**Frost's Home** keeps the dark banner across the top (plugin button, stick screen and mode, Demo, Program buttons,
+device pictures where there are any) over two rows of live tiles: Buttons (per mode), Lights (as on Crystal's card),
+Alarms, Screen & clock (GMT and brightness); Axes (double width: left/right across and forward/back upright, bars that
+fill from the centre, each in its colour, and five more bars), Test (held now, last moved) and Calibrate. The profile picker is in the top line there too.
+
 **The moving contour.** In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
 mode with a contour with glass inside: when the mode changes it travels to the new one and is squeezed thinner where
 it passes between two. In the glass skins the same contour moves over Basic / Advanced, Picture / List, Stick /

@@ -27,7 +27,7 @@ struct DashboardTab: View {
     private var items: [Int?] { visibleTabs(m.advanced).map { $0.0 }.filter { $0 != 9 }.map { Optional($0) } + [nil] }
 
     var body: some View {
-        if m.skin.liveHome { CrystalHome(m: m) } else { cards }
+        if !m.skin.liveHome { cards } else if m.skin.seeThrough == "frost" { FrostHome(m: m) } else { CrystalHome(m: m) }
     }
 
     private var cards: some View {
