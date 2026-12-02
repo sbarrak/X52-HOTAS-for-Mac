@@ -5,10 +5,11 @@ import SwiftUI
 
 /// The pages by what is being done. A group with several shows them in a second row.
 private enum Bay: String, CaseIterable, Identifiable {
-    case assign = "Assign", lights = "Lights", display = "Display", axes = "Axes", test = "Test", skins = "Skins"
+    case home = "Home", assign = "Assign", lights = "Lights", display = "Display", axes = "Axes", test = "Test", skins = "Skins"
     var id: String { rawValue }
     var symbol: String {
         switch self {
+        case .home: return "house"
         case .assign: return "circle.circle"
         case .lights: return "lightbulb"
         case .display: return "display"
@@ -19,6 +20,7 @@ private enum Bay: String, CaseIterable, Identifiable {
     }
     private var all: [Int] {
         switch self {
+        case .home: return [-1]
         case .assign: return [6]
         case .lights: return [0, 1, 2]
         case .display: return [3, 8, 5]
@@ -28,7 +30,7 @@ private enum Bay: String, CaseIterable, Identifiable {
         }
     }
     /// Those the view in use (Basic or Advanced) offers.
-    func pages(_ advanced: Bool) -> [Int] { all.filter { id in visibleTabs(advanced).contains { $0.0 == id } } }
+    func pages(_ advanced: Bool) -> [Int] { all.filter { id in id == -1 || visibleTabs(advanced).contains { $0.0 == id } } }
     static func of(_ page: Int) -> Bay { allCases.first { $0.all.contains(page) } ?? .assign }
 }
 
@@ -59,6 +61,7 @@ struct HangarWindow: View {
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .background(Color.skinCard)
         }
+        .background(HomeKey(m: m))
         .background(Color.skinGround)
         .ignoresSafeArea()
     }
@@ -87,7 +90,7 @@ struct HangarWindow: View {
     }
 
     private var panel: some View {
-        let bay = Bay.of(m.tab), pages = bay.pages(m.advanced)
+        let bay = Bay.of(m.shownPage), pages = bay.pages(m.advanced)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 HStack(spacing: 6) {
@@ -118,9 +121,9 @@ struct HangarWindow: View {
 
     private func step(_ d: Int) {
         let bays = Bay.allCases.filter { !$0.pages(m.advanced).isEmpty }
-        guard let i = bays.firstIndex(of: Bay.of(m.tab)),
+        guard let i = bays.firstIndex(of: Bay.of(m.shownPage)),
               let page = bays[max(0, min(bays.count - 1, i + d))].pages(m.advanced).first else { return }
-        if Bay.of(page) != Bay.of(m.tab) { m.open(page) }
+        if Bay.of(page) != Bay.of(m.shownPage) { m.open(page) }
     }
 
     private func pill(_ bay: Bay, on: Bool) -> some View {
@@ -136,7 +139,7 @@ struct HangarWindow: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain).insideStop()
-        .help(bay.pages(m.advanced).map { pageTitle($0) }.joined(separator: ", "))
+        .help(bay == .home ? "Home (Command-[)" : bay.pages(m.advanced).map { pageTitle($0) }.joined(separator: ", "))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

@@ -29,6 +29,8 @@ struct SkinInfo: Identifiable, Equatable {
     var reachesTop: Bool { layout == "sidebar" || layout == "workbench" }
     /// Opens on an overview rather than on a page.
     var startsOnOverview: Bool { layout == "home" }
+    /// Has a Home page: the board of Home Base, or the dashboard that takes a page's place in the other skins.
+    var hasHome: Bool { layout != "classic" }
     /// The Buttons page offers the picture of the stick.
     var pictures: Bool { layout != "classic" }
     var summary: String {
@@ -114,7 +116,7 @@ extension Model {
         let missing = skinFolder != "Classic" && skin.folder != skinFolder
         let note = missing ? "The skin “\(skinFolder)” cannot be used now, so Classic is shown." : ""
         if note != skinNotice { skinNotice = note }
-        if overview && !skin.startsOnOverview { overview = false }
+        if overview && !skin.hasHome { overview = false }
         if skin != before || !skinApplied { applySkin() }
     }
 
@@ -162,6 +164,7 @@ extension Model {
 
     /// Opens a page.
     func open(_ number: Int) {
+        if number == -1 { showOverview(); return }   // Home
         if number == 9 { (NSApp.delegate as? AppDelegate)?.openSkinsWindow(); return }   // the skins have a window of their own
         slides = true
         slideForward = overview || position(number) >= position(tab)
@@ -169,6 +172,8 @@ extension Model {
         tab = number
         readPage()   // before the page is drawn, so nothing arrives late and pushes it about
     }
+    /// The page on show: Home (-1) or a page's number.
+    var shownPage: Int { overview ? -1 : tab }
     func showOverview() {
         slides = true
         slideForward = false
