@@ -63,10 +63,8 @@ struct HomeWindow: View {
     @ObservedObject var m: Model
     var body: some View {
         ZStack {
-            if m.overview {
-                HomeBoard(m: m).modifier(SlideIn(fromRight: false, moving: m.slides))
-            } else {
-                HomePage(m: m)
+            FadeThrough(key: m.overview, moving: { m.slides }, fromRight: { !m.overview }) { board in
+                if board { HomeBoard(m: m) } else { HomePage(m: m) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

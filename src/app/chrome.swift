@@ -181,10 +181,12 @@ struct NarrowColumn: ViewModifier {
 /// The page that is open. The same in every skin.
 struct PageContent: View {
     @ObservedObject var m: Model
+    var page: Int? = nil   // a page being left stays itself while it fades; nil: whichever is open
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if m.overview { DashboardTab(m: m) } else {
-            switch m.tab {
+            let number = page ?? m.shownPage
+            if number == -1 { DashboardTab(m: m) } else {
+            switch number {
             case 6: ButtonsTab(m: m)
             case 0: LightsTab(m: m)
             case 1: LiveTab(m: m)
@@ -202,36 +204,87 @@ struct PageContent: View {
     }
 }
 
-private final class Slide: ObservableObject {
-    @Published var offset: CGFloat
-    init(_ offset: CGFloat) { self.offset = offset }
+private final class Fading<Key: Hashable>: ObservableObject {
+    @Published var shown: Key?       // what is drawn; it trails the key while the old one fades out
+    @Published var opacity = 1.0
+    @Published var offset: CGFloat = 0
+    var turn = 0                     // counts the changes, so a newer one overtakes an older one
+    var waiting = false              // the next is on its way and has not been brought into view yet
 }
 
-/// What appears glides into place from one side. What it replaces is gone at once, so two pages are never drawn on
-/// top of each other. No movement with Reduce Motion.
-struct SlideIn: ViewModifier {
-    @StateObject private var slide: Slide
-    init(fromRight: Bool, moving: Bool = true) {
-        let still = !moving || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        _slide = StateObject(wrappedValue: Slide(still ? 0 : fromRight ? 90 : -90))
+/// One thing gives way to the next without a jump: the old one fades out at once, the next is built while nothing
+/// shows (building a page takes a moment), and it fades and glides in from one side only once it is there. The two
+/// are never drawn on top of each other. With Reduce Motion, or when nothing was moved to, the next is simply there.
+struct FadeThrough<Key: Hashable, Content: View>: View {
+    let key: Key
+    // Asked when needed: the handler of a change still sees the values from before it.
+    let moving: () -> Bool
+    let fromRight: () -> Bool
+    @ViewBuilder let content: (Key) -> Content
+    @StateObject private var fading = Fading<Key>()
+    var body: some View {
+        ZStack {
+            content(fading.shown ?? key)
+                .onAppear { arrive() }   // before .id, so each one reports that it has appeared
+                .id(fading.shown ?? key)
+        }
+        .opacity(fading.opacity)
+        .offset(x: fading.offset)
+        .allowsHitTesting(fading.opacity > 0)
+        .onAppear { if fading.shown == nil { fading.shown = key } }
+        .onChange(of: key) { next in leave(for: next) }
     }
-    func body(content: Content) -> some View {
-        content
-            .offset(x: slide.offset)
-            .onAppear { withAnimation(calmly(.easeOut(duration: 0.28))) { slide.offset = 0 } }
+    private func leave(for next: Key) {
+        fading.turn += 1
+        fading.waiting = false
+        let turn = fading.turn
+        if !moving() || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            fading.shown = next
+            fading.opacity = 1
+            fading.offset = 0
+            return
+        }
+        withAnimation(.easeOut(duration: 0.1)) { fading.opacity = 0 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.11) {
+            guard turn == fading.turn else { return }
+            if fading.shown == next { settle(); return }   // went back before it had left
+            fading.offset = fromRight() ? 40 : -40
+            fading.waiting = true
+            fading.shown = next
+            // Should it never report appearing (a window out of sight), it is not left invisible.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if turn == fading.turn { arrive() } }
+        }
+    }
+    private func arrive() {
+        guard fading.waiting else { return }
+        let turn = fading.turn
+        // A moment later, so that its first drawing is done and the movement does not skip its start.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
+            guard turn == fading.turn, fading.waiting else { return }
+            fading.waiting = false
+            settle()
+        }
+    }
+    private func settle() {
+        withAnimation(.easeOut(duration: 0.25)) {
+            fading.opacity = 1
+            fading.offset = 0
+        }
     }
 }
 
-/// The page, coming from the side that matches the move: a later page from the right, an earlier one from the left.
+/// The page, giving way to the next: a later page comes from the right, an earlier one from the left.
 struct SlidingPage: View {
     @ObservedObject var m: Model
     var body: some View {
-        PageContent(m: m)
-            .padding(.horizontal, 14)
-            .padding(.vertical, m.liveHome ? 6 : 14)
-            .modifier(SlideIn(fromRight: m.slideForward, moving: m.slides))
-            .id(m.shownPage)
-            .clipped()
+        // In Home Base the board is not drawn here: while the way goes back to it, the page left stays as it is.
+        FadeThrough(key: m.overview && m.skin.layout == "home" ? m.tab : m.shownPage,
+                    moving: { m.slides }, fromRight: { m.slideForward }) { page in
+            PageContent(m: m, page: page)
+                .padding(.horizontal, 14)
+                .padding(.vertical, page == -1 && m.skin.liveHome ? 6 : 14)
+        }
+        .clipped()
     }
 }
 

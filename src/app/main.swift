@@ -116,7 +116,7 @@ final class Model: ObservableObject {
     @Published var look = UserDefaults.standard.string(forKey: "look") ?? ""   // "auto", "light", "dark"; "": the skin's own
     @Published var overview = false               // a layout's overview is showing instead of a page
     @Published var slideForward = true            // which side the next page slides in from
-    var slides = false                            // the next page to appear was moved to, so it slides in
+    var slides = false                            // the next page to appear was moved to, so it fades and slides in
     var skinApplied = false
     @Published var side = DeviceSide.stick        // the photo shown
     @Published var pictureView = UserDefaults.standard.object(forKey: "pictureView") as? Bool ?? true {

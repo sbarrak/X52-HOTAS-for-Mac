@@ -65,7 +65,7 @@
 - **Light, dark or as the Mac (#151).** The Skins tab has one **Appearance** choice for every skin, shown as three small pictures of a window (Auto, Light, Dark); in the new skins dark is a deep shade of the skin's own colour, not black (Hangar's is the blue-black graphite of its mockup, so its amber stands out). A skin keeps its own look (Hangar is dark) until you choose.
 - **The Skins tab (#151).** Four skins in a row in every layout, each on a button in its own colours.
 - **The pages editor and calibration wear the skin (#151).** Both windows take the chosen skin's colour and backdrop, and **Escape** closes both (a calibration closed half way changes nothing).
-- **Page slides (#151).** In Glass Cockpit and Home Base a later page comes in from the right and an earlier one from the left, and the page it replaces is gone at once; there is no slide with Reduce Motion.
+- **Page changes (#151, #188).** In Glass Cockpit, Crystal, Frost, Military and Home Base the page you leave fades out at once, and the next one fades in as it slides a short way: a later page from the right, an earlier one from the left. The next page is built while nothing shows, so the movement does not stall; the two are never drawn on top of each other. Home Base's Home board changes the same way. With Reduce Motion the page simply changes.
 
 ### Changed
 - **No more "In Advanced" or "Advanced settings in use" lines (#151).** The Basic view no longer says, in any skin, which hidden pages or settings the profile uses.
