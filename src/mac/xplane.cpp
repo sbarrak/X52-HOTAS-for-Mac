@@ -110,11 +110,55 @@ std::vector<std::string> findXPlane(const SearchRoots& r) {
     return found;
 }
 
+namespace {
+// What identifies a file's contents without reading it: where it is, its size and when it was last written.
+struct Stamp {
+    bool found = false;
+    dev_t dev = 0;
+    ino_t ino = 0;
+    off_t size = 0;
+    long long sec = 0, nsec = 0;
+    bool operator==(const Stamp& o) const {
+        return found == o.found && dev == o.dev && ino == o.ino && size == o.size && sec == o.sec && nsec == o.nsec;
+    }
+};
+Stamp stampOf(const std::string& path) {
+    Stamp s;
+    struct stat st;
+    if (stat(path.c_str(), &st) != 0) return s;
+    s.found = true;
+    s.dev = st.st_dev;
+    s.ino = st.st_ino;
+    s.size = st.st_size;
+    s.sec = st.st_mtimespec.tv_sec;
+    s.nsec = st.st_mtimespec.tv_nsec;
+    return s;
+}
+}  // namespace
+
 PluginState pluginState(const std::string& xplaneDir, const std::string& bundledXpl) {
+    // The window asks every few seconds; the files are compared only when one of them changed (#194).
+    static std::string lastInstalledPath, lastBundledPath;
+    static Stamp lastInstalled, lastBundled;
+    static PluginState last = PluginState::NotInstalled;
+    static bool known = false;
+    const std::string installedPath = pluginDir(xplaneDir) + "/X52Pro.xpl";
+    const Stamp a = stampOf(installedPath), b = stampOf(bundledXpl);
+    if (known && installedPath == lastInstalledPath && bundledXpl == lastBundledPath && a == lastInstalled &&
+        b == lastBundled)
+        return last;
     std::string installed, bundled;
-    if (!readFile(pluginDir(xplaneDir) + "/X52Pro.xpl", installed)) return PluginState::NotInstalled;
-    if (!readFile(bundledXpl, bundled)) return PluginState::UpToDate;   // nothing to compare with
-    return installed == bundled ? PluginState::UpToDate : PluginState::Outdated;
+    PluginState now;
+    if (!readFile(installedPath, installed)) now = PluginState::NotInstalled;
+    else if (!readFile(bundledXpl, bundled)) now = PluginState::UpToDate;   // nothing to compare with
+    else now = installed == bundled ? PluginState::UpToDate : PluginState::Outdated;
+    lastInstalledPath = installedPath;
+    lastBundledPath = bundledXpl;
+    lastInstalled = a;
+    lastBundled = b;
+    last = now;
+    known = true;
+    return now;
 }
 
 bool installPlugin(const std::string& xplaneDir, const std::string& bundledXpl, std::string* error) {
