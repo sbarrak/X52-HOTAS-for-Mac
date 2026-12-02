@@ -84,7 +84,7 @@ inside X-Plane 12 and a menu bar app that works with or without the simulator.
 
 **An app that looks the way you like**
 
-- **Seven skins** with the same pages and the same features, light, dark or as the Mac ([below](#skins)).
+- **Seven skins** with the same pages and the same features, light, dark or as the Mac, and a moving contour with glass that marks the stick's mode and your choices, with its own settings ([below](#skins)).
 - **Search** everything with Command-K, and **Basic** or **Advanced** to show as much as you want.
 - **Easy on the Mac** – it refreshes quickly only while there is something to watch (Test, Axes, calibration) and
   slows right down when its window is hidden.
@@ -101,7 +101,7 @@ It is a new program, not a conversion: the Logitech installer contains no source
 ## Skins
 
 A skin changes how the app's window looks. Every skin has the same pages, search, profile controls and plugin
-switch, and your profiles stay as they are. Choose one on the **Skins** page; the change shows at once.
+switch, and your profiles stay as they are. **Skins** opens a window of its own beside the app, so the choice shows at once in the window you are working in.
 **Use the Classic skin**, in the menu bar icon's menu, always goes back.
 
 | Skin | The window |
@@ -120,6 +120,14 @@ With Crystal or Frost chosen, a **See-through** slider appears there, from 0 to 
 the pages fade with it, so the higher it is, the more of what lies behind competes with the page's words. With
 **Reduce Transparency** on (System Settings > Accessibility > Display), both are solid. With **Reduce Motion** on,
 nothing in the app slides or fades.
+
+**The moving contour.** In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
+mode with a contour with glass inside: when the mode changes it travels to the new one and is squeezed thinner where
+it passes between two. In the glass skins the same contour moves over Basic / Advanced, Picture / List, Stick /
+Throttle, Pinkie released / held and Only this test / AND / OR. A **cog** on those skins' cards opens its settings
+(speed, squeeze, border, glass): every slider shows in the app at once, **Save** keeps the values and **Drop changes**
+goes back, with Command-Z and Command-Shift-Z to undo and redo. With **Reduce Motion** it changes place without
+travelling.
 
 ![The Skins page: three appearances and seven skins](docs/images/app-skins.png)
 

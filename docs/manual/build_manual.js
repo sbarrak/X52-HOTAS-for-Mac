@@ -368,7 +368,7 @@ add(p("The guide “Your own manual template” (`docs/custom-manual-template.md
 add(note("Tip", "The aircraft picture in the page header is a grey placeholder. In Word, double-click the header, right-click the picture and choose Change Picture; the app keeps your picture.", "1E6091", "E8F1F8"));
 
 add(h2("4.14  Skins"));
-add(p("A skin changes how the app's window looks. Every skin has the same pages and features, and your profiles stay as they are. Open the **Skins** page and click a skin: the change shows at once. The pages editor and the calibration window take the skin's colour too."));
+add(p("A skin changes how the app's window looks. Every skin has the same pages and features, and your profiles stay as they are. Press **Skins** (in the dock, the menu or the search): the skins open in a window of their own, beside the app, so a choice shows at once in the window you are working in. **Close** at the bottom right closes it. The pages editor and the calibration window take the skin's colour too."));
 add(table([2200, 7098], ["Skin", "The window"], [
   ["Crystal", "Glass Cockpit's layout on Apple's Liquid Glass: what is behind the window shows through. It needs macOS 26 or newer; on an older Mac it is not listed."],
   ["Frost", "Crystal's layout, with what is behind the window softly blurred. Works on every macOS the app runs on."],
@@ -381,7 +381,14 @@ add(table([2200, 7098], ["Skin", "The window"], [
 add(gap());
 add(p("**Appearance** on the same page is one choice for every skin: **Auto** (as the Mac), **Light** or **Dark**. Until you choose, each skin has its own look (Hangar is dark)."));
 add(p("With Crystal or Frost chosen, a **See-through** slider appears on the same page, from 0 to 70 % (30 % at first). The window and the pages fade with it, so at high settings what lies behind competes with the page's words. With **Reduce Transparency** on (System Settings > Accessibility > Display), both skins are solid. With **Reduce Motion** on, nothing in the app slides or fades."));
-add(...image("app-skins.png", "Figure 11. The Skins page: the appearance and the seven skins."));
+add(h3("The moving contour and its settings"));
+add(p("In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the mode with a contour with glass inside. When the mode changes the contour travels to the new one and is squeezed thinner where it passes between two. It only shows the stick's mode: you change the mode on the stick, not with a click. In Glass Cockpit, Crystal and Frost the same contour moves over the choices you click: **Basic / Advanced**, **Picture / List**, **Stick / Throttle / Throttle, top**, **Pinkie released / held** and **Only this test / AND / OR**, quicker and with a lighter squeeze. In Home Base the modes are round-ended. With **Reduce Motion** on, the contour changes place without travelling; with **Reduce Transparency** on, it is solid."));
+add(p("A **cog** on the card of those four skins (beside the circle) opens a window of settings. Move a slider and the app changes at once; click the samples, the mode or the controls to see how it moves. Each slider shows its value:"));
+add(bullet("**Speed**: how long one movement takes (0.5 s for the mode, 0.3 s for clicked controls at first)."));
+add(bullet("**Squeeze**: how thin the contour gets between two choices; **Squeeze length** and **Fade distance**: how far along the way that lasts."));
+add(bullet("**Border**, **Glass tint** and **Glass inside** (Off, Clear, Regular or Frosted): how the contour looks."));
+add(p("**Save** keeps the values; **Drop changes**, or closing the window, goes back to what they were when it opened. **Command-Z** and **Command-Shift-Z** undo and redo a change, and **Back to built-in values** returns to the standard ones. The values are kept in `squeeze-values.json` in `Library/Application Support/X52Pro`; deleting that file does the same as **Back to built-in values**. Classic, Navigator and Hangar have no cog: they have no contour."));
+add(...image("app-skins.png", "Figure 11. The Skins window: the appearance and the seven skins."));
 add(...image("skin-glass-dark.png", "Figure 12. Glass Cockpit in dark."));
 add(...image("skin-navigator.png", "Figure 13. Navigator, in the Basic view."));
 add(...image("skin-hangar.png", "Figure 14. Hangar, in the Basic view."));
