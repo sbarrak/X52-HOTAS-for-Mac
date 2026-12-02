@@ -21,6 +21,7 @@
 #include "../src/core/refresh.h"
 #include "../src/core/search.h"
 #include "../src/core/skin.h"
+#include "../src/core/squeeze.h"
 #include <sys/stat.h>
 
 using namespace x52;
@@ -3706,4 +3707,62 @@ TEST(an_older_fire_button_drops_bombs_unless_the_user_changed_it) {
     Profile r;   // a profile already at version 10 is not touched
     CHECK(parse("x52pro-profile 10\nmode_layout = 2\nbind 2 any press \"Fire weapon\" cmd:sim/weapons/fire_any_armed\n", r, &err));
     CHECK_EQ(r.exact(2, kLayerAny)->press[0].text, std::string("sim/weapons/fire_any_armed"));
+}
+
+TEST(the_squeeze_selector_without_a_file_has_the_standard_values) {
+    SqueezeValues v = squeezeValues("", "", "Home Base");
+    CHECK_EQ(v.thinness, 0.70);
+    CHECK_EQ(v.area, 0.71);
+    CHECK_EQ(v.fade, 0.48);
+    CHECK_EQ(v.duration, 1.50);
+    CHECK_EQ(v.frost, std::string("clear"));
+    CHECK_EQ(v.tint, 0.35);
+    CHECK_EQ(v.border, 2.5);
+    CHECK_EQ(v.borderOpacity, 1.0);
+    CHECK_EQ(v.distortion, 0.0);
+    CHECK_EQ(squeezeValues("not json {", "[1]", "Home Base").duration, 1.50);   // broken files: the code's values
+}
+
+TEST(a_skin_entry_changes_only_what_it_names) {
+    std::string file = R"({ "standard": { "thinness": 0.5, "frost": "regular" },
+                            "skins": { "Home Base": { "duration": 1.0, "frost": "off" } } })";
+    SqueezeValues home = squeezeValues(file, "", "Home Base");
+    CHECK_EQ(home.duration, 1.0);
+    CHECK_EQ(home.thinness, 0.5);                       // from "standard"
+    CHECK_EQ(home.frost, std::string("off"));           // the skin's own wins
+    CHECK_EQ(home.border, 2.5);                         // named nowhere: the code's value
+    SqueezeValues glass = squeezeValues(file, "", "Glass Cockpit");
+    CHECK_EQ(glass.duration, 1.50);
+    CHECK_EQ(glass.frost, std::string("regular"));
+}
+
+TEST(the_local_squeeze_file_wins_and_a_broken_one_is_ignored) {
+    std::string builtIn = R"({ "standard": { "duration": 2.0 } })";
+    CHECK_EQ(squeezeValues(builtIn, R"({ "standard": { "duration": 0.5 } })", "Home Base").duration, 0.5);
+    CHECK_EQ(squeezeValues(builtIn, "", "Home Base").duration, 2.0);          // no local copy
+    CHECK_EQ(squeezeValues(builtIn, R"({ "standard": { "duration": )", "Home Base").duration, 2.0);   // cut short
+    CHECK_EQ(squeezeValues(builtIn, R"({ "standard": { } })", "Home Base").duration, 1.50);   // local replaces it
+}
+
+TEST(a_wrong_or_out_of_range_squeeze_value_costs_only_itself) {
+    std::string file = R"({ "standard": { "thinness": 3, "area": "wide", "duration": 0.0001, "frost": "jelly",
+                                          "tint": 0.2, "border": -1, "borderOpacity": null, "fade": 0.3 } })";
+    SqueezeValues v = squeezeValues(file, "", "Home Base");
+    CHECK_EQ(v.thinness, 0.70);                        // above 0.95
+    CHECK_EQ(v.area, 0.71);                            // text
+    CHECK_EQ(v.duration, 1.50);                        // too short
+    CHECK_EQ(v.frost, std::string("clear"));           // not one of the four
+    CHECK_EQ(v.border, 2.5);                           // negative
+    CHECK_EQ(v.borderOpacity, 1.0);                    // null
+    CHECK_EQ(v.tint, 0.2);                             // the good ones are kept
+    CHECK_EQ(v.fade, 0.3);
+}
+
+TEST(crystal_and_frost_read_glass_cockpits_squeeze_values) {
+    CHECK_EQ(squeezeKey("glass"), std::string("Glass Cockpit"));   // the layout of all three
+    CHECK_EQ(squeezeKey("home"), std::string("Home Base"));
+    CHECK_EQ(squeezeKey("controls"), std::string("Controls"));
+    CHECK_EQ(squeezeKey("classic"), std::string(""));
+    CHECK_EQ(squeezeKey("sidebar"), std::string(""));
+    CHECK_EQ(squeezeKey("workbench"), std::string(""));
 }

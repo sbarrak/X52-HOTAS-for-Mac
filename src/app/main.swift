@@ -1001,11 +1001,15 @@ struct LightsTab: View {
             LightPriority()
             HStack {
                 Text("Colours for").lineLimit(1).fixedSize()
-                Picker("", selection: $m.lightsPinkie) {
-                    Text("Pinkie released").tag(false)
-                    Text("Pinkie held").tag(true)
+                if SqueezeLook.controlsOn {
+                    SqueezePicker(titles: ["Pinkie released", "Pinkie held"], selection: Binding(get: { m.lightsPinkie ? 1 : 0 }, set: { m.lightsPinkie = $0 == 1 }), label: "Colours for", width: 140)
+                } else {
+                    Picker("", selection: $m.lightsPinkie) {
+                        Text("Pinkie released").tag(false)
+                        Text("Pinkie held").tag(true)
+                    }
+                    .labelsHidden().pickerStyle(.segmented).frame(width: 300)
                 }
-                .labelsHidden().pickerStyle(.segmented).frame(width: 300)
                 Spacer()
                 Text("On the stick now: \(m.layerText)").fontWeight(.bold)
             }
@@ -1155,6 +1159,13 @@ struct FixedSegments: View {
     let names: [String]
     let width: CGFloat
     var body: some View {
+        if SqueezeLook.controlsOn {
+            SqueezePicker(titles: names, selection: $selection, label: "Combine with", width: width)
+        } else {
+            plain
+        }
+    }
+    private var plain: some View {
         HStack(spacing: 0) {
             ForEach(0..<names.count, id: \.self) { n in
                 let on = selection == n
@@ -2217,11 +2228,17 @@ struct ButtonsTab: View {
     }
 
     private var showPicker: some View {
-        Picker("Show", selection: Binding(get: { m.pictureView }, set: { m.pictureView = $0 })) {
-            Text("Picture").tag(true)
-            Text("List").tag(false)
+        Group {
+            if SqueezeLook.controlsOn {
+                SqueezePicker(titles: ["Picture", "List"], selection: Binding(get: { m.pictureView ? 0 : 1 }, set: { m.pictureView = $0 == 0 }), label: "Show buttons as")
+            } else {
+                Picker("Show", selection: Binding(get: { m.pictureView }, set: { m.pictureView = $0 })) {
+                    Text("Picture").tag(true)
+                    Text("List").tag(false)
+                }
+                .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("Show buttons as")
+            }
         }
-        .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("Show buttons as")
     }
 
     private var list: some View {
@@ -4137,6 +4154,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         showInDock()
         NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)
+    }
+
+    // The skins get a window of their own, so a choice shows at once in the settings window beside it.
+    var skinsWindow: NSWindow?
+    @objc func openSkinsWindow() {
+        if skinsWindow == nil {
+            let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                             backing: .buffered, defer: false)
+            w.title = "X52 Pro \(appVersion): Skins"
+            w.contentView = NSHostingView(rootView: SkinsTab(m: model, close: { [weak self] in self?.skinsWindow?.close() })
+                .padding(20).modifier(SkinnedWindow(m: model)).modifier(QuietFocus()))
+            w.isReleasedWhenClosed = false
+            w.setContentSize(NSSize(width: 980, height: 720))
+            w.contentMinSize = NSSize(width: 700, height: 480)
+            w.setFrameAutosaveName("X52ProSkins")
+            if !w.setFrameUsingName("X52ProSkins") { w.center() }
+            skinsWindow = w
+        }
+        showInDock()
+        NSApp.activate(ignoringOtherApps: true)
+        skinsWindow?.makeKeyAndOrderFront(nil)
     }
 
     // The pages editor gets a window of its own: there is a lot to see side by side.

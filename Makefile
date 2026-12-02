@@ -14,7 +14,7 @@ CXX     = clang++
 VERSION  = $(shell cat VERSION)
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra $(ARCH) -fvisibility=hidden -DX52_VERSION='"$(VERSION)"'
 
-CORE   = src/core/profile.cpp src/core/mfd.cpp src/core/pages.cpp src/core/sidepages.cpp src/core/keys.cpp src/core/engine.cpp src/core/catalog.cpp src/core/xpjoy.cpp src/core/pagetree.cpp src/core/pageview.cpp src/core/axes.cpp src/core/update.cpp src/core/manual.cpp src/core/demo.cpp src/core/search.cpp src/core/skin.cpp src/core/refresh.cpp src/core/callouts.cpp
+CORE   = src/core/profile.cpp src/core/mfd.cpp src/core/pages.cpp src/core/sidepages.cpp src/core/keys.cpp src/core/engine.cpp src/core/catalog.cpp src/core/xpjoy.cpp src/core/pagetree.cpp src/core/pageview.cpp src/core/axes.cpp src/core/update.cpp src/core/manual.cpp src/core/demo.cpp src/core/search.cpp src/core/skin.cpp src/core/refresh.cpp src/core/callouts.cpp src/core/squeeze.cpp
 DOCX   = src/core/zipfile.cpp src/core/docxfill.cpp
 MAC    = src/mac/x52device.cpp src/mac/x52input.cpp src/mac/keysend.cpp src/mac/xplane.cpp src/mac/simlink.cpp
 PLUGIN = src/plugin/plugin.cpp src/plugin/ui.cpp src/plugin/store.cpp
@@ -102,7 +102,7 @@ build/AppIcon.icns: tools/make_icon.swift assets/AppIcon.png
 	swift tools/make_icon.swift assets/AppIcon.png build/AppIcon.iconset
 	iconutil -c icns build/AppIcon.iconset -o $@
 
-SWIFT = src/app/main.swift src/app/setup.swift src/app/search.swift src/app/chrome.swift src/app/skins.swift src/app/picture.swift src/app/focus.swift src/app/glass.swift src/app/home.swift src/app/navigator.swift src/app/hangar.swift src/app/seethrough.swift
+SWIFT = src/app/main.swift src/app/setup.swift src/app/search.swift src/app/chrome.swift src/app/skins.swift src/app/picture.swift src/app/focus.swift src/app/glass.swift src/app/home.swift src/app/navigator.swift src/app/hangar.swift src/app/seethrough.swift src/app/squeeze.swift
 $(APPBIN): $(SWIFT) src/app/Info.plist $(APPSRC) $(HEADERS) $(XPL) build/AppIcon.icns VERSION templates/X52-Manual-Template.docx $(wildcard templates/light-icons/*.png)
 	@mkdir -p "$(APP)/Contents/MacOS" build/appobj
 	cd build/appobj && $(CXX) $(CXXFLAGS) -mmacosx-version-min=13.0 -c $(addprefix ../../,$(APPSRC))
@@ -129,6 +129,7 @@ bundle: $(APPBIN) build/uninstall-by-hand.pdf
 	cp docs/manual/X52-Pro-Manual.docx docs/mapping/*.pdf "$(RES)/guides/"
 	cp build/uninstall-by-hand.pdf "$(RES)/guides/Uninstall by hand.pdf"
 	rm -rf "$(RES)/skins" && cp -R skins "$(RES)/skins"
+	cp ui-objects/squeeze-selector/values.json "$(RES)/squeeze-values.json"
 	codesign --force --sign - "$(APP)"
 	@# Finder and the Dock keep an app's old icon until the app folder itself is newer and macOS is told about it.
 	touch "$(APP)"

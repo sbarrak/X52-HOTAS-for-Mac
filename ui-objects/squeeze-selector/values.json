@@ -1,0 +1,16 @@
+{
+  "standard": {
+    "thinness": 0.70,
+    "area": 0.71,
+    "fade": 0.48,
+    "duration": 0.50,
+    "frost": "clear",
+    "tint": 0.35,
+    "border": 2.5,
+    "borderOpacity": 1.0,
+    "distortion": 0
+  },
+  "skins": {
+    "Controls": { "duration": 0.30, "thinness": 0.25, "border": 2.0 }
+  }
+}

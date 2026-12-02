@@ -331,10 +331,17 @@ private struct GlassMode: View {
         HStack(spacing: 6) {
             SteadyText(m.shift ? "PINKIE" : "MODE", widest: ["PINKIE", "MODE"])
                 .font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(.secondary)
-            ForEach(1...3, id: \.self) { n in
-                Text("\(n)").font(.system(size: 14, weight: .semibold, design: .rounded)).frame(width: 30, height: 30)
-                    .foregroundStyle(m.mode == n ? Color.white : Color.primary.opacity(0.6))
-                    .background(Circle().fill(m.mode == n ? Color.accentColor : Color.clear))
+            // The numbers are plain text; only the contour behind them, with glass inside, marks the mode and travels.
+            ZStack(alignment: .topLeading) {
+                SqueezeContour(count: 3, selected: m.mode - 1, width: 30, height: 30, gap: 6, radius: 15,
+                               accent: .skinAccent, layout: "glass")
+                HStack(spacing: 6) {
+                    ForEach(1...3, id: \.self) { n in
+                        Text("\(n)").font(.system(size: 14, weight: m.mode == n ? .bold : .semibold, design: .rounded))
+                            .frame(width: 30, height: 30)
+                            .foregroundStyle(m.mode == n ? Color.primary : Color.primary.opacity(0.6))
+                    }
+                }
             }
         }
         .padding(.horizontal, 12).frame(height: 50)
