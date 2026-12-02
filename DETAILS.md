@@ -141,6 +141,10 @@ device pictures where there are any) over two rows of live tiles: Buttons (per m
 Alarms, Screen & clock (GMT and brightness); Axes (double width: left/right across and forward/back upright, bars that
 fill from the centre, each in its colour, and five more bars), Test (held now, last moved) and Calibrate. The profile picker is in the top line there too.
 
+**Glass Cockpit's Home** is a panel of dark instrument displays: gauges (twist, throttle, both rotaries, slider,
+screen brightness) beside a block per alarm; below, the stick marker, the stick's screen (mode, GMT time, button
+counts, Program buttons) and the mode's lights; a strip with the plugin button, Demo, Test and Calibrate.
+
 **The moving contour.** In Glass Cockpit, Crystal, Frost and Home Base, the stick's **Mode 1, 2, 3** indicator marks the
 mode with a contour with glass inside: when the mode changes it travels to the new one and is squeezed thinner where
 it passes between two. In the glass skins the same contour moves over Basic / Advanced, Picture / List, Stick /
