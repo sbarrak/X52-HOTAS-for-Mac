@@ -35,6 +35,16 @@
 - If the code changed, run `make` (it builds the app and plugin and runs the tests) just before every commit, so the committed change is known to build and a current app is in `bin/` to test.
 - Do not commit when the build or the tests fail.
 
+## Visual checks
+
+For any change to what is seen on screen (layout, animation, page changes, skins):
+
+- A passing build and tests do not show how it looks, so they are not enough to call it done.
+- Watch it in the running app. For motion, capture frames while it runs, or log the size and place of what should stay still. A single screenshot or a build-time measurement does not show a layout moving.
+- Try the cases that differ from the rest, such as Home and Axes against the other pages, in every skin the change reaches.
+- If a reported symptom is not explained by the cause found, say so and keep looking. Compare the bad case with one that behaves well.
+- The handover says what was watched, how, and in which pages and skins, and lists what was not checked. If it could not be watched, say so.
+
 ## Feature checklist
 
 For a change to buttons, controls or profiles, besides the code and its tests:

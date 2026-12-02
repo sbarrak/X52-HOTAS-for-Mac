@@ -14,6 +14,11 @@
   with drawn dots, and the cells come in once the page stands still, as a wave from the top left. Opening the page is
   about four times quicker. Clicking a dot, the arrow keys and the tooltips work as before; VoiceOver reads each
   cell as one control and changes it with up and down. Fixed in 2.0.0.
+- **The window caught every two seconds (#194).** Symptom: moving things in the window, such as the page bar or a page
+  sliding in, stopped for a moment every two seconds. Cause: to say whether the X-Plane plugin is installed and up to
+  date, the app read the installed plugin and its own copy byte by byte and compared them, every two seconds, on the
+  thread that draws the window (about 30 ms each time). Fix: the files are compared only when one of them changed;
+  otherwise the last answer stands. Fixed in 2.0.0.
 - **The chosen search result was hard to read in Military and Hangar (#189).** Symptom: in the Command-K search the
   highlighted row's white words could hardly be read. Cause: the bar under it was the skin's colour, which is pale in
   those skins (green, amber). Fix: on a pale skin colour the bar is a deep shade of it; the words stay white. Fixed in
@@ -54,6 +59,7 @@
 - **Tab stayed in a menu moved through with the arrows (#151).** Symptom: after the arrows in a skin's menu, Tab did not go on to the next control. Fix: Tab and Shift-Tab move to the next or previous control from anywhere outside a text being typed. Fixed in 2.0.0.
 
 ### Changed
+- **The page bar moves like a callout (#192).** In Crystal, Frost, Glass Cockpit and Military, the tinted shade and the page's name used to simply appear on the new page. Now the clicked page opens to show its name, a tenth of a second later the shade glides over to it, and as the shade arrives the page before closes back to its icon. The shade is drawn by Core Animation, so it keeps moving smoothly while the next page is being built. Icons do not open under the pointer, so the one being aimed at never moves. With **Reduce Motion** on, the bar changes at once.
 - **The app always opens in Basic, on Home (#164, #166).** Every time the app opens, in every skin, it shows the Basic view, on the Home page (Buttons in Classic, which has none); changing the skin leaves the page on show where it is. Before, it opened in the view used last (Advanced for someone who upgraded), and Home Base opened on its board. The Basic / Advanced switch still works while the app runs; it is no longer remembered between runs.
 
 ### Added
