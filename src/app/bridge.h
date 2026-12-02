@@ -298,6 +298,8 @@ int x52_restore_profile(const char* key);      // 1 if it came back (and is in u
 
 const char* x52_screen(int line);
 const char* x52_held(void);
+int x52_button_down(int b);       // 1 while the stick's button b is held
+int x52_button_presses(int b);    // how often it went down since the start, so a short tap is not missed
 const char* x52_moved(void);
 void x52_test(int on);
 void x52_text(const char* l0, const char* l1, const char* l2);

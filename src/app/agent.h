@@ -81,6 +81,9 @@ public:
     int pressButton() const { return pressButton_; }   // the button of the latest press
     int pressLayer() const { return pressLayer_; }     // its layer: 1..3 the mode, 4..6 the mode with the pinkie held
     std::string held() const;                       // names of the buttons held right now
+    bool buttonDown(int b) const { return b >= 1 && b <= kMaxButton && engine_.isDown(b); }
+    // How often button b went down since the app started: a tap shorter than a refresh is still seen.
+    int buttonPresses(int b) const { return b >= 1 && b <= kMaxButton ? presses_[b] : 0; }
     const std::string& moved() const { return moved_; }
 
     // Every analog control the stick reports with where it sits now; `moving` marks the one that moved last.
@@ -93,6 +96,7 @@ public:
     const WheelMeter& wheel() const { return wheel_; }   // the scroll wheel (buttons), for the controls list
     double wheelClock() const { return now(); }
     void pushAxisForTest(const AxisEvent& e) { input_.pushAxis(e); }   // tests: stand in for the stick
+    void pushButtonForTest(int button, bool down) { input_.push(button, down); }
 
     // The stick's calibration (stick-calibration.txt beside the profiles, shared with the plugin, which picks up
     // a new one within a second). Calibrating: start, move the stick and twist to every limit, let go, finish.
@@ -180,6 +184,7 @@ private:
     X52Device device_;
     X52Input input_;
     int pressSeq_ = 0;
+    int presses_[kMaxButton + 1] = {};
     int pressButton_ = 0;
     int pressLayer_ = 1;
     bool started_ = false;

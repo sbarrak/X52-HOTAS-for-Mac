@@ -28,6 +28,13 @@ func parseAxes(_ text: String) -> [AxisRow] {
     }
 }
 
+/// The buttons on the military skin's armament display: Fire, A, the trigger's two stages, B and C.
+let armamentButtons = [2, 3, 1, 15, 4, 5]
+struct WeaponState: Equatable {
+    var down = false
+    var presses = 0
+}
+
 final class Model: ObservableObject {
     @Published var connected = false
     @Published var isPro = true
@@ -39,6 +46,7 @@ final class Model: ObservableObject {
     @Published var revision = -1
     @Published var error = ""
     @Published var held = ""
+    @Published var weapons: [WeaponState] = []   // the armament display's buttons, in armamentButtons' order
     @Published var moved = ""
     @Published var screen = ["", "", ""]
     @Published var inspectorHidden = false   // Navigator's editor column
@@ -311,6 +319,9 @@ final class Model: ObservableObject {
         if liveHome {
             set(\.alarmStates, (0..<Int(x52_alarm_count())).map { Int(x52_alarm_state(Int32($0))) })
             set(\.ledsNow, (0..<11).map { Int(x52_led_now(Int32($0))) })
+            if skin.military {
+                set(\.weapons, armamentButtons.map { WeaponState(down: x52_button_down(Int32($0)) != 0, presses: Int(x52_button_presses(Int32($0)))) })
+            }
         }
         if tab == 7 || calibrationOpen {
             set(\.calibration, str(x52_calibration()).split(separator: "\n", omittingEmptySubsequences: true).map(String.init))

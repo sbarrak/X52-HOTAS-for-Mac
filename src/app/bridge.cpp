@@ -646,6 +646,8 @@ int x52_press_seq(void) { return agent ? agent->pressSeq() : 0; }
 int x52_press_button(void) { return agent ? agent->pressButton() : 0; }
 int x52_press_layer(void) { return agent ? agent->pressLayer() : 1; }
 const char* x52_layer_name(int l) { return layerName(l); }
+int x52_button_down(int b) { return agent && agent->buttonDown(b) ? 1 : 0; }
+int x52_button_presses(int b) { return agent ? agent->buttonPresses(b) : 0; }
 int x52_button_reserved(int b) { return agent && agent->profile().isReserved(b) ? 1 : 0; }
 int x52_button_count(int mode, int pinkie) {
     if (!agent || mode < 1 || mode > 3 || (pinkie && !(agent->profile().pinkieShift && agent->profile().shiftIn(mode)))) return -1;
