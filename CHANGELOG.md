@@ -3,6 +3,16 @@
 ## 2.0.0
 
 ### Fixed
+- **The page bar's shade bounced and jumped (#196).** Symptom: in Crystal, Frost, Glass Cockpit and Military, the
+  shade wobbled on its way to the clicked page, and jumped when Axes was opened. Cause: while the bar's buttons opened
+  and closed, the shade was given their position at every frame of that movement and started a new glide each time,
+  and the page left began to close while the shade was still travelling, moving its target. Fix: the shade is told
+  only where a button ends up, the steps come one after the other (the page opens its name, the shade glides, then
+  the page left closes), and when a button beside it moves the shade follows on the same curve. Fixed in 2.0.0.
+- **Axes took long to open (#196).** Symptom: opening Axes froze the window for a moment. Cause: its rows were built
+  from system steppers and progress bars, which are slow to create, eight steppers in the stick rows alone. Fix: the
+  page uses steppers and level bars drawn by the app, which look and work the same (click an arrow, hold it to
+  repeat, Up and Down keys, VoiceOver). It opens in about half the time. Fixed in 2.0.0.
 - **Changing page shrank the page and caught (#196).** Symptom: in Crystal, Frost, Glass Cockpit and Military, going
   from Home to another page (or from Buttons to Axes) shrank the page area, and the change caught before the next
   page came in. Cause: the row above the page (what the page is for, the profile, **Calibrate stick...** on Axes and
