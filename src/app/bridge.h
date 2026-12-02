@@ -140,6 +140,7 @@ int x52_press_layer(void);                     // its layer: 1..3 the mode, 4..6
 const char* x52_layer_name(int layer);
 int x52_button_reserved(int button);           // mode dial, pinkie and clutch cannot be programmed
 int x52_button_count(int mode, int pinkie);    // buttons that do something in mode 1..3 (any-mode assignments count), -1 when the pinkie does not shift there
+int x52_bind_layer(int button, int layer);     // where what the button does in this layer is stored: the layer, 0 (Any mode) or -1 (nothing)
 const char* x52_bind_summary(int button, int layer);   // what the button does there, "" when nothing is assigned
 int x52_bind_exists(int button, int layer);
 void x52_bind_clear(int button, int layer);

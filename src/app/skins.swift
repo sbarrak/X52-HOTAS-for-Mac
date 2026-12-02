@@ -31,7 +31,7 @@ struct SkinInfo: Identifiable, Equatable {
     var hasHome: Bool { layout != "classic" }
     /// Home shows the controls and their states (crystalhome.swift) instead of a card for every page. Crystal first;
     /// the other skins follow one at a time.
-    var liveHome: Bool { layout == "glass" || layout == "sidebar" }
+    var liveHome: Bool { ["glass", "sidebar", "workbench"].contains(layout) }
     /// The Buttons page offers the picture of the stick.
     var pictures: Bool { layout != "classic" }
     var summary: String {

@@ -243,7 +243,7 @@ private struct AlarmBlocks: View {
 }
 
 /// Brighter and dimmer in turn; steady with Reduce Motion.
-private struct Pulsing<Content: View>: View {
+struct Pulsing<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {

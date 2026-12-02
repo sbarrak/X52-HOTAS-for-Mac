@@ -247,7 +247,8 @@ final class Model: ObservableObject {
             pressed = b
             pressedAt = Date()
         }
-        if tab == 6 && b >= 1 && b <= 51 && x52_button_reserved(Int32(b)) == 0 {
+        // Hangar's Home marks it on the stage's picture, too.
+        if (tab == 6 || (liveHome && skin.layout == "workbench")) && b >= 1 && b <= 51 && x52_button_reserved(Int32(b)) == 0 {
             if btn != b { btn = b }
             let layer = Int(x52_press_layer())   // the layer the press happened in, Any mode included
             if btnLayer != layer { btnLayer = layer }
