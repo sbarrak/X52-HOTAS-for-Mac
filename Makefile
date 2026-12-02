@@ -103,7 +103,7 @@ build/AppIcon.icns: tools/make_icon.swift assets/AppIcon.png
 	iconutil -c icns build/AppIcon.iconset -o $@
 
 SWIFT = src/app/main.swift src/app/setup.swift src/app/search.swift src/app/chrome.swift src/app/skins.swift src/app/picture.swift src/app/focus.swift src/app/glass.swift src/app/home.swift src/app/dashboard.swift src/app/crystalhome.swift src/app/frosthome.swift src/app/cockpithome.swift src/app/navigatorhome.swift src/app/navigator.swift src/app/hangarhome.swift src/app/hangar.swift src/app/military.swift src/app/armament.swift src/app/militaryhome.swift src/app/seethrough.swift src/app/squeeze.swift
-$(APPBIN): $(SWIFT) src/app/Info.plist $(APPSRC) $(HEADERS) $(XPL) build/AppIcon.icns VERSION templates/X52-Manual-Template.docx assets/military-camouflage-background.png $(wildcard templates/light-icons/*.png)
+$(APPBIN): $(SWIFT) src/app/Info.plist $(APPSRC) $(HEADERS) $(XPL) build/AppIcon.icns VERSION templates/X52-Manual-Template.docx assets/military-camouflage-background.png $(wildcard assets/weapons/*.png) $(wildcard templates/light-icons/*.png)
 	@mkdir -p "$(APP)/Contents/MacOS" build/appobj
 	cd build/appobj && $(CXX) $(CXXFLAGS) -mmacosx-version-min=13.0 -c $(addprefix ../../,$(APPSRC))
 	swiftc -O -target arm64-apple-macos13.0 -import-objc-header src/app/bridge.h $(SWIFT) \
@@ -130,6 +130,7 @@ bundle: $(APPBIN) build/uninstall-by-hand.pdf
 	cp build/uninstall-by-hand.pdf "$(RES)/guides/Uninstall by hand.pdf"
 	rm -rf "$(RES)/skins" && cp -R skins "$(RES)/skins"
 	cp assets/military-camouflage-background.png "$(RES)/"
+	rm -rf "$(RES)/weapons" && cp -R assets/weapons "$(RES)/weapons"
 	cp ui-objects/squeeze-selector/values.json "$(RES)/squeeze-values.json"
 	codesign --force --sign - "$(APP)"
 	@# Finder and the Dock keep an app's old icon until the app folder itself is newer and macOS is told about it.

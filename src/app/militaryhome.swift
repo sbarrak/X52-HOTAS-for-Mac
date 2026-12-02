@@ -21,8 +21,8 @@ struct MilitaryHome: View {
             // Banner, armament and tiles share the height there is; the weapons take the most of what is spare.
             let banner = max(136, min(190, (space.size.height * 0.25).rounded(.down)))
             let tiles = max(162, min(220, (space.size.height * 0.29).rounded(.down)))
-            let weapons = max(216, min(360, space.size.height - banner - tiles - 2 * gap))
-            let width = min(1200, space.size.width)
+            let weapons = max(216, min(440, space.size.height - banner - tiles - 2 * gap))
+            let width = min(1500, space.size.width)
             let column = ((width - 4 * gap) / 5).rounded(.down)
             ScrollView {
                 VStack(spacing: gap) {

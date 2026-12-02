@@ -10,8 +10,8 @@ react when pressed.
 
 ## Not
 - No change to the X-Plane plugin or to any profile. No real ammunition counts from the simulator.
-- No sound. HUD marks and weapons are drawn by the app; the camouflage is the maintainer's picture,
-  `assets/military-camouflage-background.png`.
+- No sound. HUD marks are drawn by the app; the camouflage (`assets/military-camouflage-background.png`) and
+  the weapons (`assets/weapons/`) are the maintainer's pictures, generated for the project.
 - No change to how the other skins look. No page that only this skin has.
 
 ## The skin
@@ -32,7 +32,7 @@ react when pressed.
 ```
 + banner: power | throttle | stick screen, mode | stick | clock, brightness, Calibrate, Demo, Program +
 + ARMAMENT ------------------------------------------------------------------------------------------ +
-|      MISSILE              |          MACHINE GUN               |            BOMB                   |
+|      MISSILE              |          CANNON                    |            BOMB                   |
 |      button, action       |          button, action            |            button, action         |
 + Buttons ------+ Lights ------+ Alarms ------+ Axes ------+ Test ----------------------------------- +
 ```
@@ -49,12 +49,12 @@ buttons), so the symbols follow the profile instead of fixed buttons.
 - A button fires a weapon when its press or hold sends X-Plane's `sim/weapons/fire_guns` (gun),
   `sim/weapons/fire_any_armed` or the F-14's `laminar/f14/wpns/fwd_weapon_trigger` (missile), or
   `sim/weapons/fire_air_to_ground` (bomb). A button that fires by other means is not recognised.
-- **Missile:** pressing launches it up off its rail with an exhaust flame; **bomb:** it drops from its rack. Both
-  read AWAY and come back when the button is let go. **Gun:** muzzle flash and tracers while held, FIRING. A short
-  tap still plays in full.
+- Changed again 2026-12-02: the weapons are the maintainer's pictures (missile, aircraft cannon, bomb; transparent
+  margins trimmed), shown large, with no movement. While its button is held the triggered weapon **flashes** amber,
+  about three times a second, and reads AWAY or FIRING; a short tap flashes for 0.8 s.
 - Clicking a station opens Buttons at its button (without one, Buttons as it was); it does not fire.
 - Without a stick the weapons rest and the panel says No stick.
-- With Reduce Motion nothing travels or flickers: the station lights and reads AWAY or FIRING.
+- With Reduce Motion it does not flash: the station stays lit and reads AWAY or FIRING.
 - Each station is a keyboard stop, and VoiceOver reads the weapon, buttons, action and whether it is held.
 - Animation runs only while something is held or finishing; at rest the panel costs nothing extra.
 

@@ -159,9 +159,9 @@ alarms; and a strip with the GMT time, brightness, Test and Calibrate.
 
 **Military's Home** keeps the stick across the top (plugin button, stick screen and mode, GMT time, brightness,
 Calibrate, Demo, Program buttons) over the armament display and five small tiles (Buttons, Lights, Alarms, Axes, Test).
-The display has a missile, a machine gun and a bomb. Each names the button that fires it in the profile in use, in the
-stick's mode and with the pinkie, or reads **None**. Holding the button launches the missile, drops the bomb or fires
-the gun on screen; nothing is sent. A button counts when it sends X-Plane's `sim/weapons/fire_guns`,
+The display shows a missile, an aircraft cannon and a bomb. Each names the button that fires it in the profile in use, in the
+stick's mode and with the pinkie, or reads **None**. Holding the button makes its weapon flash;
+nothing is sent. A button counts when it sends X-Plane's `sim/weapons/fire_guns`,
 `sim/weapons/fire_any_armed`, `sim/weapons/fire_air_to_ground` or the F-14's `laminar/f14/wpns/fwd_weapon_trigger`.
 It does not know the aircraft's ammunition or which weapon is selected.
 
