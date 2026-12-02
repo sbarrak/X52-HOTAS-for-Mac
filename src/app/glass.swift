@@ -198,24 +198,7 @@ struct GlassWindow: View {
             header.zIndex(1)
             Divider()
             VStack(alignment: .leading, spacing: 10) {
-                if !m.liveHome {
-                    HStack(spacing: 10) {
-                        Image(systemName: pageSymbol(m.shownPage)).font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(pageTint(m.shownPage)).accessibilityHidden(true)
-                        Text(pageSubtitle(m.shownPage)).font(.title3).foregroundStyle(.secondary).lineLimit(1)
-                        Spacer(minLength: 12)
-                        if !m.overview && (m.tab == 7 || m.tab == 4) {
-                            Button { m.openCalibration() } label: { Label("Calibrate stick...", systemImage: "scope") }
-                                .fixedSize()
-                        }
-                        ProfileControls(m: m, minWidth: 190, maxWidth: 240)
-                    }
-                    .zIndex(1)
-                    StatusStrip(m: m, pluginNote: true).environment(\.glass, true)
-                } else if !m.error.isEmpty {
-                    StatusStrip(m: m)
-                }
-                SlidingPage(m: m)
+                SlidingPage(m: m, top: { page in AnyView(GlassPageTop(m: m, page: page)) })
                     .environment(\.glass, true)
                     // What scrolls on towards the bar fades out rather than ending in a straight edge.
                     .mask(VStack(spacing: 0) {
@@ -223,7 +206,7 @@ struct GlassWindow: View {
                         LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
                     })
             }
-            .modifier(HUDPage(on: m.skin.military && !m.liveHome))
+            .modifier(HUDPage(military: m.skin.military, on: m.skin.military && !m.liveHome))
             .padding(.horizontal, 16).padding(.top, 10)
             bar
         }
@@ -273,11 +256,40 @@ private struct HUDStrip: ViewModifier {
         content.background(on ? HUD.panel.opacity(HUD.opacity(through.cover)) : Color.clear)
     }
 }
+/// Above a page: its symbol, what it is for and the profile, and the status strip. Part of the page, so it comes and
+/// goes with it. Home of these skins has none (its own top shows the profile).
+private struct GlassPageTop: View {
+    @ObservedObject var m: Model
+    let page: Int
+    var body: some View {
+        if page == -1 && m.skin.liveHome {
+            if !m.error.isEmpty { StatusStrip(m: m).environment(\.glass, false) }
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: pageSymbol(page)).font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(pageTint(page)).accessibilityHidden(true)
+                    Text(pageSubtitle(page)).font(.title3).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 12)
+                    if page == 7 || page == 4 {
+                        Button { m.openCalibration() } label: { Label("Calibrate stick...", systemImage: "scope") }
+                            .fixedSize()
+                    }
+                    ProfileControls(m: m, minWidth: 190, maxWidth: 240)
+                }
+                .zIndex(1)
+                StatusStrip(m: m, pluginNote: true).environment(\.glass, true)
+            }
+        }
+    }
+}
+
 private struct HUDPage: ViewModifier {
+    let military: Bool   // the margin stays on Home too, so the page keeps its size when the panel comes or goes
     let on: Bool
     @Environment(\.seeThrough) private var through
     func body(content: Content) -> some View {
-        content.padding(on ? 10 : 0).background { if on { HUD.surface(through.cover) } }
+        content.padding(military ? 10 : 0).background { if on { HUD.surface(through.cover) } }
     }
 }
 

@@ -3,6 +3,17 @@
 ## 2.0.0
 
 ### Fixed
+- **Changing page shrank the page and caught (#196).** Symptom: in Crystal, Frost, Glass Cockpit and Military, going
+  from Home to another page (or from Buttons to Axes) shrank the page area, and the change caught before the next
+  page came in. Cause: the row above the page (what the page is for, the profile, **Calibrate stick...** on Axes and
+  Test) and the status strip changed the moment the page was chosen, while the old page was still fading out, so the
+  old page was squeezed and laid out again. Fix: that row and the strip belong to the page and come and go with it;
+  the space the page has stays the same. Fixed in 2.0.0.
+- **Lights took long to open (#196).** Symptom: opening Lights froze the window for a moment. Cause: its 60 colour
+  cells were each up to four separate controls, all built before the page could come in. Fix: a cell is one control
+  with drawn dots, and the cells come in once the page stands still, as a wave from the top left. Opening the page is
+  about four times quicker. Clicking a dot, the arrow keys and the tooltips work as before; VoiceOver reads each
+  cell as one control and changes it with up and down. Fixed in 2.0.0.
 - **The chosen search result was hard to read in Military and Hangar (#189).** Symptom: in the Command-K search the
   highlighted row's white words could hardly be read. Cause: the bar under it was the skin's colour, which is pale in
   those skins (green, amber). Fix: on a pale skin colour the bar is a deep shade of it; the words stay white. Fixed in

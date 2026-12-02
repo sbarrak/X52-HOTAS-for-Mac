@@ -970,6 +970,8 @@ extension View {
     func insideStop() -> some View { focusable(!hasKeyPress) }
 }
 
+/// A light's colour in one mode: a row of dots, the chosen one ringed. One control per cell (not one per dot), so
+/// the 60 cells of the Lights page are quick to build (#196). Click a dot, or use the arrow keys.
 struct LightCell: View {
     @ObservedObject var m: Model
     let mode: Int
@@ -978,28 +980,65 @@ struct LightCell: View {
     var body: some View {
         let single = x52_led_single(Int32(led)) != 0
         let current = m.led(mode, led)
+        let names = single ? ["Off", "On"] : colorNames
+        let title = str(x52_led_title(Int32(led)))
         HStack(spacing: 6) {
             ForEach(single ? [0, 1] : [0, 1, 2, 3], id: \.self) { c in
-                Button {
-                    m.setLed(mode, led, c)
-                } label: {
-                    Circle()
-                        .fill(swatch[c])
-                        .frame(width: 16, height: 16)
-                        .overlay(Circle().stroke(Color.primary, lineWidth: current == c ? 2 : 0).padding(-3))
-                        .overlay(Circle().stroke(Color.secondary.opacity(0.5), lineWidth: 0.5))
-                }
-                .buttonStyle(.plain).insideStop()
-                .help(single && c == 1 ? "On" : colorNames[c])
-                .accessibilityLabel("\(str(x52_led_title(Int32(led)))), mode \(mode), \(single && c == 1 ? "on" : colorNames[c])")
+                Circle()
+                    .fill(swatch[c])
+                    .frame(width: 16, height: 16)
+                    .overlay(Circle().stroke(Color.primary, lineWidth: current == c ? 2 : 0).padding(-3))
+                    .overlay(Circle().stroke(Color.secondary.opacity(0.5), lineWidth: 0.5))
+                    .contentShape(Circle())
+                    .onTapGesture { m.setLed(mode, led, c) }
+                    .help(names[c])
             }
         }
         .frame(width: 110, alignment: .leading)
+        .contentShape(Rectangle())
         .arrowKeys(left: { m.setLed(mode, led, max(0, current - 1)) },
                    right: { m.setLed(mode, led, min(single ? 1 : 3, current + 1)) },
                    up: { if led > 0 { focus.wrappedValue = mode * 100 + led - 1 } },
                    down: { if led < Int(x52_led_count()) - 1 { focus.wrappedValue = mode * 100 + led + 1 } })
         .focused(focus, equals: mode * 100 + led)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), mode \(mode)")
+        .accessibilityValue(names[min(current, names.count - 1)])
+        .accessibilityAdjustableAction { way in
+            switch way {
+            case .increment: m.setLed(mode, led, min(single ? 1 : 3, current + 1))
+            case .decrement: m.setLed(mode, led, max(0, current - 1))
+            @unknown default: break
+            }
+        }
+    }
+}
+
+/// When the Lights page's cells come in: after the page has arrived and stopped moving, as a wave from the top left.
+final class CellReveal: ObservableObject {
+    @Published var shown = false
+    private var waiting = false
+    /// Waits for the page to come in and settle, then shows the cells (at once with Reduce Motion).
+    func start() {
+        guard !shown, !waiting else { return }
+        if calmly(.default) == nil { shown = true; return }
+        waiting = true
+        var token: NSObjectProtocol?
+        let go: () -> Void = { [weak self] in
+            guard let self = self, self.waiting else { return }
+            self.waiting = false
+            if let t = token { NotificationCenter.default.removeObserver(t) }
+            // The page glides in for a quarter of a second; the cells come once it stands still.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.27) { self.shown = true }
+        }
+        token = NotificationCenter.default.addObserver(forName: .pageArrives, object: nil, queue: .main) { _ in go() }
+        // Shown without sliding in (at start, or a page that does not move): no word comes, so do not wait long.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { go() }
+    }
+    /// A cell's delay: the diagonals from the top left come one after the other, each cell a little apart.
+    static func delay(row: Int, column: Int) -> Double {
+        let jitter = Double((row * 7 + column * 13) % 5) * 0.012
+        return Double(row + column) * 0.035 + jitter
     }
 }
 
@@ -1020,6 +1059,7 @@ struct BrightnessRow: View {
 struct LightsTab: View {
     @ObservedObject var m: Model
     @FocusState private var cell: Int?
+    @StateObject private var reveal = CellReveal()
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 10) {
@@ -1058,7 +1098,14 @@ struct LightsTab: View {
                 ForEach(0..<Int(x52_led_count()), id: \.self) { led in
                     GridRow {
                         Text(str(x52_led_title(Int32(led))))
-                        ForEach(1...3, id: \.self) { mode in LightCell(m: m, mode: mode, led: led, focus: $cell) }
+                        ForEach(1...3, id: \.self) { mode in
+                            if reveal.shown {
+                                LightCell(m: m, mode: mode, led: led, focus: $cell)
+                                    .transition(.opacity.animation(calmly(.easeOut(duration: 0.3).delay(CellReveal.delay(row: led, column: mode - 1)))))
+                            } else {
+                                Color.clear.frame(width: 110, height: 16)   // the cell's place, so nothing moves when it comes
+                            }
+                        }
                     }
                 }
             }
@@ -1082,6 +1129,7 @@ struct LightsTab: View {
         .padding(.trailing, 8)
         }
         .revealing(m)
+        .onAppear { reveal.start() }
     }
 }
 
