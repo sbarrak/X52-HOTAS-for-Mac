@@ -3,6 +3,10 @@
 ## 2.0.0
 
 ### Fixed
+- **The chosen search result was hard to read in Military and Hangar (#189).** Symptom: in the Command-K search the
+  highlighted row's white words could hardly be read. Cause: the bar under it was the skin's colour, which is pale in
+  those skins (green, amber). Fix: on a pale skin colour the bar is a deep shade of it; the words stay white. Fixed in
+  2.0.0.
 - **The Buttons page looked empty for a button programmed in Any mode (#184).** Symptom: pressing such a button on the
   stick (the trigger of the fighter profiles) opened it with no action. Cause: a press opened the layer of the stick's
   mode, while the action is stored under **Any mode**. Fix: when only Any mode holds the button's action, the press
