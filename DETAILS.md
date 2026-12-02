@@ -131,6 +131,10 @@ travelling.
 
 ![The Skins page: three appearances and seven skins](docs/images/app-skins.png)
 
+**Crystal**, over a coloured backdrop: what is behind the window shows through Apple's glass (Frost looks the same, with a soft blur).
+
+![Crystal: the window lets the desktop show through](docs/images/skin-crystal.png)
+
 **Glass Cockpit**, dark. It is the skin in most of the pictures on this page.
 
 ![Glass Cockpit in dark](docs/images/skin-glass-dark.png)

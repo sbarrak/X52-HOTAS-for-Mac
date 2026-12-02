@@ -389,11 +389,12 @@ add(bullet("**Squeeze**: how thin the contour gets between two choices; **Squeez
 add(bullet("**Border**, **Glass tint** and **Glass inside** (Off, Clear, Regular or Frosted): how the contour looks."));
 add(p("**Save** keeps the values; **Drop changes**, or closing the window, goes back to what they were when it opened. **Command-Z** and **Command-Shift-Z** undo and redo a change, and **Back to built-in values** returns to the standard ones. The values are kept in `squeeze-values.json` in `Library/Application Support/X52Pro`; deleting that file does the same as **Back to built-in values**. Classic, Navigator and Hangar have no cog: they have no contour."));
 add(...image("app-skins.png", "Figure 11. The Skins window: the appearance and the seven skins."));
-add(...image("skin-glass-dark.png", "Figure 12. Glass Cockpit in dark."));
-add(...image("skin-navigator.png", "Figure 13. Navigator, in the Basic view."));
-add(...image("skin-hangar.png", "Figure 14. Hangar, in the Basic view."));
-add(...image("skin-home.png", "Figure 15. Home Base."));
-add(...image("skin-classic.png", "Figure 16. Classic, in the Basic view."));
+add(...image("skin-crystal.png", "Figure 12. Crystal: what is behind the window shows through Apple's glass."));
+add(...image("skin-glass-dark.png", "Figure 13. Glass Cockpit in dark."));
+add(...image("skin-navigator.png", "Figure 14. Navigator, in the Basic view."));
+add(...image("skin-hangar.png", "Figure 15. Hangar, in the Basic view."));
+add(...image("skin-home.png", "Figure 16. Home Base."));
+add(...image("skin-classic.png", "Figure 17. Classic, in the Basic view."));
 add(p("The menu bar icon's menu has **Use the Classic skin**, which always goes back."));
 add(h3("A skin of your own"));
 add(p("A skin is a folder in `Documents/X52 Pro/Skins` with a text file, `skin.txt`. Copy a folder under a new name (the shipped ones are replaced by updates), edit the file and press **Read the folder again**. It holds no code; a broken or missing skin gives Classic."));
