@@ -338,28 +338,36 @@ private struct GlassStatus: View {
 
 /// Where the page bar's callout is: which pages show their name and which one has the shade.
 private final class DockSteps: ObservableObject {
+    /// What the bar is doing, so the shade moves on the same curve and timing as the buttons.
+    enum Motion { case open, glide, close }
     @Published var named: Set<Int> = []   // the pages showing their name
     @Published var shade: Int? = nil      // the page under the tinted shade
+    @Published var frames: [Int: CGRect] = [:]   // where each page's button is heading in the current step
+    var motion = Motion.open
     var turn = 0                          // the latest click; older steps still waiting give way to it
-    var heading: Int? = nil               // the page the shade is still to glide to
-    @Published var frames: [Int: CGRect] = [:]   // where each page's button is in the bar, once laid out
 }
 
-/// Where each page's button is in the bar.
+/// Where each page's button is heading in the bar.
 private struct DockFrames: PreferenceKey {
     static var defaultValue: [Int: CGRect] = [:]
     static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) { value.merge(nextValue()) { $1 } }
 }
 
 /// The tinted shade under the open page. It is drawn by Core Animation, which keeps it moving smoothly even while
-/// the app is busy building the next page; SwiftUI would hold it still meanwhile.
+/// the app is busy building the next page; SwiftUI would hold it still meanwhile. Each step of the bar (a name
+/// opening, the glide, a name closing) is told where its button is heading, as the step starts, with the same timing
+/// and curve as the button. The steps are added on top of each other rather than restarted, so when a name closes
+/// while the shade is still gliding, the shade takes on the button's movement without a jump or a pause.
 private struct DockShade: NSViewRepresentable {
     let page: Int?
     let rect: CGRect?
     let colour: NSColor
+    let motion: DockSteps.Motion
     final class Shade: NSView {
         let capsule = CALayer()
         var page: Int?
+        var rect: CGRect?
+        var moves = 0
         override var isFlipped: Bool { true }
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
         override init(frame: NSRect) {
@@ -372,27 +380,61 @@ private struct DockShade: NSViewRepresentable {
     func makeNSView(context: Context) -> Shade { Shade() }
     func updateNSView(_ view: Shade, context: Context) {
         guard let rect = rect else { view.capsule.opacity = 0; return }
-        let moving = view.page != nil && view.page != page
+        if view.page == page && view.rect == rect { return }   // nothing new: a running step goes on undisturbed
         let still = view.page == nil || view.inLiveResize || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let old = view.rect
+        let oldColour = view.capsule.backgroundColor
+        let newColour = colour.withAlphaComponent(0.22).cgColor
+        // The shade is put where it is heading at once; each step then plays out as an offset that shrinks to nothing.
         CATransaction.begin()
-        CATransaction.setDisableActions(still)
-        // A glide to another page; otherwise it follows its own page as the bar's buttons open and close.
-        CATransaction.setAnimationDuration(moving ? 0.42 : 0.22)
-        CATransaction.setAnimationTimingFunction(moving ? CAMediaTimingFunction(controlPoints: 0.3, 0, 0.15, 1)
-                                                        : CAMediaTimingFunction(name: .easeInEaseOut))
+        CATransaction.setDisableActions(true)
         view.capsule.frame = rect
         view.capsule.cornerRadius = rect.height / 2
-        view.capsule.backgroundColor = colour.withAlphaComponent(0.22).cgColor
+        view.capsule.backgroundColor = newColour
         view.capsule.opacity = 1
+        if still { view.capsule.removeAllAnimations() }
         CATransaction.commit()
+        if !still, let old = old {
+            let glide = view.page != page
+            let (duration, curve): (Double, CAMediaTimingFunction) = {
+                if glide { return (0.42, CAMediaTimingFunction(controlPoints: 0.3, 0, 0.15, 1)) }
+                switch motion {   // the same as SwiftUI's easeOut(0.1) and easeInOut(0.22) on the buttons
+                case .open: return (0.1, CAMediaTimingFunction(name: .easeOut))
+                default: return (0.22, CAMediaTimingFunction(name: .easeInEaseOut))
+                }
+            }()
+            func offset(_ key: String, _ from: NSValue, _ zero: NSValue) {
+                let a = CABasicAnimation(keyPath: key)
+                a.isAdditive = true
+                a.fromValue = from
+                a.toValue = zero
+                a.duration = duration
+                a.timingFunction = curve
+                view.moves += 1
+                view.capsule.add(a, forKey: "move\(view.moves)")
+            }
+            offset("position", NSValue(point: NSPoint(x: old.midX - rect.midX, y: old.midY - rect.midY)), NSValue(point: .zero))
+            offset("bounds.size", NSValue(size: NSSize(width: old.width - rect.width, height: old.height - rect.height)),
+                   NSValue(size: .zero))
+            offset("cornerRadius", NSNumber(value: Double(old.height - rect.height) / 2), NSNumber(value: 0))
+            if glide, let from = oldColour {
+                let c = CABasicAnimation(keyPath: "backgroundColor")
+                c.fromValue = from
+                c.toValue = newColour
+                c.duration = duration
+                c.timingFunction = curve
+                view.capsule.add(c, forKey: "colour")
+            }
+        }
         view.page = page
+        view.rect = rect
     }
 }
 
-/// The pages in their groups. The open one shows its name; the others are an icon. On a click the page opens to show
-/// its name, a tenth of a second later the tinted shade glides there, and as it arrives the page before closes back
-/// to its icon. Icons do not open under the pointer: that would move the one being aimed at. With Reduce Motion the
-/// bar changes at once.
+/// The pages in their groups. The open one shows its name; the others are an icon. A click plays out like a callout:
+/// the page opens to show its name (0.1 s); the tinted shade glides there (about 0.4 s); as it arrives, the page
+/// before closes back to its icon. Icons do not open under the pointer: that would move the one
+/// being aimed at. With Reduce Motion the bar changes at once.
 private struct GlassDock: View {
     @ObservedObject var m: Model
     @StateObject private var bar = DockSteps()
@@ -402,71 +444,97 @@ private struct GlassDock: View {
         guard let i = order.firstIndex(of: m.shownPage) else { return }
         m.open(order[max(0, min(order.count - 1, i + d))])
     }
-    /// The page opens its name at once; the shade follows a tenth of a second later.
     private func follow(_ page: Int) {
         bar.turn += 1
         let now = bar.turn
         guard calmly(.default) != nil, bar.shade != nil else {
-            bar.heading = nil; bar.named = [page]; bar.shade = page
+            bar.named = [page]; bar.shade = page
             return
         }
-        bar.heading = page
+        bar.motion = .open
         withAnimation(.easeOut(duration: 0.1)) { _ = bar.named.insert(page) }
-        // A tenth of a second after the click: the page is open by then, so the shade knows where it is going.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { if now == bar.turn { glide() } }
-    }
-    /// The shade glides to the new page; as it gets there, the page before closes.
-    private func glide() {
-        guard let page = bar.heading else { return }
-        bar.heading = nil
-        let now = bar.turn
-        bar.shade = page   // the shade glides by itself (DockShade)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             guard now == bar.turn else { return }
-            withAnimation(.easeInOut(duration: 0.22)) { bar.named = [page] }
+            bar.motion = .glide
+            bar.shade = page
+            // As the shade nears it, the page before closes, timed to end with the glide; the shade takes on the
+            // button's movement as it does.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                guard now == bar.turn else { return }
+                bar.motion = .close
+                withAnimation(.easeInOut(duration: 0.22)) { bar.named = [page] }
+            }
         }
     }
     var body: some View {
         let tabs = visibleTabs(m.advanced)
         let shown = Self.groups.map { $0.filter { id in id == -1 || tabs.contains { $0.0 == id } } }.filter { !$0.isEmpty }
-        return HStack(spacing: 2) {
-            ForEach(Array(shown.enumerated()), id: \.element) { g, group in
-                if g > 0 { Capsule().fill(Color.primary.opacity(0.14)).frame(width: 1, height: 22).padding(.horizontal, 4) }
-                ForEach(group, id: \.self) { id in item(id, tabs) }
-            }
-        }
-        .coordinateSpace(name: "dock")
-        .onPreferenceChange(DockFrames.self) { bar.frames = $0 }
-        .background(alignment: .topLeading) {
+        // The bar stays centred, so it widens both ways as a name opens. The shade is measured from the dock's whole
+        // width, which never moves, rather than from the bar's left end, which does (by half the name's width).
+        return ZStack {
+            // The glass under the buttons, the same size as the bar.
+            row(shown, open: isOpen, measure: false).padding(5).hidden().modifier(GlassSurface(radius: 25))
+            // An invisible copy laid out without animation: where each button is heading in the current step.
+            row(shown, open: isOpen, measure: true).padding(5).fixedSize().hidden()
+                .transaction { $0.animation = nil }
             let page = bar.shade ?? m.shownPage
-            DockShade(page: page, rect: bar.frames[page], colour: NSColor(pageTint(page)))
+            DockShade(page: page, rect: bar.frames[page], colour: NSColor(pageTint(page)), motion: bar.motion)
+                .frame(maxWidth: .infinity).frame(height: 50).allowsHitTesting(false)
+            HStack(spacing: 2) {
+                ForEach(Array(shown.enumerated()), id: \.element) { g, group in
+                    if g > 0 { separator }
+                    ForEach(group, id: \.self) { id in item(id, tabs) }
+                }
+            }
+            .arrowKeys(left: { step(-1) }, right: { step(1) })
+            .padding(5)
         }
+        .frame(maxWidth: .infinity)
+        .coordinateSpace(name: "dockArea")
+        .accessibilityElement(children: .contain)
+        .onPreferenceChange(DockFrames.self) { bar.frames = $0 }
         .onAppear { bar.named = [m.shownPage]; bar.shade = m.shownPage }
         .onChange(of: m.shownPage) { page in follow(page) }
-        .arrowKeys(left: { step(-1) }, right: { step(1) })
-        .padding(5)
-        .modifier(GlassSurface(radius: 25))
+    }
+    /// The bar's buttons as plain labels, for the glass and the measuring copy.
+    private func row(_ shown: [[Int]], open: @escaping (Int) -> Bool, measure: Bool) -> some View {
+        HStack(spacing: 2) {
+            ForEach(Array(shown.enumerated()), id: \.element) { g, group in
+                if g > 0 { separator }
+                ForEach(group, id: \.self) { id in
+                    label(id, open: open(id))
+                        .background(GeometryReader { g in
+                            Color.clear.preference(key: DockFrames.self, value: measure ? [id: g.frame(in: .named("dockArea"))] : [:])
+                        })
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+    private var separator: some View {
+        Capsule().fill(Color.primary.opacity(0.14)).frame(width: 1, height: 22).padding(.horizontal, 4)
+    }
+    private func isOpen(_ id: Int) -> Bool { bar.named.contains(id) || (bar.shade == nil && m.shownPage == id) }
+    /// A page's icon, and its name when open.
+    private func label(_ id: Int, open: Bool) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: pageSymbol(id)).font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(open ? pageTint(id) : Color.primary.opacity(0.7))
+                .frame(width: 22)
+            if open {
+                Text(pageTitle(id)).modifier(HUDHeading(size: 12, usual: .system(size: 13, weight: .semibold))).lineLimit(1).fixedSize()
+                    .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, open ? 12 : 5).frame(height: 40)
     }
     private func item(_ id: Int, _ tabs: [(Int, String)]) -> some View {
         let n = tabs.firstIndex { $0.0 == id } ?? 10
         let on = m.shownPage == id
-        let open = bar.named.contains(id) || (bar.shade == nil && on)
         return Button { m.open(id) } label: {
-            HStack(spacing: 6) {
-                Image(systemName: pageSymbol(id)).font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(open ? pageTint(id) : Color.primary.opacity(0.7))
-                    .frame(width: 22)
-                if open {
-                    Text(pageTitle(id)).modifier(HUDHeading(size: 12, usual: .system(size: 13, weight: .semibold))).lineLimit(1).fixedSize()
-                        .transition(.opacity)
-                }
-            }
-            .padding(.horizontal, open ? 12 : 5).frame(height: 40)
-            .clipShape(Capsule())   // the name is uncovered as the page widens, and covered as it narrows
-            .background(GeometryReader { g in
-                Color.clear.preference(key: DockFrames.self, value: [id: g.frame(in: .named("dock"))])
-            })
-            .contentShape(Capsule())
+            label(id, open: isOpen(id))
+                .clipShape(Capsule())   // the name is uncovered as the page widens, and covered as it narrows
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain).insideStop()
         .pageShortcut(n)

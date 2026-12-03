@@ -2598,10 +2598,10 @@ struct AxisCurveRow: View {
         let row = m.axes.first { $0.usage == usage }
         HStack(spacing: 12) {
             Text(title).frame(width: 120, alignment: .leading).foregroundStyle(row?.moving == true ? Color.green : Color.primary)
-            ProgressView(value: Double(row?.percent ?? 0), total: 100).frame(width: 110)
+            LevelBar(value: Double(row?.percent ?? 0) / 100).frame(width: 110)
             Text(row.map { "\($0.percent) %" } ?? "-").frame(width: 48, alignment: .trailing).monospacedDigit()
-            Stepper("Dead zone \(dz.wrappedValue) %", value: dz, in: 0...40).frame(width: 170, alignment: .leading)
-            Stepper("Expo \(ex.wrappedValue) %", value: ex, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
+            QuickStepper("Dead zone \(dz.wrappedValue) %", value: dz, in: 0...40).frame(width: 170, alignment: .leading)
+            QuickStepper("Expo \(ex.wrappedValue) %", value: ex, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
             Toggle("Invert", isOn: inv)
         }
     }
@@ -2902,9 +2902,9 @@ struct DialSteadyRow: View {
         let row = m.axes.first { $0.usage == usage }
         HStack(spacing: 12) {
             Text(title).frame(width: 120, alignment: .leading).foregroundStyle(row?.moving == true ? Color.green : Color.primary)
-            ProgressView(value: Double(row?.percent ?? 0), total: 100).frame(width: 110)
+            LevelBar(value: Double(row?.percent ?? 0) / 100).frame(width: 110)
             Text(row.map { "\($0.percent) %" } ?? "-").frame(width: 48, alignment: .trailing).monospacedDigit()
-            if m.advanced { Stepper("Steady \(st.wrappedValue) %", value: st, in: 0...20).frame(width: 170, alignment: .leading) }
+            if m.advanced { QuickStepper("Steady \(st.wrappedValue) %", value: st, in: 0...20).frame(width: 170, alignment: .leading) }
             if key != "slider" {   // the dials: their job in X-Plane, and which way they turn
                 Picker("", selection: Binding<Int>(get: { m.get("rotary_\(key)") }, set: { m.set("rotary_\(key)", $0) })) {
                     ForEach(0..<Int(x52_dial_use_count()), id: \.self) { j in
@@ -2921,8 +2921,8 @@ struct DialSteadyRow: View {
             let to = Binding<Int>(get: { m.get("rotary_\(key)_to") }, set: { m.set("rotary_\(key)_to", $0) })
             HStack(spacing: 12) {
                 Text("").frame(width: 120)
-                Stepper("From \(from.wrappedValue) %", value: from, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
-                Stepper("To \(to.wrappedValue) %", value: to, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
+                QuickStepper("From \(from.wrappedValue) %", value: from, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
+                QuickStepper("To \(to.wrappedValue) %", value: to, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
             }
             .help("A full turn of the dial covers From..To percent of the job's range for this aircraft. From above To turns it the other way.")
         }
@@ -2963,9 +2963,9 @@ struct AxesTab: View {
                 let sm = Binding<Int>(get: { m.get("stick_smoothing") }, set: { m.set("stick_smoothing", $0) })
                 let dm = Binding<Int>(get: { m.get("stick_damping") }, set: { m.set("stick_damping", $0) })
                 Text("Stick handling").frame(width: 120, alignment: .leading).id("axes.handling")
-                Stepper("Smoothing \(sm.wrappedValue) ms", value: sm, in: 0...200, step: 10).frame(width: 190, alignment: .leading)
+                QuickStepper("Smoothing \(sm.wrappedValue) ms", value: sm, in: 0...200, step: 10).frame(width: 190, alignment: .leading)
                     .help("Small, slow stick changes (jitter, hand tremor) are smoothed over about this long. Big or quick moves, such as letting go of the stick, reach X-Plane at once. 0 = off.")
-                Stepper("Damping \(dm.wrappedValue) %", value: dm, in: 0...100, step: 10).frame(width: 170, alignment: .leading)
+                QuickStepper("Damping \(dm.wrappedValue) %", value: dm, in: 0...100, step: 10).frame(width: 170, alignment: .leading)
                     .help("A light pitch and roll damper in place of X-Plane's stability augmentation, which is skipped while the plugin drives the stick. Only near the centre of the stick, never more than a few percent of the travel, off on the ground and with the autopilot on. 0 = off.")
                 InfoButton(topic: "stick handling", text: "With the plugin driving the stick, X-Plane's own curve and stability augmentation are skipped: the curves, smoothing and damping here take their place.")
             }
@@ -2983,7 +2983,7 @@ struct AxesTab: View {
                 let zs = Binding<Int>(get: { m.get("rotary_zoom_steps") }, set: { m.set("rotary_zoom_steps", $0) })
                 HStack(spacing: 12) {
                     Text("Zoom strength").frame(width: 120, alignment: .leading)
-                    Stepper("\(zs.wrappedValue) zoom steps per turn", value: zs, in: 12...480, step: 12).frame(width: 260, alignment: .leading)
+                    QuickStepper("\(zs.wrappedValue) zoom steps per turn", value: zs, in: 12...480, step: 12).frame(width: 260, alignment: .leading)
                         .help("How far one full turn of a dial set to Zoom zooms the view, in steps of X-Plane's own zoom. More is a stronger zoom. You can change it while flying.")
                 }
             }
@@ -2991,7 +2991,7 @@ struct AxesTab: View {
             let wz = Binding<Int>(get: { m.get("wheel_zoom_steps") }, set: { m.set("wheel_zoom_steps", $0) })
             HStack(spacing: 12) {
                 Text("Scroll wheel").frame(width: 120, alignment: .leading).id("axes.wheel")
-                Stepper(wz.wrappedValue == 1 ? "1 zoom step per notch" : "\(wz.wrappedValue) zoom steps per notch", value: wz, in: 1...24).frame(width: 260, alignment: .leading)
+                QuickStepper(wz.wrappedValue == 1 ? "1 zoom step per notch" : "\(wz.wrappedValue) zoom steps per notch", value: wz, in: 1...24).frame(width: 260, alignment: .leading)
                     .help("How far one notch of the scroll wheel behind the throttle zooms when the wheel is set to Zoom in / Zoom out on the Buttons tab (mode 1 in the ready-made profiles). 1 is one step, as before. Other jobs of the wheel are not changed.")
             }
             }
@@ -3019,7 +3019,7 @@ struct AxesTab: View {
                 ForEach(m.axes) { a in
                     HStack(spacing: 12) {
                         Text(a.name).frame(width: 150, alignment: .leading).foregroundStyle(a.moving ? Color.green : Color.primary)
-                        ProgressView(value: Double(a.percent), total: 100).frame(width: 200)
+                        LevelBar(value: Double(a.percent) / 100).frame(width: 200)
                         Text(a.text).lineLimit(1).frame(width: 150, alignment: .leading)
                         if a.usage != 9999 { Text("raw \(a.raw)").foregroundStyle(.secondary) }
                     }
@@ -4319,3 +4319,105 @@ let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.accessory)
 app.run()
+
+/// A thin bar filled to a value from 0 to 1. Drawn, not a system progress indicator, so a page of them opens quickly.
+struct LevelBar: View {
+    let value: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.12))
+                Capsule().fill(.tint).frame(width: g.size.width * max(0, min(1, value)))
+            }
+        }
+        .frame(height: 6)
+        .accessibilityElement()
+        .accessibilityValue("\(Int((value * 100).rounded())) %")
+    }
+}
+
+/// A stepper drawn by the app: a label and the two arrows of a macOS stepper. It works like the system one (click an
+/// arrow, hold it to repeat, Up and Down with the keyboard, VoiceOver adjusts it) but is much quicker to build, so a
+/// page with many of them opens without a pause (#196).
+struct QuickStepper: View {
+    let label: String
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    var step = 1
+    @Environment(\.isEnabled) private var enabled
+    @StateObject private var press = StepperPress()
+    init(_ label: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1) {
+        self.label = label
+        self._value = value
+        self.range = range
+        self.step = step
+    }
+    private func bump(_ up: Bool) {
+        let next = min(range.upperBound, max(range.lowerBound, value + (up ? step : -step)))
+        if next != value { value = next }
+    }
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(label).lineLimit(1)
+            arrows
+        }
+        .opacity(enabled ? 1 : 0.45)
+        .arrowKeys(up: { bump(true) }, down: { bump(false) })
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityAdjustableAction { way in
+            switch way {
+            case .increment: bump(true)
+            case .decrement: bump(false)
+            @unknown default: break
+            }
+        }
+    }
+    private var arrows: some View {
+        let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+        return VStack(spacing: 0) {
+            half(up: true)
+            Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 0.5)
+            half(up: false)
+        }
+        .frame(width: 13, height: 22)
+        .background(shape.fill(Color(nsColor: .controlColor)))
+        .overlay(shape.strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.5))
+        .clipShape(shape)
+        .shadow(color: .black.opacity(0.12), radius: 0.5, y: 0.5)
+        .contentShape(shape)
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { g in
+                guard enabled, press.up == nil else { return }
+                let up = g.startLocation.y < 11
+                press.begin(up: up) { bump(up) }
+            }
+            .onEnded { _ in press.end() })
+    }
+    private func half(up: Bool) -> some View {
+        Image(systemName: up ? "chevron.up" : "chevron.down")
+            .font(.system(size: 6.5, weight: .bold))
+            .foregroundStyle(Color.primary.opacity(0.75))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(press.up == up ? Color.primary.opacity(0.15) : Color.clear)
+    }
+}
+
+/// A held stepper arrow: one step at once, then repeated steps after a moment, as the system stepper does.
+final class StepperPress: ObservableObject {
+    @Published var up: Bool? = nil
+    private var timer: Timer?
+    func begin(up: Bool, step: @escaping () -> Void) {
+        self.up = up
+        step()
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
+            self?.timer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { _ in step() }
+        }
+    }
+    func end() {
+        timer?.invalidate()
+        timer = nil
+        up = nil
+    }
+}
