@@ -365,18 +365,16 @@ Condition& condIn(Trigger& t, int which) { return which == 2 ? t.third : which =
 
 int x52_rule_count(void) { return agent ? (int)agent->profile().rules.size() : 0; }
 int x52_rule_led(int i) { const LightRule* r = ruleAt(i); return r ? r->led : 0; }
-int x52_rule_then(int i) { const LightRule* r = ruleAt(i); return r ? r->thenColor : 0; }
-int x52_rule_else(int i) { const LightRule* r = ruleAt(i); return r ? r->elseColor : 0; }
+// Colours are reported as the light can show them (a profile file or a template may name any colour for an
+// on/off light), so the colour menus always have the value.
+int x52_rule_then(int i) { const LightRule* r = ruleAt(i); return r ? colorOnLed(r->led, r->thenColor) : 0; }
+int x52_rule_else(int i) { const LightRule* r = ruleAt(i); return r ? colorOnLed(r->led, r->elseColor) : 0; }
 
 int x52_rule_add(void) {
     if (!agent) return -1;
     int led = firstFreeLed(agent->profile().rules);
     if (led < 0) return -1;
-    agent->change([led](Profile& p) {
-        LightRule r;
-        r.led = led;
-        p.rules.push_back(r);
-    });
+    agent->change([led](Profile& p) { p.rules.push_back(newRule(led)); });
     return (int)agent->profile().rules.size() - 1;
 }
 
@@ -405,6 +403,8 @@ int x52_rule_set(int i, int led, int t, int e) {
     if (led != agent->profile().rules[i].led && levelsOnLed(agent->profile().rules, led) >= kMaxLevels) return -2;
     if (t < kRuleMode || t > 3) t = kRuleMode;
     if (e < kRuleMode || e > 3) e = kRuleMode;
+    t = colorOnLed(led, t);
+    e = colorOnLed(led, e);
     agent->change([=](Profile& p) {
         if (i >= (int)p.rules.size()) return;
         p.rules[i].led = led;
@@ -434,8 +434,8 @@ const char* x52_alarm_name(int i) {
 int x52_alarm_led(int i) { const Alarm* a = alarmAt(i); return a ? a->led : 0; }
 int x52_alarm_effect(int i) { const Alarm* a = alarmAt(i); return a ? (int)a->effect : 0; }
 int x52_alarm_fast(int i) { const Alarm* a = alarmAt(i); return a && a->fast ? 1 : 0; }
-int x52_alarm_color(int i) { const Alarm* a = alarmAt(i); return a ? a->color : 0; }
-int x52_alarm_color2(int i) { const Alarm* a = alarmAt(i); return a ? a->color2 : 0; }
+int x52_alarm_color(int i) { const Alarm* a = alarmAt(i); return a ? colorOnLed(a->led, a->color) : 0; }
+int x52_alarm_color2(int i) { const Alarm* a = alarmAt(i); return a ? colorOnLed(a->led, a->color2) : 0; }
 
 int x52_alarm_add(void) {
     if (!agent) return -1;
@@ -448,6 +448,8 @@ int x52_alarm_add(void) {
     agent->change([led](Profile& p) {
         Alarm a;
         a.led = led;
+        a.color = colorOnLed(led, a.color);
+        a.color2 = colorOnLed(led, a.color2);
         a.name = "Alarm " + std::to_string(p.alarms.size() + 1);
         p.alarms.push_back(a);
     });
@@ -486,10 +488,8 @@ void x52_alarm_set(int i, const char* name, int led, int effect, int fast, int c
     if (n.size() > 40) n.resize(40);
     color = color < 0 ? 0 : color > 3 ? 3 : color;
     color2 = color2 < 0 ? 0 : color2 > 3 ? 3 : color2;
-    if (ledIsSingleColor(led)) {   // Fire and Throttle show only off or on, so the pickers have nothing else to show
-        color = color ? 1 : 0;
-        color2 = color2 ? 1 : 0;
-    }
+    color = colorOnLed(led, color);
+    color2 = colorOnLed(led, color2);
     agent->change([=](Profile& p) {
         if (i >= (int)p.alarms.size()) return;
         Alarm& a = p.alarms[i];
