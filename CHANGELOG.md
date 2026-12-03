@@ -3,6 +3,9 @@
 ## 2.0.0
 
 ### Fixed
+- **The manual left Military out of the moving contour (#205).** Symptom: it named only Glass Cockpit, Crystal and
+  Frost as the skins where the contour moves over the choices you click. Cause: the sentence was not updated when
+  Military was added. Fix: Military is named too. Fixed in 2.0.0.
 - **Military: Auto, Light and Dark could hardly be read in the Skins window (#203).** Symptom: under **Appearance**
   the three names almost vanished into the camouflage. Cause: the choice, which is off in Military (it is always dark),
   was dimmed twice, once for being off and once more by the app, names included. Fix: only the pictures are dimmed; the
@@ -102,6 +105,7 @@
 - **The app always opens in Basic, on Home (#164, #166).** Every time the app opens, in every skin, it shows the Basic view, on the Home page (Buttons in Classic, which has none); changing the skin leaves the page on show where it is. Before, it opened in the view used last (Advanced for someone who upgraded), and Home Base opened on its board. The Basic / Advanced switch still works while the app runs; it is no longer remembered between runs.
 
 ### Added
+- **Military's Home shows more (#205).** The date under the GMT time, the calibration's state above **Calibrate**, each axis position in numbers, and on pointing at the stick's pad, **Twist** or **Thr** their dead zone and expo. Version 2.0.0.
 - **A Military skin (#184).** Camouflage behind every page, dark panels that let it show through, and head-up display styling; always dark. Its Home keeps the stick across the top (with the GMT time, brightness and Calibrate) over an **armament display**: pictures of a missile, an aircraft cannon and a bomb, each showing the button that fires it in the profile in use, or **None**. Holding that button makes its weapon flash (a short tap flashes for a moment; with **Reduce Motion** it stays lit); a click opens Buttons there. The weapons are recognised by X-Plane's fire commands (guns, armed weapon, air-to-ground) and the F-14's weapon trigger. The **See-through** slider sets how much camouflage shows through. Version 2.0.0.
 - **Skins (#151).** A **Skins** tab chooses how the window looks: **Classic** (the window as before), **Glass Cockpit** (pages with a floating dock), **Navigator** (a sidebar), **Hangar** (dark, with the stick beside the pages), and **Home Base** (tiles with previews). Every skin has the same pages, search, profile controls and plugin switch. **Use the Classic skin** in the menu bar icon's menu always goes back. A skin is a folder in `Documents/X52 Pro/Skins` with a `skin.txt` that picks a layout, light or dark, and a colour; it holds no code, and a broken or missing one gives Classic.
 - **The buttons on a picture (#151).** In every skin but Classic, the Buttons page can show the stick and throttle with each button's number in a column beside the device, joined to it by a line; a click or the arrow keys choose a button. The photos are X-Plane's own, read from your X-Plane folder, or your own `stick.png`, `throttle.png` and `throttle-top.png` of the same shape in a skin's folder.
