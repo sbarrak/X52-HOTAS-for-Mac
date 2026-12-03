@@ -3,6 +3,16 @@
 ## 2.0.0
 
 ### Fixed
+- **Military: Auto, Light and Dark could hardly be read in the Skins window (#203).** Symptom: under **Appearance**
+  the three names almost vanished into the camouflage. Cause: the choice, which is off in Military (it is always dark),
+  was dimmed twice, once for being off and once more by the app, names included. Fix: only the pictures are dimmed; the
+  names are in the usual grey.
+  Fixed in 2.0.0.
+- **Chosen rows in lists were hard to read in Military and Hangar (#203).** Symptom: in the pages list (Pages page and
+  pages editor) the chosen row's white words could hardly be read, as could the highlighted group heading of the
+  profile list. Cause: the bar under them was the skin's colour, which is pale in those skins, as in the search (#189).
+  Fix: these bars, sub-pages and Navigator's mode chip included, use the search's deeper selection colour with white
+  words. Fixed in 2.0.0.
 - **An on/off light's colour menu was empty (#206).** Symptom: on the Live lights page, Add rule made a rule for the
   Fire button with an empty first "Light is ... when true" menu; Alarms on the Fire button or the Throttle light could
   show empty colour menus too, such as the engine fire alarm of the ready-made profiles. Cause: an on/off light's menu
