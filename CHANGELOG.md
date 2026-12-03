@@ -6,11 +6,14 @@
 - **The page bar's shade bounced, jumped and doubled back (#196).** Symptom: in Crystal, Frost, Glass Cockpit and
   Military, the shade wobbled on its way to the clicked page and jumped when Axes was opened; going to or from a page
   with a long name (Master & brightness, Live lights) it first shifted the wrong way, and on arriving slid back by up
-  to half that name's width. Cause: while the bar's buttons opened and closed, the shade was given their position at
+  to half that name's width; later the clicked page's name stuck out of the shade until the old name had closed.
+  Cause: while the bar's buttons opened and closed, the shade was given their position at
   every frame and started a new glide each time; and it was measured from the bar's left end, which moves because the
   bar stays centred as names open and close, so its target moved under it. Fix: the shade is measured from the
-  dock's whole width, which stays still, and glides in one movement straight to where the button ends up once the
-  click has played out; the page left closes as the shade arrives, timed to end with the glide. Fixed in 2.0.0.
+  dock's whole width, which stays still. Each step of the bar (the new name opening, the glide, the old name closing)
+  tells the shade where its button is heading as the step starts, with the button's own timing and curve, and the
+  steps are added on top of each other rather than restarted: the shade follows the clicked page's button without
+  jumping or pausing, and the old name closes as the shade arrives. Fixed in 2.0.0.
 - **Axes took long to open (#196).** Symptom: opening Axes froze the window for a moment. Cause: its rows were built
   from system steppers and progress bars, which are slow to create, eight steppers in the stick rows alone. Fix: the
   page uses steppers and level bars drawn by the app, which look and work the same (click an arrow, hold it to

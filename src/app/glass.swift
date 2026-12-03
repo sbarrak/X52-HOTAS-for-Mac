@@ -338,29 +338,36 @@ private struct GlassStatus: View {
 
 /// Where the page bar's callout is: which pages show their name and which one has the shade.
 private final class DockSteps: ObservableObject {
+    /// What the bar is doing, so the shade moves on the same curve and timing as the buttons.
+    enum Motion { case open, glide, close }
     @Published var named: Set<Int> = []   // the pages showing their name
     @Published var shade: Int? = nil      // the page under the tinted shade
-    @Published var frames: [Int: CGRect] = [:]   // where each page's button ends up, once the click has played out
+    @Published var frames: [Int: CGRect] = [:]   // where each page's button is heading in the current step
+    var motion = Motion.open
     var turn = 0                          // the latest click; older steps still waiting give way to it
 }
 
-/// Where each page's button ends up in the bar.
+/// Where each page's button is heading in the bar.
 private struct DockFrames: PreferenceKey {
     static var defaultValue: [Int: CGRect] = [:]
     static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) { value.merge(nextValue()) { $1 } }
 }
 
 /// The tinted shade under the open page. It is drawn by Core Animation, which keeps it moving smoothly even while
-/// the app is busy building the next page; SwiftUI would hold it still meanwhile. It is told only where its page's
-/// button ends up, never where it is halfway through opening or closing, so it travels once and does not chase.
+/// the app is busy building the next page; SwiftUI would hold it still meanwhile. Each step of the bar (a name
+/// opening, the glide, a name closing) is told where its button is heading, as the step starts, with the same timing
+/// and curve as the button. The steps are added on top of each other rather than restarted, so when a name closes
+/// while the shade is still gliding, the shade takes on the button's movement without a jump or a pause.
 private struct DockShade: NSViewRepresentable {
     let page: Int?
     let rect: CGRect?
     let colour: NSColor
+    let motion: DockSteps.Motion
     final class Shade: NSView {
         let capsule = CALayer()
         var page: Int?
         var rect: CGRect?
+        var moves = 0
         override var isFlipped: Bool { true }
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
         override init(frame: NSRect) {
@@ -373,31 +380,52 @@ private struct DockShade: NSViewRepresentable {
     func makeNSView(context: Context) -> Shade { Shade() }
     func updateNSView(_ view: Shade, context: Context) {
         guard let rect = rect else { view.capsule.opacity = 0; return }
-        if view.page == page && view.rect == rect { return }   // nothing new: a running glide goes on undisturbed
+        if view.page == page && view.rect == rect { return }   // nothing new: a running step goes on undisturbed
         let still = view.page == nil || view.inLiveResize || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        // A new target while it is still moving: carry on from where it is on screen, not from where it was heading.
-        if view.capsule.animationKeys() != nil, let now = view.capsule.presentation() {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            view.capsule.frame = now.frame
-            view.capsule.cornerRadius = now.cornerRadius
-            view.capsule.removeAllAnimations()
-            CATransaction.commit()
-        }
+        let old = view.rect
+        let oldColour = view.capsule.backgroundColor
+        let newColour = colour.withAlphaComponent(0.22).cgColor
+        // The shade is put where it is heading at once; each step then plays out as an offset that shrinks to nothing.
         CATransaction.begin()
-        CATransaction.setDisableActions(still)
-        if view.page != page {   // the glide from page to page
-            CATransaction.setAnimationDuration(0.42)
-            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.3, 0, 0.15, 1))
-        } else {                 // the bar changed around it, say pages were added
-            CATransaction.setAnimationDuration(0.22)
-            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeInEaseOut))
-        }
+        CATransaction.setDisableActions(true)
         view.capsule.frame = rect
         view.capsule.cornerRadius = rect.height / 2
-        view.capsule.backgroundColor = colour.withAlphaComponent(0.22).cgColor
+        view.capsule.backgroundColor = newColour
         view.capsule.opacity = 1
+        if still { view.capsule.removeAllAnimations() }
         CATransaction.commit()
+        if !still, let old = old {
+            let glide = view.page != page
+            let (duration, curve): (Double, CAMediaTimingFunction) = {
+                if glide { return (0.42, CAMediaTimingFunction(controlPoints: 0.3, 0, 0.15, 1)) }
+                switch motion {   // the same as SwiftUI's easeOut(0.1) and easeInOut(0.22) on the buttons
+                case .open: return (0.1, CAMediaTimingFunction(name: .easeOut))
+                default: return (0.22, CAMediaTimingFunction(name: .easeInEaseOut))
+                }
+            }()
+            func offset(_ key: String, _ from: NSValue, _ zero: NSValue) {
+                let a = CABasicAnimation(keyPath: key)
+                a.isAdditive = true
+                a.fromValue = from
+                a.toValue = zero
+                a.duration = duration
+                a.timingFunction = curve
+                view.moves += 1
+                view.capsule.add(a, forKey: "move\(view.moves)")
+            }
+            offset("position", NSValue(point: NSPoint(x: old.midX - rect.midX, y: old.midY - rect.midY)), NSValue(point: .zero))
+            offset("bounds.size", NSValue(size: NSSize(width: old.width - rect.width, height: old.height - rect.height)),
+                   NSValue(size: .zero))
+            offset("cornerRadius", NSNumber(value: Double(old.height - rect.height) / 2), NSNumber(value: 0))
+            if glide, let from = oldColour {
+                let c = CABasicAnimation(keyPath: "backgroundColor")
+                c.fromValue = from
+                c.toValue = newColour
+                c.duration = duration
+                c.timingFunction = curve
+                view.capsule.add(c, forKey: "colour")
+            }
+        }
         view.page = page
         view.rect = rect
     }
@@ -423,14 +451,17 @@ private struct GlassDock: View {
             bar.named = [page]; bar.shade = page
             return
         }
+        bar.motion = .open
         withAnimation(.easeOut(duration: 0.1)) { _ = bar.named.insert(page) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             guard now == bar.turn else { return }
+            bar.motion = .glide
             bar.shade = page
-            // As the shade nears it, the page before closes, timed to end with the glide: the button then settles
-            // where the shade is heading.
+            // As the shade nears it, the page before closes, timed to end with the glide; the shade takes on the
+            // button's movement as it does.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                 guard now == bar.turn else { return }
+                bar.motion = .close
                 withAnimation(.easeInOut(duration: 0.22)) { bar.named = [page] }
             }
         }
@@ -443,12 +474,11 @@ private struct GlassDock: View {
         return ZStack {
             // The glass under the buttons, the same size as the bar.
             row(shown, open: isOpen, measure: false).padding(5).hidden().modifier(GlassSurface(radius: 25))
-            // An invisible copy of the bar as it will be once the click has played out, with only the shade's page
-            // open, laid out without animation: the shade goes straight there, in one movement.
-            row(shown, open: { $0 == (bar.shade ?? m.shownPage) }, measure: true).padding(5).fixedSize().hidden()
+            // An invisible copy laid out without animation: where each button is heading in the current step.
+            row(shown, open: isOpen, measure: true).padding(5).fixedSize().hidden()
                 .transaction { $0.animation = nil }
             let page = bar.shade ?? m.shownPage
-            DockShade(page: page, rect: bar.frames[page], colour: NSColor(pageTint(page)))
+            DockShade(page: page, rect: bar.frames[page], colour: NSColor(pageTint(page)), motion: bar.motion)
                 .frame(maxWidth: .infinity).frame(height: 50).allowsHitTesting(false)
             HStack(spacing: 2) {
                 ForEach(Array(shown.enumerated()), id: \.element) { g, group in
