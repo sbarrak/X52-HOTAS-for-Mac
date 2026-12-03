@@ -6,6 +6,14 @@
 - **The manual left Military out of the moving contour (#205).** Symptom: it named only Glass Cockpit, Crystal and
   Frost as the skins where the contour moves over the choices you click. Cause: the sentence was not updated when
   Military was added. Fix: Military is named too. Fixed in 2.0.0.
+- **An on/off light's colour menu was empty (#206).** Symptom: on the Live lights page, Add rule made a rule for the
+  Fire button with an empty first "Light is ... when true" menu; Alarms on the Fire button or the Throttle light could
+  show empty colour menus too, such as the engine fire alarm of the ready-made profiles. Cause: an on/off light's menu
+  offers only Mode colour, Off and On, but a rule or alarm could hold amber or red for it: a new rule, level or alarm
+  started in red, and a template, a change of light or a profile file could name any colour. Fix: the app shows any
+  colour on such a light as On, which is what the light does with it, and new rules, levels and alarms hold a colour
+  the light has. A new rule on an on/off light is on when true and off when not (before, it was lit both ways).
+  Fixed in 2.0.0.
 - **A dashed outline stayed on a skin that was not chosen (#201).** Symptom: in the Skins window, a dashed outline
   stayed on the skin chosen before (say Crystal after clicking Glass Cockpit), and it showed even when only the mouse
   was used. Cause: the outline is the arrow keys' place among the skin cards; it moved to the chosen skin only when
