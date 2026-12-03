@@ -84,6 +84,25 @@ TEST(plugin_install_reports_state_and_swaps_the_file) {
     CHECK(access((xp + "/Resources/plugins/X52Pro/mac_x64/X52Pro.xpl.new").c_str(), F_OK) != 0);
 }
 
+TEST(plugin_state_follows_changes_between_checks) {
+    // The answer is kept between checks (#194), but never past a change to either file.
+    std::string d = fresh("follows");
+    std::string xp = d + "/apps/X-Plane 12";
+    fakeInstall(xp);
+    put(d + "/bundled.xpl", "version one");
+    std::string err;
+    CHECK(installPlugin(xp, d + "/bundled.xpl", &err));
+    CHECK(pluginState(xp, d + "/bundled.xpl") == PluginState::UpToDate);
+    CHECK(pluginState(xp, d + "/bundled.xpl") == PluginState::UpToDate);
+    std::string installed = xp + "/Resources/plugins/X52Pro/mac_x64/X52Pro.xpl";
+    put(installed, "version 0ne");   // same size, other bytes
+    CHECK(pluginState(xp, d + "/bundled.xpl") == PluginState::Outdated);
+    unlink(installed.c_str());
+    CHECK(pluginState(xp, d + "/bundled.xpl") == PluginState::NotInstalled);
+    CHECK(installPlugin(xp, d + "/bundled.xpl", &err));
+    CHECK(pluginState(xp, d + "/bundled.xpl") == PluginState::UpToDate);
+}
+
 TEST(plugin_install_refuses_a_folder_that_is_not_x_plane) {
     std::string d = fresh("refuse");
     put(d + "/bundled.xpl", "x");

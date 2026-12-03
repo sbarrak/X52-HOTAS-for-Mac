@@ -1,0 +1,9 @@
+x52pro-skin 1
+# Copy this folder under another name to make a skin of your own; this one is replaced by updates.
+name = Military
+layout = glass
+order = 7
+appearance = dark
+accent = #7CF77A
+# Camouflage behind the pages, a head-up display and live weapons on Home.
+theme = military

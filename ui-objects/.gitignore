@@ -1,0 +1,2 @@
+# Compiled simulators stay on this Mac; build them from source with build.sh
+*/simulator/compiled/

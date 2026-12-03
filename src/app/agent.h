@@ -81,6 +81,9 @@ public:
     int pressButton() const { return pressButton_; }   // the button of the latest press
     int pressLayer() const { return pressLayer_; }     // its layer: 1..3 the mode, 4..6 the mode with the pinkie held
     std::string held() const;                       // names of the buttons held right now
+    bool buttonDown(int b) const { return b >= 1 && b <= kMaxButton && engine_.isDown(b); }
+    // How often button b went down since the app started: a tap shorter than a refresh is still seen.
+    int buttonPresses(int b) const { return b >= 1 && b <= kMaxButton ? presses_[b] : 0; }
     const std::string& moved() const { return moved_; }
 
     // Every analog control the stick reports with where it sits now; `moving` marks the one that moved last.
@@ -93,6 +96,7 @@ public:
     const WheelMeter& wheel() const { return wheel_; }   // the scroll wheel (buttons), for the controls list
     double wheelClock() const { return now(); }
     void pushAxisForTest(const AxisEvent& e) { input_.pushAxis(e); }   // tests: stand in for the stick
+    void pushButtonForTest(int button, bool down) { input_.push(button, down); }
 
     // The stick's calibration (stick-calibration.txt beside the profiles, shared with the plugin, which picks up
     // a new one within a second). Calibrating: start, move the stick and twist to every limit, let go, finish.
@@ -127,6 +131,11 @@ public:
     // colours and blinking can be looked at (the Test tab). -1 stops it.
     void tryAlarm(int index);
     int triedAlarm() const;
+    // Whether alarm `index` is on at time t: 1 on (or being tried), 0 off, -1 unknown (X-Plane does not answer).
+    int alarmState(int index, double t) const;
+    // While Home shows the alarms, keep asking X-Plane for their datarefs, also when the plugin drives the stick.
+    void watchAlarms(bool on) { watchAlarms_ = on; }
+    double clockNow() const { return now(); }
 
     // Pretends master switch `which` (0 screen, 1 lights) is off for a few seconds whatever the simulator
     // says, so it can be seen working without X-Plane. -1 stops it.
@@ -175,6 +184,7 @@ private:
     X52Device device_;
     X52Input input_;
     int pressSeq_ = 0;
+    int presses_[kMaxButton + 1] = {};
     int pressButton_ = 0;
     int pressLayer_ = 1;
     bool started_ = false;
@@ -198,6 +208,7 @@ private:
     int tryIndex_ = -1;
     double tryUntil_ = 0;
     bool watchPages_ = false;
+    bool watchAlarms_ = false;
     std::vector<std::function<void(Profile&)>> pending_;   // edits to a standard profile, waiting for a name
     bool copyAsked_ = false;
     bool haveText_ = false;

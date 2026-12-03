@@ -22,6 +22,7 @@ const Tab kTabs[] = {
     {5, "Master & brightness", "dim avionics power off"},
     {7, "Axes", "stick twist throttle dials slider curve"},
     {4, "Test", "try write lcd screen"},
+    {9, "Skins", "theme look appearance layout colour color style glass dark"},
 };
 const char* tabTitle(int number) {
     for (const Tab& t : kTabs)

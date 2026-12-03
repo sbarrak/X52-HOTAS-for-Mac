@@ -124,6 +124,12 @@ struct LightRule : Trigger {
     }
 };
 
+// The colour a light can have: an on/off light (Fire, Throttle) is only off or on (kept as green), so
+// amber and red become on. "Mode colour" stays.
+int colorOnLed(int led, int color);
+// A rule as Add rule makes it: red when true and green otherwise; an on/off light is on when true, off otherwise.
+LightRule newRule(int led);
+
 // What the light shows. `valid` is false when the dataref could not be read; the mode's
 // colour is shown then. Fire and Throttle can only be off or lit.
 Color ruleColor(const LightRule& r, int led, bool valid, double current, Color modeColor);
@@ -131,6 +137,10 @@ Color ruleColor(const LightRule& r, int led, bool valid, double current, Color m
 // What a light shows given every rule of the profile, in order: a rule whose result is "mode
 // colour" leaves the light alone, otherwise the FIRST rule for that light wins.
 Color liveColor(const std::vector<LightRule>& rules, int led, Color modeColor, const DatarefReader& read);
+
+// The colours a light's own states have, as bits (1 green, 2 amber, 4 red): those of its live lights, with the
+// mode's colour for "mode colour", or just the mode's colour when it has none. Alarms are not counted.
+int stateColours(const std::vector<LightRule>& rules, int led, Color modeColor);
 
 // A light can have up to kMaxLevels levels: rules (live lights) or alarms, in list order, the first one that says
 // something wins. A level that is not the last one of its light leaves its "otherwise" to the next level.
@@ -271,11 +281,16 @@ struct Profile {
     Profile();
     // Binding that applies to this button in this layer: exact layer first, else "any".
     const Binding* find(int button, int layer) const;
+    // The layer to show for a button pressed in `pressed`: Any mode when what it did is stored only there, else
+    // `pressed`, also when it did nothing.
+    int shownLayer(int button, int pressed) const;
     // Binding stored for exactly this button+layer, or nullptr.
     const Binding* exact(int button, int layer) const;
     Binding& edit(int button, int layer);   // creates it if missing
     void prune();                           // drop bindings with no actions
     // Mode switch, pinkie-as-shift and clutch-as-safe-mode cannot carry bindings.
+    // How many buttons do something in mode 1..3, released or with the pinkie held (any-mode assignments count).
+    int programmedCount(int mode, bool pinkie) const;
     bool isReserved(int button) const;
 };
 

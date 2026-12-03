@@ -102,6 +102,7 @@ final class SetupState: ObservableObject {
         kept = lines(x52_setup_report(1))
         failed = lines(x52_setup_report(2))
         step = 2
+        (NSApp.delegate as? AppDelegate)?.model.reloadSkins()   // the skins may be new
     }
 }
 
@@ -174,7 +175,7 @@ struct SetupView: View {
             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         Toggle("The X-Plane plugin", isOn: $s.plugin).disabled(s.folder.isEmpty)
         Toggle("\(x52_setup_profile_count()) ready-made aircraft profiles", isOn: $s.profiles).disabled(s.folder.isEmpty)
-        Toggle("Guides: the manual and the button maps, in Documents/X52 Pro", isOn: $s.guides)
+        Toggle("Guides and skins: the manual, the button maps and the skins, in Documents/X52 Pro", isOn: $s.guides)
         Text("Profiles of your own are never overwritten.").font(.callout)
         if xplaneIsRunning {
             Text("X-Plane is running: restart it after installing.").foregroundStyle(.orange)

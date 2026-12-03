@@ -5,8 +5,10 @@
 #include "check.h"
 #include <cmath>
 #include "../src/core/axes.h"
+#include "../src/core/callouts.h"
 #include "../src/core/catalog.h"
 #include "../src/core/demo.h"
+#include "../src/core/weapons.h"
 #include "../src/core/xpjoy.h"
 #include "../src/core/pagetree.h"
 #include "../src/core/pageview.h"
@@ -17,7 +19,11 @@
 #include "../src/core/mfd.h"
 #include "../src/core/pages.h"
 #include "../src/core/profile.h"
+#include "../src/core/refresh.h"
 #include "../src/core/search.h"
+#include "../src/core/skin.h"
+#include "../src/core/squeeze.h"
+#include <sys/stat.h>
 
 using namespace x52;
 
@@ -1542,6 +1548,225 @@ TEST(a_new_day_begins_at_local_midnight) {
     CHECK(onNewDay(at(2026, 11, 30, 23, 59), at(2026, 12, 1, 0, 1)));  // minutes apart, but the next day
     CHECK(onNewDay(at(2025, 11, 30, 12, 0), noon));                  // the same date a year before
     CHECK(onNewDay(at(2026, 12, 2, 12, 0), noon));                   // the clock was set back: ask again
+}
+
+TEST(programmed_buttons_are_counted_per_mode_with_and_without_the_pinkie) {
+    Profile p = defaultProfile();
+    p.bindings.clear();
+    CHECK_EQ(p.programmedCount(1, false), 0);
+    p.edit(3, 1).label = "Gear";
+    p.edit(3, 1).press.push_back({StepKind::Command, "a", 0});
+    p.edit(4, kLayerAny).press.push_back({StepKind::Command, "b", 0});
+    p.edit(5, 5).press.push_back({StepKind::Command, "c", 0});   // mode 2 with the pinkie
+    p.edit(p.modeButtons[0], 1).press.push_back({StepKind::Command, "d", 0});   // the mode dial cannot be programmed
+    CHECK_EQ(p.programmedCount(1, false), 2);   // its own and the any-mode one
+    CHECK_EQ(p.programmedCount(2, false), 1);
+    CHECK_EQ(p.programmedCount(2, true), 2);
+    CHECK_EQ(p.programmedCount(3, true), 1);
+}
+
+TEST(a_lights_state_colours_are_its_modes_colour_or_its_live_lights) {
+    const int green = 1, amber = 2, red = 4;   // one bit each
+    std::vector<LightRule> rules;
+    CHECK_EQ(stateColours(rules, 2, Color::Amber), amber);
+    CHECK_EQ(stateColours(rules, 2, Color::Off), 0);
+    LightRule r;
+    r.led = 2;
+    r.dataref = "a";
+    r.thenColor = (int)Color::Amber;
+    r.elseColor = (int)Color::Green;
+    rules.push_back(r);
+    CHECK_EQ(stateColours(rules, 2, Color::Red), green | amber);   // the live light replaces the mode's colour
+    CHECK_EQ(stateColours(rules, 1, Color::Red), red);             // another light is not touched
+    rules[0].elseColor = kRuleMode;
+    CHECK_EQ(stateColours(rules, 2, Color::Red), amber | red);
+    rules[0].elseColor = (int)Color::Off;
+    CHECK_EQ(stateColours(rules, 2, Color::Red), amber);
+    LightRule second = r;   // a second level takes over the first one's "otherwise"
+    second.thenColor = (int)Color::Red;
+    second.elseColor = (int)Color::Off;
+    rules[0].elseColor = (int)Color::Green;
+    rules.push_back(second);
+    CHECK_EQ(stateColours(rules, 2, Color::Green), amber | red);
+}
+
+TEST(skin_file_is_read) {
+    Skin s = parseSkin("Glass Cockpit", "x52pro-skin 1\r\nname = Glass Cockpit\nlayout = glass\norder = 2\nappearance = dark  # always\naccent = #2F7CF6\nfuture = 1\n");
+    CHECK(s.error.empty());
+    CHECK_EQ(s.name, std::string("Glass Cockpit"));
+    CHECK_EQ(s.layout, std::string("glass"));
+    CHECK_EQ(s.appearance, std::string("dark"));
+    CHECK_EQ(s.accent, std::string("#2F7CF6"));
+    CHECK_EQ(s.order, 2);
+}
+
+TEST(a_broken_skin_says_why) {
+    CHECK(!parseSkin("a", "name = A\nlayout = glass\n").error.empty());
+    CHECK(!parseSkin("a", "x52pro-skin 1\nlayout = glass\n").error.empty());
+    CHECK(!parseSkin("a", "x52pro-skin 1\nname = A\n").error.empty());
+    CHECK(!parseSkin("a", "x52pro-skin 1\nname = A\nlayout = spaceship\n").error.empty());
+    Skin bad = parseSkin("a", "x52pro-skin 1\nname = A\tB\nlayout = home\nappearance = pink\naccent = blue\n");
+    CHECK(bad.error.empty());
+    CHECK_EQ(bad.name, std::string("A B"));
+    CHECK_EQ(bad.appearance, std::string("auto"));
+    CHECK(bad.accent.empty());
+}
+
+TEST(a_see_through_skin_is_read) {
+    const std::string head = "x52pro-skin 1\nname = A\n";
+    CHECK_EQ(parseSkin("a", head + "layout = glass\n").seeThrough, std::string(""));
+    CHECK_EQ(parseSkin("a", head + "layout = glass\nsee-through = glass\n").seeThrough, std::string("glass"));
+    CHECK_EQ(parseSkin("a", head + "see-through = frost\nlayout = glass\n").seeThrough, std::string("frost"));
+    Skin other = parseSkin("a", head + "layout = home\nsee-through = frost\n");   // only the glass layout draws it
+    CHECK(other.error.empty());
+    CHECK_EQ(other.seeThrough, std::string(""));
+    Skin unknown = parseSkin("a", head + "layout = glass\nsee-through = smoke\n");
+    CHECK(!unknown.error.empty());
+    CHECK_EQ(unknown.seeThrough, std::string(""));
+}
+
+TEST(a_theme_is_read_on_the_glass_layout_only) {
+    const std::string head = "x52pro-skin 1\nname = A\n";
+    CHECK_EQ(parseSkin("a", head + "layout = glass\ntheme = military\n").theme, std::string("military"));
+    CHECK_EQ(parseSkin("a", head + "layout = sidebar\ntheme = military\n").theme, std::string(""));
+    CHECK(parseSkin("a", head + "layout = sidebar\ntheme = military\n").error.empty());
+    CHECK(!parseSkin("a", head + "layout = glass\ntheme = navy\n").error.empty());
+}
+
+TEST(glass_is_offered_only_where_it_can_be_drawn) {
+    const std::string head = "x52pro-skin 1\nname = A\nlayout = glass\n";
+    const std::vector<Skin> all = {parseSkin("Plain", head), parseSkin("Crystal", head + "see-through = glass\n"),
+                                   parseSkin("Frost", head + "see-through = frost\n")};
+    CHECK_EQ((int)offeredSkins(all, true).size(), 3);
+    const std::vector<Skin> older = offeredSkins(all, false);
+    CHECK_EQ((int)older.size(), 2);
+    CHECK_EQ(older[0].folder, std::string("Plain"));
+    CHECK_EQ(older[1].folder, std::string("Frost"));
+}
+
+TEST(see_through_stays_between_0_and_70) {
+    CHECK_EQ(seeThroughPercent(-1), 30);   // never chosen
+    CHECK_EQ(seeThroughPercent(0), 0);
+    CHECK_EQ(seeThroughPercent(45), 45);
+    CHECK_EQ(seeThroughPercent(70), 70);
+    CHECK_EQ(seeThroughPercent(100), 70);
+}
+
+TEST(the_feedback_address_carries_only_the_versions) {
+    const std::string url = feedbackUrl("2.0.0", "27.0.1");
+    const std::string start = "https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/new?body=";
+    CHECK_EQ(url.substr(0, start.size()), start);
+    CHECK(url.find("X52%20Pro%202.0.0%20on%20macOS%2027.0.1") != std::string::npos);
+    CHECK(url.find("public") != std::string::npos);          // the person is told the page is public
+    CHECK(url.find_first_of(" \n#&", start.size()) == std::string::npos);   // one body, nothing else added
+    CHECK(feedbackUrl("a&title=x", "1 #2").find_first_of(" #&", start.size()) == std::string::npos);
+}
+
+TEST(a_new_user_starts_with_glass_cockpit) {
+    CHECK_EQ(firstSkin("", false), std::string("Glass Cockpit"));
+    CHECK_EQ(firstSkin("", true), std::string("Classic"));   // updating: the window stays as it was
+    CHECK_EQ(firstSkin("Hangar", false), std::string("Hangar"));
+    CHECK_EQ(firstSkin("Classic", false), std::string("Classic"));
+}
+
+TEST(skins_are_listed_with_classic_last_even_without_files) {
+    std::vector<Skin> none = listSkins("/nowhere/at/all");
+    CHECK_EQ((int)none.size(), 1);
+    CHECK_EQ(none[0].folder, std::string("Classic"));
+    CHECK_EQ(none[0].layout, std::string("classic"));
+    mkdir("build/skins_test", 0755);
+    auto skin = [](const std::string& folder, const std::string& text) {
+        mkdir(("build/skins_test/" + folder).c_str(), 0755);
+        std::ofstream("build/skins_test/" + folder + "/skin.txt") << text;
+    };
+    skin("Zed", "x52pro-skin 1\nname = Zed\nlayout = home\norder = 0\n");
+    skin("Glass", "x52pro-skin 1\nname = Glass\nlayout = glass\norder = 2\n");
+    skin("Mine", "x52pro-skin 1\nname = Mine\nlayout = home\n");   // no order of its own
+    skin("Classic", "broken");
+    std::vector<Skin> all = listSkins("build/skins_test");
+    CHECK_EQ((int)all.size(), 4);
+    CHECK_EQ(all[0].folder, std::string("Zed"));
+    CHECK_EQ(all[1].folder, std::string("Glass"));
+    CHECK_EQ(all[2].folder, std::string("Mine"));
+    CHECK_EQ(all[3].folder, std::string("Classic"));   // last, whatever the others ask for
+    CHECK(all[3].error.empty());
+}
+
+TEST(every_shipped_skin_can_be_used) {
+    std::vector<Skin> all = listSkins("skins");
+    const char* const expected[] = {"Crystal", "Frost", "Glass Cockpit", "Navigator", "Hangar", "Home Base", "Military", "Classic"};
+    CHECK_EQ((int)all.size(), 8);
+    for (size_t i = 0; i < all.size() && i < 8; ++i) {
+        CHECK_EQ(all[i].name, std::string(expected[i]));
+        CHECK(all[i].error.empty());
+    }
+}
+
+TEST(driving_the_stick_stays_fast_even_when_hidden) {
+    Activity a;
+    a.driving = true;
+    CHECK_EQ(stickInterval(a), kFast);
+    CHECK_EQ(refreshInterval(a), kHidden);
+}
+
+TEST(calibration_and_demo_stay_fast_when_hidden) {
+    Activity a;
+    a.busy = true;
+    CHECK_EQ(stickInterval(a), kFast);
+}
+
+TEST(a_hidden_app_that_does_not_drive_the_stick_rests) {
+    Activity a;
+    a.live = true;   // the last page was Test, but nothing can be seen
+    CHECK_EQ(stickInterval(a), kStickIdle);
+    CHECK_EQ(refreshInterval(a), kHidden);
+}
+
+TEST(a_visible_window_refreshes_slower_unless_it_moves_with_the_stick) {
+    Activity a;
+    a.visible = true;
+    CHECK_EQ(stickInterval(a), kVisible);
+    CHECK_EQ(refreshInterval(a), kVisible);
+    a.live = true;
+    CHECK_EQ(stickInterval(a), kFast);
+    CHECK_EQ(refreshInterval(a), kFast);
+}
+
+TEST(picture_numbers_stand_clear_of_the_stick_without_overlapping_or_crossing) {
+    // The stick picture's buttons in its 750 x 750 pixels (the stick fills x 108..669), shown at several sizes.
+    const double stick[][2] = {{498, 209}, {462, 214}, {449, 78}, {479, 72}, {466, 119}, {386, 131}, {395, 78}, {418, 142},
+                               {527, 56}, {455, 393}, {186, 577}, {153, 629}, {215, 588}, {189, 640}, {245, 596}, {223, 648}};
+    for (double scale : {0.4, 0.55, 0.75, 1.0, 1.6}) {
+        std::vector<Spot> a;
+        for (auto& p : stick) a.push_back({p[0] * scale, p[1] * scale});
+        const double r = 10;
+        Columns c{108 * scale - 4 * r, 669 * scale + 4 * r, 430 * scale, 750 * scale, r};
+        std::vector<Spot> n = placeCallouts(a, c);
+        CHECK_EQ(n.size(), a.size());
+        auto turn = [](Spot p, Spot q, Spot s) { return (q.x - p.x) * (s.y - p.y) - (q.y - p.y) * (s.x - p.x); };
+        int overlaps = 0, crossings = 0, outside = 0, onStick = 0;
+        for (size_t i = 0; i < n.size(); ++i) {
+            if (n[i].y < r || n[i].y > c.height - r) ++outside;
+            if (n[i].x + r > 108 * scale && n[i].x - r < 669 * scale) ++onStick;
+            for (size_t j = i + 1; j < n.size(); ++j) {
+                if (std::hypot(n[i].x - n[j].x, n[i].y - n[j].y) < r * 2) ++overlaps;
+                if (n[i].x == n[j].x && turn(a[i], n[i], a[j]) * turn(a[i], n[i], n[j]) < 0 &&
+                    turn(a[j], n[j], a[i]) * turn(a[j], n[j], n[i]) < 0)
+                    ++crossings;
+            }
+        }
+        CHECK_EQ(overlaps, 0);
+        CHECK_EQ(crossings, 0);
+        CHECK_EQ(outside, 0);
+        CHECK_EQ(onStick, 0);
+    }
+}
+
+TEST(skins_is_a_tab_search_finds) {
+    Profile p;
+    bool found = false;
+    for (const SearchItem& s : searchItems(p, "default", {"default"}, 0)) found |= s.target == "tab:9" && !s.advanced;
+    CHECK(found);
 }
 
 int main() { return runAllTests(); }
@@ -3531,4 +3756,100 @@ TEST(an_older_fire_button_drops_bombs_unless_the_user_changed_it) {
     Profile r;   // a profile already at version 10 is not touched
     CHECK(parse("x52pro-profile 10\nmode_layout = 2\nbind 2 any press \"Fire weapon\" cmd:sim/weapons/fire_any_armed\n", r, &err));
     CHECK_EQ(r.exact(2, kLayerAny)->press[0].text, std::string("sim/weapons/fire_any_armed"));
+}
+
+TEST(the_squeeze_selector_without_a_file_has_the_standard_values) {
+    SqueezeValues v = squeezeValues("", "", "Home Base");
+    CHECK_EQ(v.thinness, 0.70);
+    CHECK_EQ(v.area, 0.71);
+    CHECK_EQ(v.fade, 0.48);
+    CHECK_EQ(v.duration, 1.50);
+    CHECK_EQ(v.frost, std::string("clear"));
+    CHECK_EQ(v.tint, 0.35);
+    CHECK_EQ(v.border, 2.5);
+    CHECK_EQ(v.borderOpacity, 1.0);
+    CHECK_EQ(v.distortion, 0.0);
+    CHECK_EQ(squeezeValues("not json {", "[1]", "Home Base").duration, 1.50);   // broken files: the code's values
+}
+
+TEST(a_skin_entry_changes_only_what_it_names) {
+    std::string file = R"({ "standard": { "thinness": 0.5, "frost": "regular" },
+                            "skins": { "Home Base": { "duration": 1.0, "frost": "off" } } })";
+    SqueezeValues home = squeezeValues(file, "", "Home Base");
+    CHECK_EQ(home.duration, 1.0);
+    CHECK_EQ(home.thinness, 0.5);                       // from "standard"
+    CHECK_EQ(home.frost, std::string("off"));           // the skin's own wins
+    CHECK_EQ(home.border, 2.5);                         // named nowhere: the code's value
+    SqueezeValues glass = squeezeValues(file, "", "Glass Cockpit");
+    CHECK_EQ(glass.duration, 1.50);
+    CHECK_EQ(glass.frost, std::string("regular"));
+}
+
+TEST(the_local_squeeze_file_wins_and_a_broken_one_is_ignored) {
+    std::string builtIn = R"({ "standard": { "duration": 2.0 } })";
+    CHECK_EQ(squeezeValues(builtIn, R"({ "standard": { "duration": 0.5 } })", "Home Base").duration, 0.5);
+    CHECK_EQ(squeezeValues(builtIn, "", "Home Base").duration, 2.0);          // no local copy
+    CHECK_EQ(squeezeValues(builtIn, R"({ "standard": { "duration": )", "Home Base").duration, 2.0);   // cut short
+    CHECK_EQ(squeezeValues(builtIn, R"({ "standard": { } })", "Home Base").duration, 1.50);   // local replaces it
+}
+
+TEST(a_wrong_or_out_of_range_squeeze_value_costs_only_itself) {
+    std::string file = R"({ "standard": { "thinness": 3, "area": "wide", "duration": 0.0001, "frost": "jelly",
+                                          "tint": 0.2, "border": -1, "borderOpacity": null, "fade": 0.3 } })";
+    SqueezeValues v = squeezeValues(file, "", "Home Base");
+    CHECK_EQ(v.thinness, 0.70);                        // above 0.95
+    CHECK_EQ(v.area, 0.71);                            // text
+    CHECK_EQ(v.duration, 1.50);                        // too short
+    CHECK_EQ(v.frost, std::string("clear"));           // not one of the four
+    CHECK_EQ(v.border, 2.5);                           // negative
+    CHECK_EQ(v.borderOpacity, 1.0);                    // null
+    CHECK_EQ(v.tint, 0.2);                             // the good ones are kept
+    CHECK_EQ(v.fade, 0.3);
+}
+
+TEST(crystal_and_frost_read_glass_cockpits_squeeze_values) {
+    CHECK_EQ(squeezeKey("glass"), std::string("Glass Cockpit"));   // the layout of all three
+    CHECK_EQ(squeezeKey("home"), std::string("Home Base"));
+    CHECK_EQ(squeezeKey("controls"), std::string("Controls"));
+    CHECK_EQ(squeezeKey("classic"), std::string(""));
+    CHECK_EQ(squeezeKey("sidebar"), std::string(""));
+    CHECK_EQ(squeezeKey("workbench"), std::string(""));
+}
+
+TEST(each_weapon_is_found_on_the_buttons_that_fire_it) {
+    typedef std::vector<int> Buttons;
+    Profile f4, f14, civil;
+    CHECK(readyMade("aircraft-F-4.x52", f4));
+    CHECK(readyMade("aircraft-F-14D.x52", f14));
+    CHECK(readyMade("aircraft-Cessna_172SP.x52", civil));
+    for (int layer = 1; layer <= 3; ++layer) {
+        CHECK(weaponButtons(f4, layer, Weapon::Gun) == Buttons{1});
+        CHECK(weaponButtons(f4, layer, Weapon::Missile) == Buttons{15});
+        CHECK(weaponButtons(f4, layer, Weapon::Bomb) == Buttons{2});
+        // The F-14's first trigger stage only selects the gun; it carries no bombs.
+        CHECK(weaponButtons(f14, layer, Weapon::Gun) == Buttons{15});
+        CHECK(weaponButtons(f14, layer, Weapon::Missile) == Buttons{2});
+        CHECK(weaponButtons(f14, layer, Weapon::Bomb).empty());
+        for (Weapon w : {Weapon::Missile, Weapon::Gun, Weapon::Bomb}) CHECK(weaponButtons(civil, layer, w).empty());
+    }
+}
+
+TEST(a_weapon_follows_the_layer_and_counts_a_held_action) {
+    Profile p;
+    p.edit(3, 2).press.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    p.edit(4, kLayerAny).hold.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    CHECK(weaponButtons(p, 1, Weapon::Gun) == std::vector<int>{4});
+    CHECK((weaponButtons(p, 2, Weapon::Gun) == std::vector<int>{3, 4}));
+}
+
+TEST(a_press_shows_any_mode_when_the_action_is_only_there) {
+    Profile p;
+    p.edit(1, kLayerAny).press.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    p.edit(2, kLayerAny).press.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    p.edit(2, 4).hold.push_back({StepKind::Command, "sim/weapons/fire_guns", 0});
+    CHECK_EQ(p.shownLayer(1, 1), (int)kLayerAny);   // only in Any mode
+    CHECK_EQ(p.shownLayer(1, 5), (int)kLayerAny);   // with the pinkie too
+    CHECK_EQ(p.shownLayer(2, 4), 4);                // the pressed layer has its own
+    CHECK_EQ(p.shownLayer(2, 3), (int)kLayerAny);
+    CHECK_EQ(p.shownLayer(3, 2), 2);                // nothing anywhere: where the press happened
 }

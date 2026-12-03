@@ -32,6 +32,9 @@ void x52_uninstall_prune(void);                // removes the folders that are n
 void x52_start(const char* xplane_dir, const char* fallback_dir, const char* key);
 void x52_stop(void);
 void x52_tick(void);
+// Seconds between turns of the stick work (which 0) and window refreshes (which 1), see core/refresh.h.
+// `visible`: a window can be seen; `live`: what is seen moves with the stick (Test, Axes, calibration).
+double x52_interval(int which, int visible, int live);
 
 int x52_connected(void);
 int x52_is_pro(void);
@@ -51,6 +54,8 @@ int x52_led_count(void);
 const char* x52_led_title(int led);
 int x52_led_single(int led);
 int x52_get_led(int mode, int led, int pinkie);   // mode 1..3; 0 off, 1 green, 2 amber, 3 red
+int x52_led_colours(int mode, int led, int pinkie);   // the colours of the light's states in that mode: bits 1 green, 2 amber, 4 red
+int x52_led_now(int led);                         // the colour the light has right now, live lights and alarms included
 void x52_set_led(int mode, int led, int pinkie, int color);   // pinkie 1: the colours used while it is held
 void x52_copy_mode(int from_mode, int pinkie); // this mode's lights to the other two
 
@@ -90,6 +95,8 @@ const char* x52_alarm_preset_name(int i);
 int x52_alarm_add_preset(int preset);          // adds a copy of the template, returns its number
 void x52_alarm_try(int alarm);                 // shows the alarm on the stick for a few seconds
 int x52_alarm_tried(void);                     // the alarm being shown that way, or -1
+int x52_alarm_state(int alarm);                // 1 on (or being tried), 0 off, -1 unknown (X-Plane does not answer)
+void x52_alarms_watch(int on);                 // ask X-Plane for the alarms' datarefs even while the plugin drives the stick
 
 // What a rule (kind 0) or an alarm (kind 1) waits for: condition `which` 0 is the first, 1 the second, 2 the third.
 // Join: 0 none (one condition), 1 and, 2 or.
@@ -129,9 +136,12 @@ const char* x52_button_name(int button);
 int x52_button_led(int button);                // the light on that control (0..x52_led_count()-1), -1 when it has none
 int x52_press_seq(void);                       // goes up with every press of a button on the stick
 int x52_press_button(void);                    // the button of the latest press
-int x52_press_layer(void);                     // its layer: 1..3 the mode, 4..6 the mode with the pinkie held
+int x52_press_layer(void);                     // the layer to show for it: 1..3 the mode, 4..6 with the pinkie held,
+                                               // 0 Any mode when its action is stored only there
 const char* x52_layer_name(int layer);
 int x52_button_reserved(int button);           // mode dial, pinkie and clutch cannot be programmed
+int x52_button_count(int mode, int pinkie);    // buttons that do something in mode 1..3 (any-mode assignments count), -1 when the pinkie does not shift there
+int x52_bind_layer(int button, int layer);     // where what the button does in this layer is stored: the layer, 0 (Any mode) or -1 (nothing)
 const char* x52_bind_summary(int button, int layer);   // what the button does there, "" when nothing is assigned
 int x52_bind_exists(int button, int layer);
 void x52_bind_clear(int button, int layer);
@@ -226,15 +236,8 @@ void x52_set_mode_name(int mode, const char* name);
 int x52_get(const char* name);
 void x52_set(const char* name, int value);
 
-// The Basic and Advanced views (an app preference, never part of a profile).
-// The view to open with: `saved` is -1 (never chosen), 0 Basic or 1 Advanced; without a saved choice an app that was
-// used before opens in Advanced and a new one in Basic.
-int x52_view_initial(int saved, int used_before);
 // 1 when this Mac used the app before: it has saved preferences, or the support folder every start makes under `home`.
 int x52_used_before(const char* home, int has_preferences);
-// Tab numbers are the app's: 0 Lights, 1 Live lights, 3 Screen & clock, 5 Master & brightness, 7 Axes, 8 Pages.
-int x52_hidden_tabs(void);              // bit 1 << tab: a tab Basic hides that the profile in use fills
-int x52_hidden_settings(int tab);       // 1: a setting Basic hides on this visible tab is in use
 
 // Every analog control the stick reports, one line each: "name<TAB>percent<TAB>value text<TAB>raw<TAB>moving 1/0<TAB>usage".
 // Settings by name for the flight axes: axis_override, axis_<roll|pitch|yaw|throttle>_deadzone (0..40 %),
@@ -296,6 +299,9 @@ int x52_restore_profile(const char* key);      // 1 if it came back (and is in u
 
 const char* x52_screen(int line);
 const char* x52_held(void);
+int x52_button_down(int b);       // 1 while the stick's button b is held
+const char* x52_weapon_buttons(int weapon);   // 0 missile, 1 gun, 2 bomb: the buttons that fire it now, "4 15"
+int x52_button_presses(int b);    // how often it went down since the start, so a short tap is not missed
 const char* x52_moved(void);
 void x52_test(int on);
 void x52_text(const char* l0, const char* l1, const char* l2);
@@ -313,6 +319,25 @@ int x52_tab_everywhere(void);
 // "group TAB title TAB detail TAB target TAB 1 if the Basic view hides it". `layer` is the one being programmed.
 const char* x52_search(const char* query, int layer);
 const char* x52_search_all(int layer);   // everything findable, in the same lines
+
+// Skins (core/skin.h) in <guides folder>/Skins, one line each, Classic last:
+// "folder TAB name TAB layout TAB appearance TAB accent TAB why it cannot be used ("" when it can) TAB see-through
+// ("glass", "frost" or "") TAB theme ("military" or "")". `glass_available` 0 leaves out the skins that need Apple's glass. While the folder does
+// not exist (before the first setup), the skins that come with the app are listed.
+const char* x52_skins(int glass_available);
+// The address of a new issue on GitHub with the app and macOS versions written in (core/update.h).
+const char* x52_feedback_url(const char* app, const char* macos);
+// The see-through of a see-through skin in percent: `saved` -1 when never chosen.
+int x52_see_through(int saved);
+// The skin to open with: `saved` ("" when none was ever chosen), else Glass Cockpit for a new user.
+const char* x52_first_skin(const char* saved, int used_before);
+// The squeeze selector's values for a skin layout, tab-separated: thinness, area, fade, duration, frost, tint, border,
+// border opacity, distortion. `built_in` and `local` are the values files' texts; "" for a layout without the selector.
+const char* x52_squeeze(const char* built_in, const char* local, const char* layout);
+const char* x52_skins_dir(void);
+// Places the numbers beside a stick picture (core/callouts.h): `anchors` and `out` hold x, y pairs.
+void x52_callouts(const double* anchors, int count, double left, double right, double split, double height,
+                  double radius, double* out);
 
 #ifdef __cplusplus
 }

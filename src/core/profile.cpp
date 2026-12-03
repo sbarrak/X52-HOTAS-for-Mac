@@ -129,6 +129,20 @@ TriggerState evaluate(const Trigger& t, const DatarefReader& read) {
     return (t.join == Join::And ? all : any) ? TriggerState::True : TriggerState::False;
 }
 
+int colorOnLed(int led, int color) {
+    return color < 0 || color > 3 ? kRuleMode : (int)litOnly(led, (Color)color);
+}
+
+LightRule newRule(int led) {
+    LightRule r;
+    r.led = led;
+    if (ledIsSingleColor(led)) {
+        r.thenColor = colorOnLed(led, r.thenColor);
+        r.elseColor = (int)Color::Off;
+    }
+    return r;
+}
+
 Color ruleColor(const LightRule& r, int led, bool valid, double current, Color modeColor) {
     if (!r.active() || !valid) return modeColor;
     int c = compareValues(r.op, current, r.value) != r.negate ? r.thenColor : r.elseColor;
@@ -146,6 +160,22 @@ Color liveColor(const std::vector<LightRule>& rules, int led, Color modeColor, c
         return litOnly(led, (Color)c);
     }
     return modeColor;
+}
+
+int stateColours(const std::vector<LightRule>& rules, int led, Color modeColor) {
+    int bits = 0;
+    auto add = [&](int c) {
+        Color shown = litOnly(led, c < 0 || c > 3 ? modeColor : (Color)c);
+        if (shown != Color::Off) bits |= 1 << ((int)shown - 1);
+    };
+    const LightRule* last = nullptr;
+    for (const LightRule& r : rules) {
+        if (r.led != led || !r.active()) continue;
+        add(r.thenColor);
+        last = &r;
+    }
+    add(last ? last->elseColor : kRuleMode);   // an earlier level's "otherwise" is left to the next level
+    return bits;
 }
 
 int levelsOnLed(const std::vector<LightRule>& rules, int led) {
@@ -174,9 +204,8 @@ int addRuleLevel(std::vector<LightRule>& rules, int index) {
     int last = index;
     for (int i = 0; i < (int)rules.size(); ++i)
         if (rules[i].led == led) last = i;
-    LightRule fresh;
-    fresh.led = led;
-    fresh.elseColor = rules[last].elseColor;
+    LightRule fresh = newRule(led);
+    fresh.elseColor = colorOnLed(led, rules[last].elseColor);
     rules[last].elseColor = kRuleMode;
     rules.insert(rules.begin() + last + 1, fresh);
     return last + 1;
@@ -314,6 +343,11 @@ const Binding* Profile::find(int button, int layer) const {
     return b && !b->empty() ? b : nullptr;
 }
 
+int Profile::shownLayer(int button, int pressed) const {
+    const Binding* b = find(button, pressed);
+    return b ? b->layer : pressed;
+}
+
 Binding& Profile::edit(int button, int layer) {
     for (Binding& b : bindings)
         if (b.button == button && b.layer == layer) return b;
@@ -327,6 +361,13 @@ Binding& Profile::edit(int button, int layer) {
 void Profile::prune() {
     bindings.erase(std::remove_if(bindings.begin(), bindings.end(), [](const Binding& b) { return b.empty(); }),
                    bindings.end());
+}
+
+int Profile::programmedCount(int mode, bool pinkie) const {
+    int n = 0;
+    for (int b = 1; b <= kMaxButton; ++b)
+        if (!isReserved(b) && find(b, pinkie ? mode + 3 : mode)) ++n;
+    return n;
 }
 
 bool Profile::isReserved(int button) const {

@@ -41,7 +41,7 @@ extension Model {
         guard let kind = parts.first else { return }
         let rest = parts.count > 1 ? parts[1] : ""
         func show(_ number: Int, _ place: String = "") {
-            tab = number
+            open(number)
             reveal = place
         }
         switch kind {
@@ -84,7 +84,7 @@ extension Model {
             importName = str(x52_import_suggest(importFrom))
             importNote = ""
             importOpen = true
-            tab = 6
+            open(6)
         case "new_blank": newBlank()
         case "save_as": x52_copy_ask()
         case "delete": if canDelete { deleteCurrent() }
@@ -117,7 +117,7 @@ struct Revealing: ViewModifier {
         guard !place.isEmpty else { return }
         // Once the tab is on screen and an opened rule has its height.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-            withAnimation { proxy.scrollTo(place, anchor: .top) }
+            withAnimation(calmly(.default)) { proxy.scrollTo(place, anchor: .top) }
             if m.reveal == place { m.reveal = "" }
         }
     }
@@ -285,7 +285,7 @@ struct SearchRow: View {
                 if result.advanced { Text("Advanced").font(.caption).foregroundStyle(selected ? Color.white : Color.secondary) }
             }
             .padding(.horizontal, 8).frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 5).fill(selected ? Color.accentColor : Color.clear))
+            .background(RoundedRectangle(cornerRadius: 5).fill(selected ? Color.skinSelection : Color.clear))
             .foregroundStyle(selected ? Color.white : Color.primary)
             .contentShape(Rectangle())
         }

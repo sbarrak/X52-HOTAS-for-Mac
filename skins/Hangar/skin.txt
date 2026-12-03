@@ -1,0 +1,7 @@
+x52pro-skin 1
+# Copy this folder under another name to make a skin of your own; this one is replaced by updates.
+name = Hangar
+layout = workbench
+order = 5
+appearance = dark
+accent = #F5B851

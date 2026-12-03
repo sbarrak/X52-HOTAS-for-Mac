@@ -1,4 +1,6 @@
 #include "update.h"
+
+#include <cstdio>
 #include <cctype>
 
 namespace x52 {
@@ -39,6 +41,23 @@ bool onNewDay(std::time_t last, std::time_t now) {
     std::tm a{}, b{};
     if (!localtime_r(&last, &a) || !localtime_r(&now, &b)) return true;
     return a.tm_year != b.tm_year || a.tm_yday != b.tm_yday;
+}
+
+std::string feedbackUrl(const std::string& app, const std::string& macos) {
+    const std::string body = "What happened, or what would you like to see?\n\n\n\n"
+                             "(This page is public: leave out personal information.)\n\n"
+                             "X52 Pro " + app + " on macOS " + macos + "\n";
+    std::string out = "https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/new?body=";
+    for (unsigned char c : body) {
+        if (std::isalnum(c) || c == '-' || c == '.' || c == '_' || c == '~') {
+            out += (char)c;
+        } else {
+            char hex[4];
+            std::snprintf(hex, sizeof hex, "%%%02X", c);
+            out += hex;
+        }
+    }
+    return out;
 }
 
 }  // namespace x52

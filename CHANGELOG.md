@@ -1,5 +1,148 @@
 # Changelog
 
+## 2.0.0
+
+### Fixed
+- **Military Home: the Lights box widened while the pinkie was held (#212).** Symptom: holding the pinkie switch made
+  the Lights box on Home wider. Cause: its heading gains "+ Pinkie", does not shorten, and no longer fit a fifth of
+  the row in a narrow window. Fix: on Home the box is always wide enough for that heading, and the other four share the
+  rest; in wide windows all five are alike. While the pinkie is held the box shows no "pressed" words (there is no
+  room for them); the lamp's ring still shows the button. Fixed in 2.0.0.
+- **The manual left Military out of the moving contour (#205).** Symptom: it named only Glass Cockpit, Crystal and
+  Frost as the skins where the contour moves over the choices you click. Cause: the sentence was not updated when
+  Military was added. Fix: Military is named too. Fixed in 2.0.0.
+- **Military: Auto, Light and Dark could hardly be read in the Skins window (#203).** Symptom: under **Appearance**
+  the three names almost vanished into the camouflage. Cause: the choice, which is off in Military (it is always dark),
+  was dimmed twice, once for being off and once more by the app, names included. Fix: only the pictures are dimmed; the
+  names are in the usual grey.
+  Fixed in 2.0.0.
+- **Chosen rows in lists were hard to read in Military and Hangar (#203).** Symptom: in the pages list (Pages page and
+  pages editor) the chosen row's white words could hardly be read, as could the highlighted group heading of the
+  profile list. Cause: the bar under them was the skin's colour, which is pale in those skins, as in the search (#189).
+  Fix: these bars, sub-pages and Navigator's mode chip included, use the search's deeper selection colour with white
+  words. Fixed in 2.0.0.
+- **An on/off light's colour menu was empty (#206).** Symptom: on the Live lights page, Add rule made a rule for the
+  Fire button with an empty first "Light is ... when true" menu; Alarms on the Fire button or the Throttle light could
+  show empty colour menus too, such as the engine fire alarm of the ready-made profiles. Cause: an on/off light's menu
+  offers only Mode colour, Off and On, but a rule or alarm could hold amber or red for it: a new rule, level or alarm
+  started in red, and a template, a change of light or a profile file could name any colour. Fix: the app shows any
+  colour on such a light as On, which is what the light does with it, and new rules, levels and alarms hold a colour
+  the light has. A new rule on an on/off light is on when true and off when not (before, it was lit both ways).
+  Fixed in 2.0.0.
+- **A dashed outline stayed on a skin that was not chosen (#201).** Symptom: in the Skins window, a dashed outline
+  stayed on the skin chosen before (say Crystal after clicking Glass Cockpit), and it showed even when only the mouse
+  was used. Cause: the outline is the arrow keys' place among the skin cards; it moved to the chosen skin only when
+  the cards first got keyboard focus, which a click keeps, and it was drawn whenever they had focus. Fix: a click puts
+  the place on the chosen card, and the outline shows only once Tab, an arrow key, Space or Return is used on the
+  cards. Fixed in 2.0.0.
+- **The page bar's shade bounced, jumped and doubled back (#196).** Symptom: in Crystal, Frost, Glass Cockpit and
+  Military, the shade wobbled on its way to the clicked page and jumped when Axes was opened; going to or from a page
+  with a long name (Master & brightness, Live lights) it first shifted the wrong way, and on arriving slid back by up
+  to half that name's width; later the clicked page's name stuck out of the shade until the old name had closed.
+  Cause: while the bar's buttons opened and closed, the shade was given their position at
+  every frame and started a new glide each time; and it was measured from the bar's left end, which moves because the
+  bar stays centred as names open and close, so its target moved under it. Fix: the shade is measured from the
+  dock's whole width, which stays still. Each step of the bar (the new name opening, the glide, the old name closing)
+  tells the shade where its button is heading as the step starts, with the button's own timing and curve, and the
+  steps are added on top of each other rather than restarted: the shade follows the clicked page's button without
+  jumping or pausing, and the old name closes as the shade arrives. Fixed in 2.0.0.
+- **Axes took long to open (#196).** Symptom: opening Axes froze the window for a moment. Cause: its rows were built
+  from system steppers and progress bars, which are slow to create, eight steppers in the stick rows alone. Fix: the
+  page uses steppers and level bars drawn by the app, which look and work the same (click an arrow, hold it to
+  repeat, Up and Down keys, VoiceOver). It opens in about half the time. Fixed in 2.0.0.
+- **Changing page shrank the page and caught (#196).** Symptom: in Crystal, Frost, Glass Cockpit and Military, going
+  from Home to another page (or from Buttons to Axes) shrank the page area, and the change caught before the next
+  page came in. Cause: the row above the page (what the page is for, the profile, **Calibrate stick...** on Axes and
+  Test) and the status strip changed the moment the page was chosen, while the old page was still fading out, so the
+  old page was squeezed and laid out again. Fix: that row and the strip belong to the page and come and go with it;
+  the space the page has stays the same. Fixed in 2.0.0.
+- **Lights took long to open (#196).** Symptom: opening Lights froze the window for a moment. Cause: its 60 colour
+  cells were each up to four separate controls, all built before the page could come in. Fix: a cell is one control
+  with drawn dots, and the cells come in once the page stands still, as a wave from the top left. Opening the page is
+  about four times quicker. Clicking a dot, the arrow keys and the tooltips work as before; VoiceOver reads each
+  cell as one control and changes it with up and down. Fixed in 2.0.0.
+- **The window caught every two seconds (#194).** Symptom: moving things in the window, such as the page bar or a page
+  sliding in, stopped for a moment every two seconds. Cause: to say whether the X-Plane plugin is installed and up to
+  date, the app read the installed plugin and its own copy byte by byte and compared them, every two seconds, on the
+  thread that draws the window (about 30 ms each time). Fix: the files are compared only when one of them changed;
+  otherwise the last answer stands. Fixed in 2.0.0.
+- **The chosen search result was hard to read in Military and Hangar (#189).** Symptom: in the Command-K search the
+  highlighted row's white words could hardly be read. Cause: the bar under it was the skin's colour, which is pale in
+  those skins (green, amber). Fix: on a pale skin colour the bar is a deep shade of it; the words stay white. Fixed in
+  2.0.0.
+- **The Buttons page looked empty for a button programmed in Any mode (#184).** Symptom: pressing such a button on the
+  stick (the trigger of the fighter profiles) opened it with no action. Cause: a press opened the layer of the stick's
+  mode, while the action is stored under **Any mode**. Fix: when only Any mode holds the button's action, the press
+  opens Any mode. Fixed in 2.0.0.
+- **Military: a weapon read Ready with no stick (#184).** Symptom: with the stick unplugged the armament panel said
+  No stick while each weapon said Ready. Cause: the word looked only at whether a button was assigned. Fix: each
+  weapon says **No stick**. Fixed in 2.0.0.
+- **Military: grey words were faint at high see-through (#184).** Symptom: small grey text was hard to read over the
+  beige patches with **See-through** near 70 %. Cause: the panels thinned as far as the slider went, and the words of
+  the other windows had no panel at all. Fix: above 30 % the panels thin more slowly (0.55 at the most), and the
+  Skins, calibration and pages editor windows lay a shade over the camouflage. Fixed in 2.0.0.
+- **Military and Glass Cockpit could keep each other's panels with Reduce Transparency (#184).** Symptom: after
+  switching between them, parts of a page kept the old style until the page changed. Cause: nothing the panels watch
+  changed, since neither is see-through then. Fix: they are told when the head-up display comes or goes. Fixed in
+  2.0.0.
+- **An empty tooltip on the Appearance choice (#184).** Symptom: in every skin but Military, resting the pointer on
+  **Appearance** showed an empty tooltip. Cause: the Military hint was set to no text elsewhere. Fix: other skins get
+  no tooltip. Fixed in 2.0.0.
+- **Military looked its weapons up again on every refresh (#184).** Symptom: needless work while Home was on show,
+  also at every axis movement. Cause: the buttons and their actions were read each time. Fix: they are read when the
+  profile, the stick's mode or the pinkie changes. Fixed in 2.0.0.
+- **The ASK 21 button map described B's light as flaps (#169).** Symptom: the Live lights table of the Schleicher ASK 21 map (Word and PDF) gave B's condition as "Flap handle deployment > 0.01"; the glider has no flaps. Cause: the wording in the map did not match the profile, whose rule reads the airbrakes. Fix: the map says "Airbrake handle deployment > 0.01"; the profile was already right. Fixed in 2.0.0.
+- **The list of buttons and the Skins cards could not be used with the arrow keys (#158).** Symptom: on the Buttons page's list (seen in Hangar) the arrow keys did nothing and Tab stopped at each of the 51 rows; the cards on the Skins page behaved the same. Cause: every row and card was its own Tab stop and neither list handled the arrows. Fix: each is one Tab stop; Up and Down move in the list, all four arrows over the cards, and Space or Return chooses a skin. The other lists already worked this way.
+- **Some fades and scrolls ignored Reduce Motion (#158).** Symptom: with **Reduce Motion** on, the highlight on an opened list, the colour change of Glass Cockpit's background and some scrolling still animated; only the page slides and the keyboard highlight stood still. Fix: every animation of the app stands still with Reduce Motion on.
+- **Panels changed size when a text changed (#158).** Symptom: in Glass Cockpit the status panel became wider or narrower when the plugin was switched on or off ("Plugin off" against "Connected"), and the same happened to the plugin switch, the stick status, the plugin state and its Install or Update button, Select all and Select none, the mode names on the Lights page (whose columns also grew with "(now)") and the PINKIE or MODE label. Fix: each keeps the width of its longest text.
+- **Numbers on the pictures pointed beside or off their buttons (#151).** Symptom: on the throttle picture the line from number 8 ran off the top of the picture, and others ended next to their button, switch or wheel. Cause: the points were the ones in X-Plane's joystick file, several of which sit beside the control, and the one for **E** lies above the device. Fix: every point is measured on its control, and the lines keep clear of neighbouring points. Fixed in 2.0.0.
+- **Dataref actions broke the editor in a narrow column (#151).** Symptom: in Glass Cockpit, Navigator and Home Base, a button with a dataref step showed large gaps and lost the words beside **Save**, and in Navigator its controls were cut off at the sides. Cause: the choice and its text or fields were kept on one line, wider than the column. Fix: in a narrow column they go under the choice. Fixed in 2.0.0.
+- **Words broke in two in the pages editor (#151).** Symptom: in Glass Cockpit, and in a narrow pages editor, a value row showed **Label** and **Format** split over two lines and cut the example short. Cause: the row had fixed widths and the column was narrower than they need. The words beside **Opens from** were squeezed into a tall column the same way. Fix: the fields give way, in a narrow column the label and format take a line of their own, and those words move under the menu. Fixed in 2.0.0.
+- **The window shrank in Navigator and Hangar (#151).** Symptom: choosing either made the window a title bar's height shorter, and it would have lost that much again each time the app started with one of them. Cause: switching the title bar off keeps the size of the window's content, not of the window, and the saved size is the window's. Fix: the window's size is kept when the title bar changes. Fixed in 2.0.0.
+- **Choosing a skin flickered (#151).** Symptom: some skin changes flashed or slid. Cause: the new window's page slid in, and the look was applied more than once. Fix: a chosen skin appears at once, and every skin but Classic has the same smallest window size. Fixed in 2.0.0.
+- **Master & brightness jumped as it opened (#151).** Symptom: the page drew and then moved as lines and field texts arrived. Cause: what X-Plane says about each dataref was read after the page was drawn, and the fields were filled after appearing. Fix: both are there from the first drawing. Fixed in 2.0.0.
+- **The list of buttons to set to Do nothing trapped the window (#151).** Symptom: opening **Set to Do nothing in X-Plane** with many buttons filled the window with the list; the controls, the line that closes it and the other pages were out of sight. Cause: the expander gave the list all the height it asked for, so it did not scroll. Fix: the open list takes the place of the buttons and their editor and scrolls there. Fixed in 2.0.0.
+- **No highlight for the keyboard in Glass Cockpit (#151).** Symptom: Tab moved but nothing showed where it was. Cause: the highlight was a view inside the window, which this layout draws over, and a Tab the app handled itself asked for no redraw. Fix: the highlight is drawn in a see-through layer above the window and updated after every Tab and arrow. Fixed in 2.0.0.
+- **Tab stayed in a menu moved through with the arrows (#151).** Symptom: after the arrows in a skin's menu, Tab did not go on to the next control. Fix: Tab and Shift-Tab move to the next or previous control from anywhere outside a text being typed. Fixed in 2.0.0.
+
+### Changed
+- **The page bar moves like a callout (#192).** In Crystal, Frost, Glass Cockpit and Military, the tinted shade and the page's name used to simply appear on the new page. Now the clicked page opens to show its name, a tenth of a second later the shade glides over to it, and as the shade arrives the page before closes back to its icon. The shade is drawn by Core Animation, so it keeps moving smoothly while the next page is being built. Icons do not open under the pointer, so the one being aimed at never moves. With **Reduce Motion** on, the bar changes at once.
+- **The app always opens in Basic, on Home (#164, #166).** Every time the app opens, in every skin, it shows the Basic view, on the Home page (Buttons in Classic, which has none); changing the skin leaves the page on show where it is. Before, it opened in the view used last (Advanced for someone who upgraded), and Home Base opened on its board. The Basic / Advanced switch still works while the app runs; it is no longer remembered between runs.
+
+### Added
+- **Military's Home shows more (#205).** The date under the GMT time, the calibration's state above **Calibrate**, each axis position in numbers, and on pointing at the stick's pad, **Twist** or **Thr** their dead zone and expo. Version 2.0.0.
+- **A Military skin (#184).** Camouflage behind every page, dark panels that let it show through, and head-up display styling; always dark. Its Home keeps the stick across the top (with the GMT time, brightness and Calibrate) over an **armament display**: pictures of a missile, an aircraft cannon and a bomb, each showing the button that fires it in the profile in use, or **None**. Holding that button makes its weapon flash (a short tap flashes for a moment; with **Reduce Motion** it stays lit); a click opens Buttons there. The weapons are recognised by X-Plane's fire commands (guns, armed weapon, air-to-ground) and the F-14's weapon trigger. The **See-through** slider sets how much camouflage shows through. Version 2.0.0.
+- **Skins (#151).** A **Skins** tab chooses how the window looks: **Classic** (the window as before), **Glass Cockpit** (pages with a floating dock), **Navigator** (a sidebar), **Hangar** (dark, with the stick beside the pages), and **Home Base** (tiles with previews). Every skin has the same pages, search, profile controls and plugin switch. **Use the Classic skin** in the menu bar icon's menu always goes back. A skin is a folder in `Documents/X52 Pro/Skins` with a `skin.txt` that picks a layout, light or dark, and a colour; it holds no code, and a broken or missing one gives Classic.
+- **The buttons on a picture (#151).** In every skin but Classic, the Buttons page can show the stick and throttle with each button's number in a column beside the device, joined to it by a line; a click or the arrow keys choose a button. The photos are X-Plane's own, read from your X-Plane folder, or your own `stick.png`, `throttle.png` and `throttle-top.png` of the same shape in a skin's folder.
+- **Crystal's Home shows the controls (#168).** In Crystal, Home is six glass cards in three centred columns: **Axes** (a stick pad and bars for twist, throttle, both rotaries and the slider, moving live) over **Test** (write three lines on the stick's screen, and the control moved last); **Buttons** (how many are programmed in each mode, with and without the pinkie) over **Screen & clock** (the screen's three lines, its brightness and the GMT time); and **Lights**, titled with the stick's mode (**Lights / M1**) (the lamps in rows for the stick, the base toggles and the throttle; each is a disc of the colours it has in that mode, from the mode's colour or its live lights, in halves or thirds when more than one; pushing its button turns it on in the colour it has right now, rings and names it; a pushed toggle also flashes as T1 to T6) over **Alarms** (a lamp per alarm; an active one pulses, a click tries it on the stick). A card's title opens its page. On this page the profile picker is in the top line, and the description and ready-made notice are left out. Frost, Glass Cockpit, Navigator and Hangar have their own (below). Version 2.0.0.
+- **Glass Cockpit's Home is a panel of instruments (#172).** Dark displays, in light and in dark: round gauges for the twist, throttle, both rotaries, the slider and the screen's brightness, beside a large block per alarm (an active one lights and pulses; a click tries it on the stick); below, the stick marker (left/right and forward/back), the stick's screen with the mode, the GMT time, the button counts of the three modes and Program buttons, and the mode's lights; and a strip with the plugin button, Demo, Test and Calibrate. It fits the default window. The profile picker is in the top line, and the description and ready-made notice are left out. Version 2.0.0.
+- **The skin's name beside the app's (#175).** At the top of the window, beside its three buttons, the app and the skin in use are named (X52 Pro 2.0.0 · Frost in the title bar; Navigator and Hangar, which draw their own top, name them there). Version 2.0.0.
+- **Hangar's Home is a workbench (#174).** Beside the stage: the button last pressed on the stick, with what it does in Mode 1, 2 and 3 (pressed, held and released; with the pinkie while it is held; marked when it comes from Any mode) and **Program it**; the stage's picture marks it and turns to its device. Below, a stick pad and levers for the throttle, twist, rotaries and slider; the mode's lights; an annunciator panel with a caption per alarm (an active one lights and pulses; a click tries it on the stick); and a strip with the GMT time, the screen's brightness, Test and Calibrate. The ready-made notice and the stage's text about the chosen button are left out on Home. Version 2.0.0.
+- **Navigator's Home is grouped rows with a live column (#173).** Rows like a Mac's settings: **Programming** (**Buttons** in each of the three modes, with and without the pinkie; **Lights / M1**, M2 or M3, the same lamps as on Crystal's card; **Alarms**, a lamp each, a click tries it on the stick) and **Stick and screen** (**Screen & clock** with the GMT time and brightness, **Axes** with the dead zone and expo, **Test** with the controls held and moved last, **Calibrate**). At the window's right edge, where the Buttons page has its editor, a live column: the stick's screen and mode, the stick's position, bars for the twist, throttle, rotaries and slider, and **Program buttons**. A row opens its page; the ready-made notice is left out. Version 2.0.0.
+- **Frost's Home has a top banner and live tiles (#171).** The dark banner stays across the top: the plugin's button, the stick's screen and mode, Demo and Program buttons, and the device pictures where there are any. Below are two rows of tiles that fit the default window: **Buttons** (programmed in each of the three modes), **Lights** (as on Crystal's Lights card), **Alarms**, **Screen & clock** (GMT time and brightness), **Axes** (double width: left/right and forward/back as bars that fill from the centre, one across and one upright, each in its own colour, and five live bars), **Test** (held now, last moved) and **Calibrate**. The profile picker is in the top line, and the description and ready-made notice are left out. Version 2.0.0.
+- **A Home page in every skin but Classic (#166).** Crystal, Frost, Glass Cockpit, Navigator and Hangar get a Home page, first in the dock, the sidebar or the groups (a house icon; Command-[ goes Home), each drawn in its own way (above); Home Base has its board. The app opens on Home. Version 2.0.0.
+- **A moving contour on the stick's mode (#160).** In Home Base and in Glass Cockpit (so also Crystal and Frost), the Mode 1, 2, 3 indicator marks the stick's mode with a contour, with glass inside, that travels to the new mode and is squeezed thinner where it passes between two. The words stay plain text. It only shows the stick's mode, as before. With Reduce Motion it changes place without travelling; with Reduce Transparency it is solid; it redraws only while moving. Its movement and glass (thinness, length of the squeeze, duration, frost, tint, border) come from `squeeze-values.json`: a copy in the support folder wins over the one built into the app and is applied while the app runs. Classic, Navigator and Hangar are unchanged.
+- **The same contour on the clicked choices, and settings for it (#160).** In Glass Cockpit, Crystal and Frost, Basic / Advanced, Picture / List, Stick / Throttle / Throttle, top, Pinkie released / held and Only this test / AND / OR use the same moving contour, quicker (0.3 s) and with a lighter squeeze; the mode indicator takes 0.5 s. In Home Base the modes are round-ended. A **cog** on the Glass Cockpit, Crystal, Frost and Home Base cards of the Skins window opens a window of sliders (speed, squeeze, length of the squeeze, fade distance, border, glass tint, glass inside), with a sample of each control to try; every change shows in the app at once, **Save** keeps it and **Drop changes** (or closing the window) goes back; Command-Z and Command-Shift-Z undo and redo, and **Back to built-in values** returns to the standard ones.
+- **Skins in a window of their own (#160).** **Skins** opens a window with the list of skins, so a choice shows at once in the settings window beside it; the see-through slider keeps its room, so the cards no longer jump when a see-through skin is chosen. Home Base's **Home** button is a soft colour opposite the skin's accent, so it stands out.
+- **Report a bug or give feedback (#156).** In the menu bar icon's menu and in the **Help** menu. It opens a new issue on GitHub in the browser with the app and macOS versions written in; nothing is sent until you submit it there, which needs a GitHub account.
+- **A new installation opens in Glass Cockpit (#154).** In the Basic view, as before for a new user. Anyone who used the app before keeps their view and skin.
+- **Two see-through skins, Crystal and Frost (#151).** Both have Glass Cockpit's layout and let what is behind the window show through, in the window and in the pages: **Crystal** with Apple's Liquid Glass (offered on macOS 26 or newer only), **Frost** with a soft blur (every macOS the app runs on). A **See-through** slider on the Skins page, 0 to 70 %, starts at 30 %. With **Reduce Transparency** on, both are solid. The list of skins starts with **Crystal**, **Frost** and **Glass Cockpit**, and ends with **Classic**.
+- **Glass Cockpit follows its mockup (#151).** Each page has its own colour behind it and in the dock, its groups sit on cards, Buttons is a stage with the editor on glass beside the picture or list, and the bar below carries the status, the plugin switch, the pages in groups and the stick's mode.
+- **Hangar follows its mockup (#151).** The stick or throttle stays on stage with its numbered buttons, and below it the stick's screen and the chosen button. Five groups beside it (**Assign**, **Lights**, **Display**, **Axes**, **Test**) and **Skins** hold every page. One bar across the top, one line about X-Plane at the bottom, and the window is at least 1220 points wide.
+- **Navigator follows its mockup (#151).** A full-height sidebar with a coloured symbol for every page and the number of live light rules, alarms and own pages; one bar across the top with the page's name, the profile, search and the tools; and on **Buttons** the editor in a column of its own, which a button in the bar hides or shows.
+- **Home Base follows its mockup (#151).** A board with the throttle and stick around the stick's screen, a status card with one large button that switches the plugin on and off, and a tile for every page and the calibration, each with a small picture of what is in it, in one colour. A page opens full window on a card; the **Home** button, **Escape** or **Command-[** goes back.
+- **Light, dark or as the Mac (#151).** The Skins tab has one **Appearance** choice for every skin, shown as three small pictures of a window (Auto, Light, Dark); in the new skins dark is a deep shade of the skin's own colour, not black (Hangar's is the blue-black graphite of its mockup, so its amber stands out). A skin keeps its own look (Hangar is dark) until you choose.
+- **The Skins tab (#151).** Four skins in a row in every layout, each on a button in its own colours.
+- **The pages editor and calibration wear the skin (#151).** Both windows take the chosen skin's colour and backdrop, and **Escape** closes both (a calibration closed half way changes nothing).
+- **Page changes (#151, #188).** In Glass Cockpit, Crystal, Frost, Military and Home Base the page you leave fades out at once, and the next one fades in as it slides a short way: a later page from the right, an earlier one from the left. The next page is built while nothing shows, so the movement does not stall; the two are never drawn on top of each other. Home Base's Home board changes the same way. With Reduce Motion the page simply changes.
+
+### Changed
+- **No more "In Advanced" or "Advanced settings in use" lines (#151).** The Basic view no longer says, in any skin, which hidden pages or settings the profile uses.
+- **The skins in the documents (#152).** The project's front page is short, with the basic steps, a picture of Glass Cockpit and a page of an aircraft's button map; the details page and the manual describe and show the five skins, with new pictures.
+- **No more blue focus boxes (#151).** In every skin, the control that has the keyboard now gets a soft wash of the skin's colour, brighter for a moment as it arrives. It shows while you use the keyboard, flashing at each Tab or arrow, and on a text field you are typing in.
+- **The app does less when there is less to see (#151).** The work for the stick and the refreshing of the window are now separate. Test, Axes and calibration refresh 20 times a second as before, other pages 5 times, and a minimised, hidden or covered window every 2 seconds; opening it reads everything at once. While the app drives the stick, calibrates or plays the Demo, the stick work stays at 20 times a second even when hidden, and macOS is asked not to slow it. While X-Plane's plugin drives the stick, or none is connected, a hidden app looks once a second.
+- **Documents/X52 Pro is organised in folders (#151).** The button maps are in `Aircraft Guides`, the manual and the uninstall guide in `Manual`, the skins in `Skins`. Running the setup moves what an earlier version put at the top; your own files stay where they are.
+
 ## 1.9.2
 
 ### Changed

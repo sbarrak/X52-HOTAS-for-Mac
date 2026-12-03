@@ -1,0 +1,6 @@
+x52pro-skin 1
+# Copy this folder under another name to make a skin of your own; this one is replaced by updates.
+name = Home Base
+layout = home
+order = 6
+appearance = auto

@@ -1,4 +1,5 @@
 #include <cctype>
+#include <cstdio>
 #include "bridge.h"
 
 #include <algorithm>
@@ -13,7 +14,12 @@
 #include <map>
 #include <sstream>
 
+#include "../core/weapons.h"
+#include "../core/callouts.h"
+#include "../core/refresh.h"
 #include "../core/search.h"
+#include "../core/skin.h"
+#include "../core/squeeze.h"
 #include "../core/catalog.h"
 #include "../core/docxfill.h"
 #include "../core/manual.h"
@@ -159,6 +165,54 @@ const char* x52_setup_report(int which) {
     s = joined(which == 0 ? installReport.done : which == 1 ? installReport.kept : installReport.failed);
     return s.c_str();
 }
+void x52_callouts(const double* anchors, int count, double left, double right, double split, double height,
+                  double radius, double* out) {
+    std::vector<Spot> a;
+    for (int i = 0; i < count; ++i) a.push_back({anchors[2 * i], anchors[2 * i + 1]});
+    std::vector<Spot> n = placeCallouts(a, Columns{left, right, split, height, radius});
+    for (int i = 0; i < count; ++i) out[2 * i] = n[i].x, out[2 * i + 1] = n[i].y;
+}
+const char* x52_skins_dir(void) {
+    static std::string s;
+    s = guidesDir(setupPaths) + "/Skins";
+    return s.c_str();
+}
+const char* x52_skins(int glass_available) {
+    static std::string s;
+    std::vector<std::string> lines;
+    // Before setup has made the folder (a first start), the app's own skins are offered.
+    struct stat st;
+    std::string dir = guidesDir(setupPaths) + "/Skins";
+    if (stat(dir.c_str(), &st) != 0 && !setupPaths.resources.empty()) dir = setupPaths.resources + "/skins";
+    for (const Skin& k : offeredSkins(listSkins(dir), glass_available != 0))
+        lines.push_back(k.folder + "\t" + k.name + "\t" + k.layout + "\t" + k.appearance + "\t" + k.accent + "\t" + k.error +
+                        "\t" + k.seeThrough + "\t" + k.theme);
+    s = joined(lines);
+    return s.c_str();
+}
+const char* x52_feedback_url(const char* app, const char* macos) {
+    static std::string s;
+    s = feedbackUrl(app ? app : "", macos ? macos : "");
+    return s.c_str();
+}
+int x52_see_through(int saved) { return seeThroughPercent(saved); }
+const char* x52_first_skin(const char* saved, int used_before) {
+    static std::string s;
+    s = firstSkin(saved ? saved : "", used_before != 0);
+    return s.c_str();
+}
+const char* x52_squeeze(const char* built_in, const char* local, const char* layout) {
+    static std::string s;
+    std::string key = squeezeKey(layout ? layout : "");
+    if (key.empty()) { s.clear(); return s.c_str(); }
+    SqueezeValues v = squeezeValues(built_in ? built_in : "", local ? local : "", key);
+    char head[160];
+    std::snprintf(head, sizeof head, "%.4f\t%.4f\t%.4f\t%.4f\t", v.thinness, v.area, v.fade, v.duration);
+    char tail[160];
+    std::snprintf(tail, sizeof tail, "\t%.4f\t%.4f\t%.4f\t%.4f", v.tint, v.border, v.borderOpacity, v.distortion);
+    s = std::string(head) + v.frost + tail;
+    return s.c_str();
+}
 const char* x52_setup_guides_dir(void) {
     static std::string s;
     s = guidesDir(setupPaths);
@@ -225,6 +279,15 @@ void x52_tick(void) {
     if (agent) agent->tick();
 }
 
+double x52_interval(int which, int visible, int live) {
+    Activity a;
+    a.driving = agent && agent->connected() && !agent->pluginActive();
+    a.busy = agent && (agent->calibrating() || agent->demoRunning());
+    a.visible = visible != 0;
+    a.live = live != 0;
+    return which == 0 ? stickInterval(a) : refreshInterval(a);
+}
+
 int x52_connected(void) { return agent && agent->connected(); }
 int x52_is_pro(void) { return agent && agent->isPro(); }
 int x52_plugin_active(void) { return agent && agent->pluginActive(); }
@@ -247,6 +310,12 @@ const char* x52_led_title(int led) { return ledTitle(led); }
 int x52_led_single(int led) { return ledIsSingleColor(led); }
 
 int x52_shift(void) { return agent && agent->shift(); }
+
+int x52_led_colours(int mode, int led, int pinkie) {
+    return agent && okLed(mode, led) ? stateColours(agent->profile().rules, led, agent->profile().ledAt(mode, pinkie != 0, led)) : 0;
+}
+
+int x52_led_now(int led) { return agent && okLed(1, led) ? (int)agent->lightColor(led, agent->clockNow()) : 0; }
 
 int x52_get_led(int mode, int led, int pinkie) {
     return agent && okLed(mode, led) ? (int)agent->profile().ledAt(mode, pinkie != 0, led) : 0;
@@ -296,18 +365,16 @@ Condition& condIn(Trigger& t, int which) { return which == 2 ? t.third : which =
 
 int x52_rule_count(void) { return agent ? (int)agent->profile().rules.size() : 0; }
 int x52_rule_led(int i) { const LightRule* r = ruleAt(i); return r ? r->led : 0; }
-int x52_rule_then(int i) { const LightRule* r = ruleAt(i); return r ? r->thenColor : 0; }
-int x52_rule_else(int i) { const LightRule* r = ruleAt(i); return r ? r->elseColor : 0; }
+// Colours are reported as the light can show them (a profile file or a template may name any colour for an
+// on/off light), so the colour menus always have the value.
+int x52_rule_then(int i) { const LightRule* r = ruleAt(i); return r ? colorOnLed(r->led, r->thenColor) : 0; }
+int x52_rule_else(int i) { const LightRule* r = ruleAt(i); return r ? colorOnLed(r->led, r->elseColor) : 0; }
 
 int x52_rule_add(void) {
     if (!agent) return -1;
     int led = firstFreeLed(agent->profile().rules);
     if (led < 0) return -1;
-    agent->change([led](Profile& p) {
-        LightRule r;
-        r.led = led;
-        p.rules.push_back(r);
-    });
+    agent->change([led](Profile& p) { p.rules.push_back(newRule(led)); });
     return (int)agent->profile().rules.size() - 1;
 }
 
@@ -336,6 +403,8 @@ int x52_rule_set(int i, int led, int t, int e) {
     if (led != agent->profile().rules[i].led && levelsOnLed(agent->profile().rules, led) >= kMaxLevels) return -2;
     if (t < kRuleMode || t > 3) t = kRuleMode;
     if (e < kRuleMode || e > 3) e = kRuleMode;
+    t = colorOnLed(led, t);
+    e = colorOnLed(led, e);
     agent->change([=](Profile& p) {
         if (i >= (int)p.rules.size()) return;
         p.rules[i].led = led;
@@ -365,8 +434,8 @@ const char* x52_alarm_name(int i) {
 int x52_alarm_led(int i) { const Alarm* a = alarmAt(i); return a ? a->led : 0; }
 int x52_alarm_effect(int i) { const Alarm* a = alarmAt(i); return a ? (int)a->effect : 0; }
 int x52_alarm_fast(int i) { const Alarm* a = alarmAt(i); return a && a->fast ? 1 : 0; }
-int x52_alarm_color(int i) { const Alarm* a = alarmAt(i); return a ? a->color : 0; }
-int x52_alarm_color2(int i) { const Alarm* a = alarmAt(i); return a ? a->color2 : 0; }
+int x52_alarm_color(int i) { const Alarm* a = alarmAt(i); return a ? colorOnLed(a->led, a->color) : 0; }
+int x52_alarm_color2(int i) { const Alarm* a = alarmAt(i); return a ? colorOnLed(a->led, a->color2) : 0; }
 
 int x52_alarm_add(void) {
     if (!agent) return -1;
@@ -379,6 +448,8 @@ int x52_alarm_add(void) {
     agent->change([led](Profile& p) {
         Alarm a;
         a.led = led;
+        a.color = colorOnLed(led, a.color);
+        a.color2 = colorOnLed(led, a.color2);
         a.name = "Alarm " + std::to_string(p.alarms.size() + 1);
         p.alarms.push_back(a);
     });
@@ -417,10 +488,8 @@ void x52_alarm_set(int i, const char* name, int led, int effect, int fast, int c
     if (n.size() > 40) n.resize(40);
     color = color < 0 ? 0 : color > 3 ? 3 : color;
     color2 = color2 < 0 ? 0 : color2 > 3 ? 3 : color2;
-    if (ledIsSingleColor(led)) {   // Fire and Throttle show only off or on, so the pickers have nothing else to show
-        color = color ? 1 : 0;
-        color2 = color2 ? 1 : 0;
-    }
+    color = colorOnLed(led, color);
+    color2 = colorOnLed(led, color2);
     agent->change([=](Profile& p) {
         if (i >= (int)p.alarms.size()) return;
         Alarm& a = p.alarms[i];
@@ -437,6 +506,10 @@ void x52_alarm_try(int i) {
     if (agent) agent->tryAlarm(i);
 }
 int x52_alarm_tried(void) { return agent ? agent->triedAlarm() : -1; }
+int x52_alarm_state(int i) { return agent ? agent->alarmState(i, agent->clockNow()) : -1; }
+void x52_alarms_watch(int on) {
+    if (agent) agent->watchAlarms(on != 0);
+}
 
 const char* x52_trg_ref(int kind, int i, int which) {
     static std::string s;
@@ -572,10 +645,30 @@ const char* x52_button_name(int b) { return buttonName(b); }
 int x52_button_led(int b) { return buttonLed(b); }
 int x52_press_seq(void) { return agent ? agent->pressSeq() : 0; }
 int x52_press_button(void) { return agent ? agent->pressButton() : 0; }
-int x52_press_layer(void) { return agent ? agent->pressLayer() : 1; }
+int x52_press_layer(void) { return agent ? agent->profile().shownLayer(agent->pressButton(), agent->pressLayer()) : 1; }
 const char* x52_layer_name(int l) { return layerName(l); }
+int x52_button_down(int b) { return agent && agent->buttonDown(b) ? 1 : 0; }
+int x52_button_presses(int b) { return agent ? agent->buttonPresses(b) : 0; }
+const char* x52_weapon_buttons(int weapon) {
+    static std::string s;
+    s.clear();
+    if (!agent || weapon < 0 || weapon > 2) return s.c_str();
+    const int mode = std::max(1, std::min(3, agent->mode()));
+    const int layer = agent->shift() && agent->profile().shiftIn(mode) ? mode + 3 : mode;
+    for (int b : weaponButtons(agent->profile(), layer, (Weapon)weapon)) s += (s.empty() ? "" : " ") + std::to_string(b);
+    return s.c_str();
+}
 int x52_button_reserved(int b) { return agent && agent->profile().isReserved(b) ? 1 : 0; }
+int x52_button_count(int mode, int pinkie) {
+    if (!agent || mode < 1 || mode > 3 || (pinkie && !(agent->profile().pinkieShift && agent->profile().shiftIn(mode)))) return -1;
+    return agent->profile().programmedCount(mode, pinkie != 0);
+}
 int x52_bind_exists(int b, int l) { const Binding* x = bindAt(b, l); return x && !x->empty() ? 1 : 0; }
+
+int x52_bind_layer(int b, int l) {
+    const Binding* x = agent && okBind(b, l) ? agent->profile().find(b, l) : nullptr;
+    return x ? x->layer : -1;
+}
 
 const char* x52_bind_summary(int b, int l) {
     static std::string s;
@@ -927,45 +1020,11 @@ void x52_set(const char* name, int value) {
     });
 }
 
-int x52_view_initial(int saved, int used_before) {
-    return saved == 0 || saved == 1 ? saved : used_before ? 1 : 0;
-}
-
 int x52_used_before(const char* home, int has_preferences) {
     if (has_preferences) return 1;
     struct stat st;
     std::string support = std::string(home ? home : "") + "/Library/Application Support/X52Pro";
     return stat(support.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
-}
-
-int x52_hidden_tabs(void) {
-    if (!agent) return 0;
-    Profile p = agent->profile();
-    int tabs = 0;
-    if (!p.rules.empty()) tabs |= 1 << 1;
-    if (!p.masterScreen.dataref.empty() || !p.masterLights.dataref.empty() || p.brightScreen.active() || p.brightLights.active())
-        tabs |= 1 << 5;
-    bool wheel = !p.wheelOrder.empty() || !p.wheelHidden.empty();
-    for (const WheelSet& w : p.modeWheel) wheel = wheel || w.own;
-    if (!p.pages.pages.empty() || wheel || p.radioSide) tabs |= 1 << 8;
-    return tabs;
-}
-
-int x52_hidden_settings(int tab) {
-    if (!agent) return 0;
-    const Profile p = agent->profile(), d;
-    if (tab == 0) return p.brightLights.active();
-    if (tab == 3)
-        return p.brightScreen.active() || p.modeBannerMs != d.modeBannerMs || p.clutchLatched != d.clutchLatched ||
-               p.dial.on != d.dial.on || p.dial.factor != d.dial.factor;
-    if (tab == 7) {
-        const AxisSettings &a = p.axes, &b = d.axes;
-        return a.smoothingMs != b.smoothingMs || a.damping != b.damping || a.lowerRotary.deadzone != b.lowerRotary.deadzone ||
-               a.upperRotary.deadzone != b.upperRotary.deadzone || a.slider.deadzone != b.slider.deadzone ||
-               a.lowerFrom != b.lowerFrom || a.lowerTo != b.lowerTo || a.upperFrom != b.upperFrom || a.upperTo != b.upperTo ||
-               a.zoomSteps != b.zoomSteps || a.wheelZoomSteps != b.wheelZoomSteps;
-    }
-    return 0;
 }
 
 namespace {

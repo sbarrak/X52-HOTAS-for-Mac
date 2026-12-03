@@ -175,6 +175,58 @@ TEST(an_alarm_can_be_tried_on_the_stick_and_alarms_are_saved_in_order) {
     CHECK(ag.lightColor(LedA, 10.0) == plain);
 }
 
+TEST(an_alarm_says_whether_it_is_on_off_or_unknown) {
+    std::string dir = freshDir("alarm_state");
+    int srv = socket(AF_INET, SOCK_DGRAM, 0);
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    bind(srv, (sockaddr*)&a, sizeof a);
+    socklen_t len = sizeof a;
+    getsockname(srv, (sockaddr*)&a, &len);
+    timeval tv{1, 0};
+    setsockopt(srv, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+
+    Agent ag;
+    ag.open(dir, "default");
+    ag.setSimPort(ntohs(a.sin_port));
+    CHECK(ag.change([](Profile& p) {
+        Alarm al;
+        al.name = "Brake";
+        al.dataref = "sim/flightmodel/controls/parkbrake";
+        al.op = Compare::Greater;
+        al.value = 0.5;
+        p.alarms = {al};
+    }));
+    CHECK_EQ(ag.alarmState(0, 10.0), -1);   // no answer from X-Plane
+    CHECK_EQ(ag.alarmState(7, 10.0), -1);   // no such alarm
+    ag.tryAlarm(0);
+    CHECK_EQ(ag.alarmState(0, 10.0), 1);    // being tried on the stick
+    ag.tryAlarm(-1);
+    ag.updateLive(10.0);
+    char buf[1024];
+    sockaddr_in from{};
+    socklen_t fl = sizeof from;
+    CHECK_EQ(recvfrom(srv, buf, sizeof buf, 0, (sockaddr*)&from, &fl), (ssize_t)413);
+    int id;
+    memcpy(&id, buf + 9, 4);
+    auto answer = [&](float v, double t) {
+        std::string ans("RREF,", 5);
+        ans.append((const char*)&id, 4);
+        ans.append((const char*)&v, 4);
+        sendto(srv, ans.data(), ans.size(), 0, (sockaddr*)&from, fl);
+        for (int i = 0; i < 50 && ag.alarmState(0, t) != (v > 0.5f ? 1 : 0); ++i) {
+            usleep(10000);
+            ag.updateLive(t);
+        }
+    };
+    answer(1.0f, 10.1);
+    CHECK_EQ(ag.alarmState(0, 10.1), 1);
+    answer(0.0f, 10.2);
+    CHECK_EQ(ag.alarmState(0, 10.2), 0);
+    close(srv);
+}
+
 TEST(the_demo_starts_and_stops_without_touching_the_profile) {
     std::string dir = freshDir("demo");
     Agent ag;
@@ -390,6 +442,25 @@ TEST(setup_bridge_installs_and_reports) {
         CHECK(access((xp + "/Output/preferences/X52Pro/Mine.x52").c_str(), F_OK) == 0);
     }
     unsetenv("X52_SANDBOX");
+}
+
+TEST(shipped_skins_come_from_the_app_until_setup_installs_them) {
+    std::string d = freshDir("skin_source");
+    for (const char* sub : {"/home", "/home/Documents", "/home/Documents/X52 Pro", "/res", "/res/skins",
+                            "/res/skins/Glass Cockpit", "/res/skins/Crystal"})
+        mkdir((d + sub).c_str(), 0755);
+    std::ofstream(d + "/res/skins/Glass Cockpit/skin.txt") << "x52pro-skin 1\nname = Glass Cockpit\nlayout = glass\norder = 2\n";
+    std::ofstream(d + "/res/skins/Crystal/skin.txt")
+        << "x52pro-skin 1\nname = Crystal\nlayout = glass\norder = 6\nsee-through = glass\n";
+    x52_setup_init((d + "/home").c_str(), (d + "/res").c_str());
+    // A first start: nothing is installed yet, so the app's own skins are offered.
+    CHECK(has(x52_skins(1), "Glass Cockpit\tGlass Cockpit\tglass\tauto\t\t\t"));
+    CHECK(has(x52_skins(1), "Crystal\tCrystal\tglass\tauto\t\t\tglass"));
+    CHECK(!has(x52_skins(0), "Crystal"));   // this Mac cannot draw Apple's glass
+    // Once the folder is there, it is what counts.
+    mkdir((d + "/home/Documents/X52 Pro/Skins").c_str(), 0755);
+    CHECK(!has(x52_skins(1), "Glass Cockpit"));
+    CHECK(has(x52_skins(1), "Classic"));
 }
 
 TEST(the_sandbox_refuses_folders_outside_it) {
@@ -630,6 +701,44 @@ TEST(the_pov_1_hat_switch_is_listed_as_held_while_it_is_pushed) {
     ag.stop();
 }
 
+TEST(a_button_tapped_between_two_ticks_is_still_counted) {
+    std::string dir = freshDir("presses");
+    Agent ag;
+    ag.open(dir, "default");
+    ag.start();
+    ag.tick();
+    const int before = ag.buttonPresses(2);
+    ag.pushButtonForTest(2, true);
+    ag.pushButtonForTest(2, false);
+    ag.tick();
+    CHECK(!ag.buttonDown(2));
+    CHECK_EQ(ag.buttonPresses(2), before + 1);
+    ag.pushButtonForTest(2, true);
+    ag.tick();
+    CHECK(ag.buttonDown(2));
+    CHECK_EQ(ag.buttonPresses(2), before + 2);
+    CHECK_EQ(ag.buttonPresses(0), 0);
+    CHECK_EQ(ag.buttonPresses(kMaxButton + 1), 0);
+    CHECK(!ag.buttonDown(0));
+    ag.pushButtonForTest(2, false);
+    ag.tick();
+    ag.stop();
+}
+
+TEST(the_app_names_the_buttons_that_fire_each_weapon) {
+    std::string dir = freshDir("weapons");
+    {
+        std::ofstream f(dir + "/w.x52");
+        f << "x52pro-profile 3\nname = w\nbind 15 any press \"Guns\" cmd:sim/weapons/fire_guns\n"
+             "bind 4 any press \"Guns too\" cmd:sim/weapons/fire_guns\n";
+    }
+    x52_start("", dir.c_str(), "w");
+    CHECK_EQ(std::string(x52_weapon_buttons(1)), std::string("4 15"));
+    CHECK_EQ(std::string(x52_weapon_buttons(0)), std::string(""));
+    CHECK_EQ(std::string(x52_weapon_buttons(7)), std::string(""));
+    x52_stop();
+}
+
 TEST(user_pages_are_edited_from_the_app_and_saved) {
     std::string xp = freshDir("pages_xp");
     mkdir((xp + "/Output").c_str(), 0755);
@@ -843,7 +952,7 @@ TEST(a_light_gets_levels_and_a_third_condition_from_the_app) {
     x52_start("", dir.c_str(), "default");
     int first = x52_rule_add();
     CHECK(first >= 0);
-    int led = x52_rule_led(first);
+    int led = LedE;                                        // a full-colour light (the first free one is on/off)
     x52_rule_set(first, led, (int)Color::Green, (int)Color::Amber);
     int second = x52_rule_add_level(first);
     CHECK_EQ(second, first + 1);
@@ -881,6 +990,60 @@ TEST(a_new_alarm_starts_on_hat_2_in_red_and_a_single_colour_light_keeps_a_colour
     x52_alarm_set(a, "x", LedFire, 1, 0, (int)Color::Red, (int)Color::Amber);   // Fire shows only off or on
     CHECK_EQ(x52_alarm_color(a), 1);
     CHECK_EQ(x52_alarm_color2(a), 1);
+    x52_stop();
+}
+
+// The colour menus of an on/off light hold only "mode colour" (rules), 0 off and 1 on: any other value
+// would leave the menu empty. Whatever stored it, the app has to report one of those.
+TEST(an_on_off_light_always_reports_a_colour_its_menu_has) {
+    std::string dir = freshDir("onoffmenu");
+    {
+        std::ofstream f(dir + "/default.x52");
+        f << "x52pro-profile 12\n"
+             "rule fire > 0.5 red amber sim/a\n"
+             "rule throttle > 0.5 mode red sim/b\n"
+             "alarm fire blink fast red amber \"Engine fire\" > 0 sim/c\n"
+             "alarm throttle alternate slow off green \"Mine\" > 0 sim/d\n";
+    }
+    x52_start("", dir.c_str(), "default");
+    CHECK_EQ(x52_rule_then(0), 1);                          // a profile file may name any colour
+    CHECK_EQ(x52_rule_else(0), 1);
+    CHECK_EQ(x52_rule_then(1), kRuleMode);
+    CHECK_EQ(x52_rule_else(1), 1);
+    CHECK_EQ(x52_alarm_color(0), 1);
+    CHECK_EQ(x52_alarm_color2(0), 1);
+    CHECK_EQ(x52_alarm_color(1), 0);
+    CHECK_EQ(x52_alarm_color2(1), 1);
+    CHECK(has(slurp(dir + "/default.x52"), "rule fire > 0.5 red amber sim/a"));   // reading changes nothing
+
+    x52_rule_remove(1);
+    x52_rule_remove(0);
+    int r = x52_rule_add();                                 // the first free light is the Fire button
+    CHECK_EQ(x52_rule_led(r), (int)LedFire);
+    CHECK_EQ(x52_rule_then(r), 1);                          // on when true, off when not
+    CHECK_EQ(x52_rule_else(r), 0);
+    CHECK(has(slurp(dir + "/default.x52"), "rule fire > 0.5 green off -"));
+    int level = x52_rule_add_level(r);
+    CHECK_EQ(x52_rule_then(level), 1);
+    CHECK_EQ(x52_rule_else(level), 0);
+    x52_rule_preset(r, 0);                                  // a template with red and green
+    CHECK_EQ(x52_rule_then(r), 1);
+
+    int c = x52_rule_add();                                 // a rule moved from a coloured light
+    x52_rule_set(c, LedE, (int)Color::Red, (int)Color::Amber);
+    CHECK_EQ(x52_rule_then(c), (int)Color::Red);
+    x52_rule_set(c, LedThrottle, x52_rule_then(c), x52_rule_else(c));
+    CHECK_EQ(x52_rule_then(c), 1);
+    CHECK_EQ(x52_rule_else(c), 1);
+    CHECK(has(slurp(dir + "/default.x52"), "rule throttle > 0.5 green green -"));
+
+    for (int i = x52_alarm_count() - 1; i >= 0; --i) x52_alarm_remove(i);
+    int a = -1;
+    do a = x52_alarm_add(); while (a >= 0 && !x52_led_single(x52_alarm_led(a)));   // until the full-colour lights are full
+    CHECK(a >= 0);
+    CHECK_EQ(x52_alarm_color(a), 1);
+    CHECK_EQ(x52_alarm_color2(a), 1);
+    CHECK(has(slurp(dir + "/default.x52"), "alarm throttle blink slow green green"));
     x52_stop();
 }
 
@@ -987,47 +1150,6 @@ TEST(a_ready_made_profile_has_nothing_to_undo) {
     a.change([](Profile& q) { q.ledBrightness = 5; });
     CHECK(!a.canUndo() && !a.canRedo());
     CHECK(!a.undo());
-}
-
-TEST(the_first_view_is_advanced_after_earlier_use_and_basic_for_a_new_user) {
-    CHECK_EQ(x52_view_initial(-1, 0), 0);
-    CHECK_EQ(x52_view_initial(-1, 1), 1);
-    CHECK_EQ(x52_view_initial(0, 1), 0);     // a saved choice wins
-    CHECK_EQ(x52_view_initial(1, 0), 1);
-}
-
-TEST(a_plain_profile_has_nothing_hidden_in_basic) {
-    std::string dir = freshDir("view_plain");
-    { std::ofstream f(dir + "/default.x52"); f << "x52pro-profile 12\nname = default\n"; }
-    x52_start("", dir.c_str(), "default");
-    CHECK_EQ(x52_hidden_tabs(), 0);
-    for (int tab = 0; tab <= 8; ++tab) CHECK_EQ(x52_hidden_settings(tab), 0);
-    std::string before = slurp(dir + "/default.x52");
-    x52_hidden_tabs();
-    x52_hidden_settings(7);
-    CHECK_EQ(slurp(dir + "/default.x52"), before);   // asking never writes
-    x52_stop();
-}
-
-TEST(hidden_tabs_and_settings_are_reported_when_the_profile_uses_them) {
-    std::string dir = freshDir("view_used");
-    { std::ofstream f(dir + "/default.x52"); f << "x52pro-profile 12\nname = default\n"; }
-    x52_start("", dir.c_str(), "default");
-    CHECK(x52_rule_add() >= 0);
-    CHECK_EQ(x52_hidden_tabs(), 1 << 1);
-    x52_set("radio_side", 1);
-    CHECK_EQ(x52_hidden_tabs(), (1 << 1) | (1 << 8));
-    x52_bright_set(0, "sim/cockpit2/electrical/instrument_brightness_ratio[0]", 0, 1, 10, 127);
-    CHECK_EQ(x52_hidden_tabs(), (1 << 1) | (1 << 5) | (1 << 8));
-    CHECK_EQ(x52_hidden_settings(3), 1);             // screen brightness follows a dataref
-    CHECK_EQ(x52_hidden_settings(0), 0);
-    x52_set("stick_smoothing", 100);
-    CHECK_EQ(x52_hidden_settings(7), 1);
-    x52_set("stick_smoothing", 60);
-    CHECK_EQ(x52_hidden_settings(7), 0);
-    x52_set("axis_roll_deadzone", 10);               // visible in Basic: not reported
-    CHECK_EQ(x52_hidden_settings(7), 0);
-    x52_stop();
 }
 
 TEST(an_app_used_before_is_known_by_its_preferences_or_its_support_folder) {

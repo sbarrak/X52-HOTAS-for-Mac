@@ -39,30 +39,32 @@ final class Model: ObservableObject {
     @Published var revision = -1
     @Published var error = ""
     @Published var held = ""
+    @Published var weapons: [WeaponState] = []   // the armament display: missile, gun, bomb
+    private let armament = ArmamentReader()
     @Published var moved = ""
     @Published var screen = ["", "", ""]
+    @Published var inspectorHidden = false   // Navigator's editor column
     @Published var profiles: [String] = ["default"]
     @Published var customTemplate = UserDefaults.standard.string(forKey: "manualTemplate") ?? ""   // a manual template the user chose ("": the built-in one)
     @Published var lastDeleted = ""             // the profile "Undo delete" brings back
     @Published var key = "default"
     @Published var folder = ""
     @Published var xplane = ""          // the X-Plane 12 folder in use ("" when none was found)
-    @Published var tab = 0              // selected tab of the settings window
+    @Published var tab = 6 {            // selected tab of the settings window
+        didSet { if tab != oldValue { clearOpen = false; DispatchQueue.main.async { [weak self] in self?.sightChanged() } } }
+    }
     @Published var searchOpen = false   // the search panel is showing
     @Published var reveal = ""          // the place on a tab the search asked to scroll to
-    // Basic or Advanced: how much the window shows. An app preference, never part of a profile. The first one is
-    // chosen here, before anything else is saved (see x52_view_initial).
-    let viewAtLaunch = UserDefaults.standard.object(forKey: "advancedView") as? Bool
-    @Published var advanced: Bool = {
+    /// Whether this Mac used the app before, asked once, before anything is saved (see x52_used_before).
+    private static let usedBefore: Bool = {
         let d = UserDefaults.standard
-        let saved: Int32 = (d.object(forKey: "advancedView") as? Bool).map { $0 ? 1 : 0 } ?? -1
         let prefs = ["profileKey", "xplaneFolder", "lastUpdateCheck", "checkForUpdates", "manualTemplate"].contains { d.object(forKey: $0) != nil }
-        let on = x52_view_initial(saved, x52_used_before(userHome, prefs ? 1 : 0)) != 0
-        d.set(on, forKey: "advancedView")
-        return on
+        return x52_used_before(userHome, prefs ? 1 : 0) != 0
     }()
+    // Basic or Advanced: how much the window shows. The app always opens in Basic, on the Buttons page; the switch
+    // lasts until the app quits.
+    @Published var advanced = false
     func setAdvanced(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: "advancedView")
         advanced = on
         if !visibleTabs(on).contains(where: { $0.0 == tab }) { tab = 6 }   // the tab showing is not in Basic: Buttons
     }
@@ -87,11 +89,40 @@ final class Model: ObservableObject {
     @Published var loginItem = false
     @Published var testLines = ["", "", ""]   // text typed on the Test tab
     @Published var demoRunning = false        // the Demo button's show is playing on the stick
-    @Published var axes: [AxisRow] = []       // every analog control, while the Axes tab is showing
+    @Published var axes: [AxisRow] = []       // every analog control, while the Axes tab or Crystal's Home is showing
+    @Published var pressed = 0                // the latest button pressed on the stick (0: none yet)
+    @Published var pressedAt = Date.distantPast   // when, so a repeated press can be shown again
+    @Published var alarmStates: [Int] = []    // each alarm's x52_alarm_state, while Crystal's Home is showing
+    @Published var ledsNow: [Int] = []        // each light's x52_led_now, likewise
+    private var testOn = false                // moving controls are being reported (see watchPage)
+    /// Home shows the controls themselves (Crystal), so it moves with the stick.
+    var liveHome: Bool { overview && skin.liveHome }
     @Published var calibration: [String] = [] // the stick calibration: what to say, then one line per measured axis
     @Published var calibrating = false
     @Published var calLive: [Int: CalAxis] = [:]   // the stick axes while the calibration window is open
     @Published var calibrationOpen = false
+    @Published var clearOpen = false              // the Buttons page's list of buttons to set to Do nothing is open
+    @Published var skins = [SkinInfo()]           // what the skins folder offers, in its order
+    @Published var skinFolder: String = {         // chooseSkin keeps it
+        let d = UserDefaults.standard
+        let saved = d.string(forKey: "skin") ?? ""
+        let first = str(x52_first_skin(saved, Model.usedBefore ? 1 : 0))
+        // A new user's skin is kept at once: at the next start the app counts as used before.
+        if saved.isEmpty && first != "Classic" { d.set(first, forKey: "skin") }
+        return first
+    }()
+    @Published var skinNotice = ""                // why the chosen skin is not shown
+    @Published var skinCursor = ""                // the card the arrow keys are on in the Skins page (folder)
+    @Published var skinCursorShown = false        // the keyboard is in use there, so its place is outlined
+    @Published var look = UserDefaults.standard.string(forKey: "look") ?? ""   // "auto", "light", "dark"; "": the skin's own
+    @Published var overview = false               // a layout's overview is showing instead of a page
+    @Published var slideForward = true            // which side the next page slides in from
+    var slides = false                            // the next page to appear was moved to, so it fades and slides in
+    var skinApplied = false
+    @Published var side = DeviceSide.stick        // the photo shown
+    @Published var pictureView = UserDefaults.standard.object(forKey: "pictureView") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(pictureView, forKey: "pictureView") }
+    }
     @Published var calStep = 0           // calibration window: 0 start, 1 stick, 2 twist, 3 let go, 4 save, 5 saved
     @Published var calTwistSkipped = false
     @Published var calProblem = ""       // why Save was refused
@@ -114,7 +145,8 @@ final class Model: ObservableObject {
     private var ignoreCopyUntil = Date.distantPast
 
     private var timer: Timer?
-    private var slow = 0
+    private var stickDone = 0.0, refreshDone = 0.0, listDone = 0.0   // when each last ran (see schedule)
+    private var awake: NSObjectProtocol?   // held while the stick needs full speed, so macOS does not slow a hidden app
 
     func start() {
         let d = UserDefaults.standard
@@ -129,17 +161,74 @@ final class Model: ObservableObject {
         folder = str(x52_dir())
         loginItem = SMAppService.mainApp.status == .enabled
         revision = -1
-        if timer == nil {
-            let t = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in self?.tick() }
-            RunLoop.main.add(t, forMode: .common)   // keeps running while a menu or slider is tracked
-            timer = t
-        }
+        testOn = false
+        reloadSkins()
+        if timer == nil { overview = skin.hasHome; tab = 6 }   // the app opening (not a change of X-Plane folder): Home, or Buttons where the skin has no Home
+        listDone = 0
         tick()
+        schedule(0.05)
+    }
+
+    // Whether any window of the app can be seen, and whether one that moves with the stick can.
+    private func sight() -> (visible: Bool, live: Bool) {
+        if snapshotMode { return (true, true) }
+        let app = NSApp.delegate as? AppDelegate
+        func seen(_ w: NSWindow?) -> Bool {
+            guard let w = w, !NSApp.isHidden else { return false }
+            return w.isVisible && !w.isMiniaturized && w.occlusionState.contains(.visible)
+        }
+        let main = seen(app?.window), calibration = seen(app?.calibrationWindow)
+        let visible = main || calibration || seen(app?.pagesWindow) || seen(app?.setupWindow) || seen(app?.searchHelpWindow)
+        return (visible, calibration || (main && (liveHome || (!overview && (tab == 4 || tab == 7)))))
+    }
+
+    private func schedule(_ interval: Double) {
+        if let t = timer, t.isValid, abs(t.timeInterval - interval) < 0.001 { return }
+        timer?.invalidate()
+        let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in self?.turn() }
+        t.tolerance = interval * 0.1
+        RunLoop.main.add(t, forMode: .common)   // keeps running while a menu or slider is tracked
+        timer = t
+    }
+
+    // One turn of the timer: the stick work and the window refresh, each at its own pace (core/refresh.h).
+    private func turn() {
+        let see = sight()
+        let stick = x52_interval(0, see.visible ? 1 : 0, see.live ? 1 : 0)
+        let window = x52_interval(1, see.visible ? 1 : 0, see.live ? 1 : 0)
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - stickDone >= stick * 0.8 {
+            stickDone = now
+            x52_tick()
+        }
+        if now - refreshDone >= window * 0.8 {
+            refreshDone = now
+            refresh()
+        }
+        let fast = stick <= 0.05
+        if fast && awake == nil {
+            awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Driving the X52")
+        } else if !fast, let a = awake {
+            ProcessInfo.processInfo.endActivity(a)
+            awake = nil
+        }
+        schedule(min(stick, window))
+    }
+
+    // A window appeared, disappeared or was uncovered: read everything at once and take up the right pace.
+    func sightChanged() {
+        guard timer != nil else { return }
+        refreshDone = 0
+        listDone = 0
+        stickDone = 0
+        turn()
     }
 
     func stop() {
         timer?.invalidate()
         timer = nil
+        if let a = awake { ProcessInfo.processInfo.endActivity(a) }
+        awake = nil
         x52_stop()
     }
 
@@ -155,18 +244,44 @@ final class Model: ObservableObject {
         if seq == pressSeen { return }
         let restarted = seq < pressSeen   // the counter starts again when the stick is reconnected
         pressSeen = seq
-        if restarted { return }
+        if restarted { pressed = 0; return }
         let b = Int(x52_press_button())
-        if tab == 6 && b >= 1 && b <= 51 && x52_button_reserved(Int32(b)) == 0 {
+        if !str(x52_button_name(Int32(b))).hasPrefix("Mode ") {   // the dial's positions are not presses
+            pressed = b
+            pressedAt = Date()
+        }
+        // Hangar's Home marks it on the stage's picture, too.
+        if (tab == 6 || (liveHome && skin.layout == "workbench")) && b >= 1 && b <= 51 && x52_button_reserved(Int32(b)) == 0 {
             if btn != b { btn = b }
-            let layer = Int(x52_press_layer())   // the layer the press happened in, Any mode included
+            let layer = Int(x52_press_layer())   // where the press happened, or Any mode when only that holds its action
             if btnLayer != layer { btnLayer = layer }
         }
     }
 
+    // After a change made in the window: do the stick work and refresh at once.
     func tick() {
         x52_tick()
+        refresh()
+    }
+
+    /// Everything the page just opened shows, read at once.
+    func readPage() { refresh() }
+
+    // The Test page and Crystal's Home report the control moved last; Home also follows the alarms. Set from what is
+    // on show, not as views come and go: one page can appear before the other has left.
+    private func watchPage() {
+        let on = liveHome || (!overview && tab == 4)
+        if on != testOn {
+            testOn = on
+            x52_test(on ? 1 : 0)
+        }
+        x52_alarms_watch(liveHome ? 1 : 0)
+    }
+
+    // Reads what the window shows. Only what changed is published.
+    private func refresh() {
         followPress()
+        watchPage()
         set(\.connected, x52_connected() != 0)
         set(\.isPro, x52_is_pro() != 0 || x52_connected() == 0)
         set(\.pluginActive, x52_plugin_active() != 0)
@@ -195,7 +310,13 @@ final class Model: ObservableObject {
             }
         }
         if copyDeclined && NSEvent.pressedMouseButtons == 0 && Date() >= ignoreCopyUntil { copyDeclined = false }
-        if tab == 7 { set(\.axes, parseAxes(str(x52_axes()))) }   // changes constantly: only while it is shown
+        if tab == 7 || liveHome { set(\.axes, parseAxes(str(x52_axes()))) }   // changes constantly: only while it is shown
+        if liveHome {
+            set(\.alarmStates, (0..<Int(x52_alarm_count())).map { Int(x52_alarm_state(Int32($0))) })
+            set(\.ledsNow, (0..<11).map { Int(x52_led_now(Int32($0))) })
+        }
+        // Read only while the armament display is on show: coming back to it, what was pressed elsewhere is no launch.
+        set(\.weapons, liveHome && skin.military ? armament.read(revision: revision, mode: mode, shift: shift) : [])
         if tab == 7 || calibrationOpen {
             set(\.calibration, str(x52_calibration()).split(separator: "\n", omittingEmptySubsequences: true).map(String.init))
             set(\.calibrating, x52_calibrating() != 0)
@@ -217,8 +338,9 @@ final class Model: ObservableObject {
                 set(\.pagePreviewLive, x52_page_preview_live(i) != 0)
             }
         }
-        slow += 1
-        if slow % 40 == 1 {
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - listDone >= 2 {
+            listDone = now
             set(\.profiles, str(x52_profiles()).split(separator: "\n").map(String.init))
             set(\.standardKeys, Set(profiles.filter { x52_profile_standard($0) != 0 }))
             set(\.key, str(x52_key()))
@@ -437,6 +559,11 @@ final class Model: ObservableObject {
         start()
     }
     // Opens the guides folder; when it is not there, the setup window, which installs it.
+    func openSkinsFolder() {
+        let dir = str(x52_skins_dir())
+        if FileManager.default.fileExists(atPath: dir) { NSWorkspace.shared.open(URL(fileURLWithPath: dir)) }
+        else { (NSApp.delegate as? AppDelegate)?.openSetup() }
+    }
     func openGuides() {
         let dir = str(x52_setup_guides_dir())
         if FileManager.default.fileExists(atPath: dir) { NSWorkspace.shared.open(URL(fileURLWithPath: dir)) }
@@ -721,7 +848,7 @@ struct ProfilePicker: View {
                 }
                 .padding(.vertical, 3).padding(.horizontal, 4)
                 .foregroundStyle(head ? Color.white : Color.primary)
-                .background(RoundedRectangle(cornerRadius: 4).fill(head ? Color.accentColor : Color.clear))
+                .background(RoundedRectangle(cornerRadius: 4).fill(head ? Color.skinSelection : Color.clear))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).insideStop()
@@ -736,9 +863,9 @@ struct ProfilePicker: View {
                             Spacer()
                         }
                         .padding(.vertical, 2).padding(.horizontal, 4)
-                        .foregroundStyle(on ? Color.white : Color.primary)
+                        .foregroundStyle(on ? Color.onSkinAccent : Color.primary)
                         .background(RoundedRectangle(cornerRadius: 4)
-                            .fill(on ? Color.accentColor : k == m.key ? Color.accentColor.opacity(0.18) : Color.clear))
+                            .fill(on ? Color.skinAccent : k == m.key ? Color.skinAccent.opacity(0.18) : Color.clear))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).insideStop()
@@ -754,6 +881,7 @@ struct ProfilePicker: View {
 // Shown above the tabs while a ready-made profile is selected.
 struct StandardBanner: View {
     @ObservedObject var m: Model
+    @Environment(\.glass) private var glass
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "lock.fill")
@@ -763,7 +891,7 @@ struct StandardBanner: View {
         }
         .padding(.horizontal, 8)
         .frame(maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.12)))
+        .background(RoundedRectangle(cornerRadius: 6).fill(glass ? Color.primary.opacity(0.055) : Color.skinAccent.opacity(0.12)))
     }
 }
 
@@ -843,6 +971,8 @@ extension View {
     func insideStop() -> some View { focusable(!hasKeyPress) }
 }
 
+/// A light's colour in one mode: a row of dots, the chosen one ringed. One control per cell (not one per dot), so
+/// the 60 cells of the Lights page are quick to build (#196). Click a dot, or use the arrow keys.
 struct LightCell: View {
     @ObservedObject var m: Model
     let mode: Int
@@ -851,28 +981,65 @@ struct LightCell: View {
     var body: some View {
         let single = x52_led_single(Int32(led)) != 0
         let current = m.led(mode, led)
+        let names = single ? ["Off", "On"] : colorNames
+        let title = str(x52_led_title(Int32(led)))
         HStack(spacing: 6) {
             ForEach(single ? [0, 1] : [0, 1, 2, 3], id: \.self) { c in
-                Button {
-                    m.setLed(mode, led, c)
-                } label: {
-                    Circle()
-                        .fill(swatch[c])
-                        .frame(width: 16, height: 16)
-                        .overlay(Circle().stroke(Color.primary, lineWidth: current == c ? 2 : 0).padding(-3))
-                        .overlay(Circle().stroke(Color.secondary.opacity(0.5), lineWidth: 0.5))
-                }
-                .buttonStyle(.plain).insideStop()
-                .help(single && c == 1 ? "On" : colorNames[c])
-                .accessibilityLabel("\(str(x52_led_title(Int32(led)))), mode \(mode), \(single && c == 1 ? "on" : colorNames[c])")
+                Circle()
+                    .fill(swatch[c])
+                    .frame(width: 16, height: 16)
+                    .overlay(Circle().stroke(Color.primary, lineWidth: current == c ? 2 : 0).padding(-3))
+                    .overlay(Circle().stroke(Color.secondary.opacity(0.5), lineWidth: 0.5))
+                    .contentShape(Circle())
+                    .onTapGesture { m.setLed(mode, led, c) }
+                    .help(names[c])
             }
         }
         .frame(width: 110, alignment: .leading)
+        .contentShape(Rectangle())
         .arrowKeys(left: { m.setLed(mode, led, max(0, current - 1)) },
                    right: { m.setLed(mode, led, min(single ? 1 : 3, current + 1)) },
                    up: { if led > 0 { focus.wrappedValue = mode * 100 + led - 1 } },
                    down: { if led < Int(x52_led_count()) - 1 { focus.wrappedValue = mode * 100 + led + 1 } })
         .focused(focus, equals: mode * 100 + led)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), mode \(mode)")
+        .accessibilityValue(names[min(current, names.count - 1)])
+        .accessibilityAdjustableAction { way in
+            switch way {
+            case .increment: m.setLed(mode, led, min(single ? 1 : 3, current + 1))
+            case .decrement: m.setLed(mode, led, max(0, current - 1))
+            @unknown default: break
+            }
+        }
+    }
+}
+
+/// When the Lights page's cells come in: after the page has arrived and stopped moving, as a wave from the top left.
+final class CellReveal: ObservableObject {
+    @Published var shown = false
+    private var waiting = false
+    /// Waits for the page to come in and settle, then shows the cells (at once with Reduce Motion).
+    func start() {
+        guard !shown, !waiting else { return }
+        if calmly(.default) == nil { shown = true; return }
+        waiting = true
+        var token: NSObjectProtocol?
+        let go: () -> Void = { [weak self] in
+            guard let self = self, self.waiting else { return }
+            self.waiting = false
+            if let t = token { NotificationCenter.default.removeObserver(t) }
+            // The page glides in for a quarter of a second; the cells come once it stands still.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.27) { self.shown = true }
+        }
+        token = NotificationCenter.default.addObserver(forName: .pageArrives, object: nil, queue: .main) { _ in go() }
+        // Shown without sliding in (at start, or a page that does not move): no word comes, so do not wait long.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { go() }
+    }
+    /// A cell's delay: the diagonals from the top left come one after the other, each cell a little apart.
+    static func delay(row: Int, column: Int) -> Double {
+        let jitter = Double((row * 7 + column * 13) % 5) * 0.012
+        return Double(row + column) * 0.035 + jitter
     }
 }
 
@@ -893,16 +1060,22 @@ struct BrightnessRow: View {
 struct LightsTab: View {
     @ObservedObject var m: Model
     @FocusState private var cell: Int?
+    @StateObject private var reveal = CellReveal()
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 10) {
+            LightPriority()
             HStack {
                 Text("Colours for").lineLimit(1).fixedSize()
-                Picker("", selection: $m.lightsPinkie) {
-                    Text("Pinkie released").tag(false)
-                    Text("Pinkie held").tag(true)
+                if SqueezeLook.controlsOn {
+                    SqueezePicker(titles: ["Pinkie released", "Pinkie held"], selection: Binding(get: { m.lightsPinkie ? 1 : 0 }, set: { m.lightsPinkie = $0 == 1 }), label: "Colours for", width: 140)
+                } else {
+                    Picker("", selection: $m.lightsPinkie) {
+                        Text("Pinkie released").tag(false)
+                        Text("Pinkie held").tag(true)
+                    }
+                    .labelsHidden().pickerStyle(.segmented).frame(width: 300)
                 }
-                .labelsHidden().pickerStyle(.segmented).frame(width: 300)
                 Spacer()
                 Text("On the stick now: \(m.layerText)").fontWeight(.bold)
             }
@@ -912,8 +1085,13 @@ struct LightsTab: View {
                     ForEach(1...3, id: \.self) { mode in
                         HStack(spacing: 4) {
                             let here = m.mode == mode && m.shift == m.lightsPinkie
-                            Text(m.lightsPinkie ? "Pinkie + \(mode)" : "Mode \(mode)").fontWeight(here ? .bold : .regular)
-                            if here && m.connected { Text("(now)").foregroundStyle(.secondary) }
+                            let name = m.lightsPinkie ? "Pinkie + \(mode)" : "Mode \(mode)"
+                            // The column keeps its width whether or not it is the one in use.
+                            ZStack(alignment: .leading) {
+                                Text("Pinkie + \(mode)").fontWeight(.bold).hidden()
+                                Text(name).fontWeight(here ? .bold : .regular)
+                            }
+                            Text("(now)").foregroundStyle(.secondary).opacity(here && m.connected ? 1 : 0).accessibilityHidden(!(here && m.connected))
                         }
                     }
                 }
@@ -921,19 +1099,29 @@ struct LightsTab: View {
                 ForEach(0..<Int(x52_led_count()), id: \.self) { led in
                     GridRow {
                         Text(str(x52_led_title(Int32(led))))
-                        ForEach(1...3, id: \.self) { mode in LightCell(m: m, mode: mode, led: led, focus: $cell) }
+                        ForEach(1...3, id: \.self) { mode in
+                            if reveal.shown {
+                                LightCell(m: m, mode: mode, led: led, focus: $cell)
+                                    .transition(.opacity.animation(calmly(.easeOut(duration: 0.3).delay(CellReveal.delay(row: led, column: mode - 1)))))
+                            } else {
+                                Color.clear.frame(width: 110, height: 16)   // the cell's place, so nothing moves when it comes
+                            }
+                        }
                     }
                 }
             }
+            .skinCard()
             HStack {
                 Text("Copy to all modes from").foregroundStyle(.secondary)
                 ForEach(1...3, id: \.self) { mode in
-                    Button(m.lightsPinkie ? "Pinkie + \(mode)" : "Mode \(mode)") { x52_copy_mode(Int32(mode), m.lightsPinkie ? 1 : 0); m.tick() }
+                    Button { x52_copy_mode(Int32(mode), m.lightsPinkie ? 1 : 0); m.tick() } label: {
+                        SteadyText(m.lightsPinkie ? "Pinkie + \(mode)" : "Mode \(mode)", widest: ["Pinkie + \(mode)", "Mode \(mode)"])
+                    }
                 }
             }
             .padding(.top, 4)
-            Divider()
-            BrightnessRow(m: m, title: "Light brightness", name: "led_brightness").id("lights.brightness")
+            SkinDivider()
+            BrightnessRow(m: m, title: "Light brightness", name: "led_brightness").id("lights.brightness").skinCard()
             HelpLine(topic: "the light columns", short: "The mode dial and the pinkie pick the column.", long: "The mode dial on the stick picks the column, and holding the pinkie switch picks the Pinkie set. Changing the lights of another mode does not change what the stick shows now; it shows them when you turn the dial to that mode.")
             if !m.isPro {
                 Text("This stick is a standard X52: button colours need the X52 Pro.").foregroundStyle(.orange)
@@ -942,6 +1130,7 @@ struct LightsTab: View {
         .padding(.trailing, 8)
         }
         .revealing(m)
+        .onAppear { reveal.start() }
     }
 }
 
@@ -988,8 +1177,10 @@ struct ConditionRow: View {
                 // Searches X-Plane's own list of datarefs (and the add-on aircraft's), also without X-Plane running.
                 CatalogField(kind: 1, placeholder: "e.g. sim/flightmodel/controls/parkbrake, or name[3]", text: ref)
             }
-            if let status = m.liveStatus[statusKey(kind, index, which)], !status.isEmpty {
-                Text(status).font(.callout).foregroundStyle(.secondary).padding(.leading, 118)
+            if !ref.wrappedValue.isEmpty {
+                // Its line is there before X-Plane has answered, so nothing below moves when it does.
+                Text(m.liveStatus[statusKey(kind, index, which)].flatMap { $0.isEmpty ? nil : $0 } ?? " ")
+                    .font(.callout).foregroundStyle(.secondary).padding(.leading, 118)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
@@ -1042,13 +1233,20 @@ struct FixedSegments: View {
     let names: [String]
     let width: CGFloat
     var body: some View {
+        if SqueezeLook.controlsOn {
+            SqueezePicker(titles: names, selection: $selection, label: "Combine with", width: width)
+        } else {
+            plain
+        }
+    }
+    private var plain: some View {
         HStack(spacing: 0) {
             ForEach(0..<names.count, id: \.self) { n in
                 let on = selection == n
                 Button { selection = n } label: {
                     Text(names[n]).lineLimit(1).frame(width: width, height: 24)
-                        .background(on ? Color.accentColor : Color.clear)
-                        .foregroundStyle(on ? Color.white : Color.primary)
+                        .background(on ? Color.skinAccent : Color.clear)
+                        .foregroundStyle(on ? Color.onSkinAccent : Color.primary)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).insideStop()
@@ -1177,8 +1375,10 @@ struct LiveTab: View {
                     m.tick()
                 }
                 .disabled(m.liveChecked.isEmpty)
-                Button(m.liveChecked.count == count && count > 0 ? "Select none" : "Select all") {
+                Button {
                     m.liveChecked = m.liveChecked.count == count ? [] : Set(0..<count)
+                } label: {
+                    SteadyText(m.liveChecked.count == count && count > 0 ? "Select none" : "Select all", widest: ["Select none", "Select all"])
                 }
                 .disabled(count == 0)
                 Spacer()
@@ -1187,7 +1387,7 @@ struct LiveTab: View {
             if !m.liveNotice.isEmpty {
                 Text(m.liveNotice).font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
-            Divider()
+            SkinDivider()
             if count == 0 {
                 Text("No live lights yet. Press Add rule.").foregroundStyle(.secondary)
             }
@@ -1220,6 +1420,7 @@ struct LiveTab: View {
                 }
             }
             .revealing(m)
+            .skinCard()
         }
     }
 }
@@ -1344,14 +1545,16 @@ struct AlarmsTab: View {
                     m.tick()
                 }
                 .disabled(m.alarmChecked.isEmpty)
-                Button(m.alarmChecked.count == count && count > 0 ? "Select none" : "Select all") {
+                Button {
                     m.alarmChecked = m.alarmChecked.count == count ? [] : Set(0..<count)
+                } label: {
+                    SteadyText(m.alarmChecked.count == count && count > 0 ? "Select none" : "Select all", widest: ["Select none", "Select all"])
                 }
                 .disabled(count == 0)
                 Spacer()
                 Text(count == 1 ? "1 alarm" : "\(count) alarms").foregroundStyle(.secondary)
             }
-            Divider()
+            SkinDivider()
             if count == 0 {
                 Text("No alarms yet. Pick a template, for example the stall alarm" + (m.advanced ? ", or add a blank one." : ".")).foregroundStyle(.secondary)
             }
@@ -1387,6 +1590,7 @@ struct AlarmsTab: View {
                 }
             }
             .revealing(m)
+            .skinCard()
         }
     }
 }
@@ -1468,8 +1672,9 @@ struct ScreenTab: View {
         let latched = Binding<Bool>(get: { m.get("clutch_latched") != 0 }, set: { m.set("clutch_latched", $0 ? 1 : 0) })
         ScrollView {
         VStack(alignment: .leading, spacing: 12) {
-            BrightnessRow(m: m, title: "Screen brightness", name: "mfd_brightness").id("screen.brightness")
-            Divider()
+            BrightnessRow(m: m, title: "Screen brightness", name: "mfd_brightness").id("screen.brightness").skinCard()
+            SkinDivider()
+            VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(1...3, id: \.self) { ClockRow(m: m, number: $0) }
             }
@@ -1484,10 +1689,13 @@ struct ScreenTab: View {
                 .labelsHidden().frame(width: 190)
                 InfoButton(topic: "the clocks", text: "On the stick, the Start/Stop and Reset buttons under the screen switch between the three clocks. Function switches to the stopwatch. Clock 2 and 3 are always set from GMT, whatever Clock 1 shows. Simulator local time follows X-Plane's clock; while X-Plane is not running, Clock 1 shows the Mac's local time instead, and GMT the Mac's GMT.")
             }
-            Divider()
-            ModeNamesRow(m: m).id("screen.names")
+            }
+            .skinCard("Clocks")
+            SkinDivider()
+            ModeNamesRow(m: m).id("screen.names").skinCard("Mode names")
             if m.advanced {
-            Divider()
+            SkinDivider()
+            VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 Toggle("Latched clutch: one press of the clutch (i) turns safe mode on, the next turns it off", isOn: latched).id("screen.clutch")
                 InfoButton(topic: "safe mode", text: "Safe mode applies in X-Plane: buttons only show their name on the screen. The clutch and POV lights flash while it is on.")
@@ -1503,7 +1711,10 @@ struct ScreenTab: View {
                 Stepper("Fast jump: x \(factor.wrappedValue)", value: factor, in: 2...50).frame(width: 200, alignment: .leading)
             }
             }
+            .skinCard("Clutch and wheel")
+            }
         }
+        .modifier(NarrowColumn())
         .padding(.trailing, 8)
         }
         .revealing(m)
@@ -1515,7 +1726,8 @@ struct ScreenTab: View {
 // A text field for an X-Plane command (kind 0) or dataref (kind 1) that suggests matches from X-Plane's own
 // lists (Commands.txt / DataRefs.txt) while you type.
 final class DraftText: ObservableObject {
-    @Published var value = ""
+    @Published var value: String
+    init(_ value: String = "") { self.value = value }
     @Published var selected: Int? = nil   // the suggestion the arrow keys are on
     private var monitor: Any?
     // While the field has the keyboard: the handler gets each key code first and says whether it used it.
@@ -1536,8 +1748,14 @@ struct CatalogField: View {
     @Binding var text: String
     // What is typed here is a search until it is picked or committed: the step keeps no blanks in a name, so the
     // field must not write every keystroke into it ("f14 weapon" would become "f14weapon").
-    @StateObject private var draftText = DraftText()
+    @StateObject private var draftText: DraftText
     @FocusState private var focused: Bool
+    init(kind: Int, placeholder: String, text: Binding<String>) {
+        self.kind = kind
+        self.placeholder = placeholder
+        _text = text
+        _draftText = StateObject(wrappedValue: DraftText(text.wrappedValue))   // filled from the first drawing
+    }
     private let rowHeight: CGFloat = 24
     private var draft: String {
         get { draftText.value }
@@ -1577,7 +1795,7 @@ struct CatalogField: View {
                                         }
                                         .padding(.horizontal, 6)
                                         .frame(height: rowHeight)
-                                        .background(draftText.selected == i ? Color.accentColor.opacity(0.3) : Color.clear)
+                                        .background(draftText.selected == i ? Color.skinAccent.opacity(0.3) : Color.clear)
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
@@ -1589,7 +1807,7 @@ struct CatalogField: View {
                         .frame(height: min(240, CGFloat(rows.count) * rowHeight))
                         .background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.12)))
                         .onChange(of: draftText.selected) { sel in
-                            if let sel = sel { withAnimation(.easeOut(duration: 0.1)) { proxy.scrollTo(sel) } }
+                            if let sel = sel { withAnimation(calmly(.easeOut(duration: 0.1))) { proxy.scrollTo(sel) } }
                         }
                     }
                 }
@@ -1677,25 +1895,61 @@ struct StepRow: View {
             if kind == 3 {
                 let op = Binding<Int>(get: { Int(x52_step_op(b, l, h, i)) }, set: { write(op: $0) })
                 let n = { (which: Int) in Binding<Double>(get: { x52_step_num(b, l, h, i, Int32(which)) }, set: { write(num: which, $0) }) }
-                HStack(spacing: 8) {
-                    FixedSegments(selection: op, names: datarefOps, width: 64)
-                    if op.wrappedValue == 0 {
-                        Text("to"); TextField("", value: n(0), format: .number).textFieldStyle(.roundedBorder).frame(width: 80)
-                    } else if op.wrappedValue == 1 {
-                        Text("between"); TextField("", value: n(0), format: .number).textFieldStyle(.roundedBorder).frame(width: 70)
-                        Text("and"); TextField("", value: n(1), format: .number).textFieldStyle(.roundedBorder).frame(width: 70)
-                    } else if op.wrappedValue >= 3 {
-                        Text(op.wrappedValue == 3 ? "remember its value" : op.wrappedValue == 4 ? "write the remembered value back" : "run a command when the remembered value was in a range (edit in the profile file)").foregroundStyle(.secondary)
-                    } else {
-                        Text("by"); TextField("", value: n(0), format: .number).textFieldStyle(.roundedBorder).frame(width: 70)
-                        Text("keep between"); TextField("", value: n(2), format: .number).textFieldStyle(.roundedBorder).frame(width: 60)
-                        Text("and"); TextField("", value: n(3), format: .number).textFieldStyle(.roundedBorder).frame(width: 60)
+                // On one line where the editor has room for it; else the choice, with what it needs under it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        FixedSegments(selection: op, names: datarefOps, width: 64)
+                        if op.wrappedValue == 2 {
+                            addBy(n)
+                            addRange(n)
+                        } else if op.wrappedValue >= 3 {
+                            Text(opNote(op.wrappedValue)).foregroundStyle(.secondary).fixedSize()
+                        } else {
+                            opValues(op.wrappedValue, n)
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer()
+                    .padding(.leading, 52)
+                    VStack(alignment: .leading, spacing: 6) {
+                        FixedSegments(selection: op, names: datarefOps, width: 60)
+                        if op.wrappedValue == 2 {
+                            HStack(spacing: 8) { addBy(n) }
+                            HStack(spacing: 8) { addRange(n) }
+                        } else if op.wrappedValue >= 3 {
+                            Text(opNote(op.wrappedValue)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(idealWidth: 100, maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            HStack(spacing: 8) { opValues(op.wrappedValue, n) }
+                        }
+                    }
+                    .padding(.leading, 52)
                 }
-                .padding(.leading, 52)
             }
         }
+    }
+    private func number(_ value: Binding<Double>, width: CGFloat) -> some View {
+        TextField("", value: value, format: .number).textFieldStyle(.roundedBorder).frame(width: width)
+    }
+    /// What Set and Toggle need.
+    @ViewBuilder private func opValues(_ op: Int, _ n: (Int) -> Binding<Double>) -> some View {
+        if op == 0 {
+            Text("to"); number(n(0), width: 80)
+        } else {
+            Text("between"); number(n(0), width: 70)
+            Text("and"); number(n(1), width: 70)
+        }
+    }
+    @ViewBuilder private func addBy(_ n: (Int) -> Binding<Double>) -> some View {
+        Text("by"); number(n(0), width: 70)
+    }
+    @ViewBuilder private func addRange(_ n: (Int) -> Binding<Double>) -> some View {
+        Text("keep between"); number(n(2), width: 60)
+        Text("and"); number(n(3), width: 60)
+    }
+    private func opNote(_ op: Int) -> String {
+        op == 3 ? "remember its value" : op == 4 ? "write the remembered value back"
+            : "run a command when the remembered value was in a range (edit in the profile file)"
     }
     private func write(text: String? = nil, ms: Int? = nil, op: Int? = nil, num: Int? = nil, _ v: Double = 0) {
         let b = Int32(m.btn), l = Int32(m.btnLayer), h = Int32(hold), i = Int32(index)
@@ -1729,11 +1983,13 @@ struct StepList: View {
                 if m.advanced {
                     Button("+ Keystroke") { _ = x52_step_add(b, l, h, 1); m.tick() }
                     Button("+ Dataref") { _ = x52_step_add(b, l, h, 3); m.tick() }
-                    if hold == 2 {
-                        Text("remember a dataref when pressed, put it back here").font(.caption).foregroundStyle(.secondary)
-                    }
                     Button("+ Wait") { _ = x52_step_add(b, l, h, 2); m.tick() }
                 }
+            }
+            // Under the buttons, so it never squeezes their names.
+            if m.advanced && hold == 2 {
+                Text("A dataref here can put back the value remembered when pressed.").font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -1742,13 +1998,31 @@ struct StepList: View {
 // The buttons this profile programs: each needs to be set to Do nothing in X-Plane's Settings > Joystick.
 struct ClearList: View {
     @ObservedObject var m: Model
+    @Binding var open: Bool
     var body: some View {
         let rows = str(x52_bound_buttons()).split(separator: "\n").map {
             $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
         }.filter { $0.count >= 5 }
         let still = rows.filter { !$0[4].isEmpty && $0[4] != "sim/none/none" }.count
-        DisclosureGroup("Set to Do nothing in X-Plane: \(rows.count) button\(rows.count == 1 ? "" : "s")"
-                        + (still > 0 ? ", \(still) still set in X-Plane" : "")) {
+        let title = "Set to Do nothing in X-Plane: \(rows.count) button\(rows.count == 1 ? "" : "s")"
+            + (still > 0 ? ", \(still) still set in X-Plane" : "")
+        // Not a DisclosureGroup: that gives its content all the height it asks for, so a long list would not scroll.
+        VStack(alignment: .leading, spacing: 0) {
+            Button { open.toggle() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption.weight(open ? .bold : .regular))
+                        .foregroundStyle(open ? Color.skinAccent : Color.secondary)
+                        .frame(width: 12).accessibilityHidden(true)
+                    Text(title).fontWeight(open ? .semibold : .regular)
+                }
+                .padding(.horizontal, 6).padding(.vertical, 4)
+                .background { if open { ArrivalMark() } }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(open ? "open" : "closed")
+            if open {
+            ScrollView {
             VStack(alignment: .leading, spacing: 3) {
                 if rows.isEmpty {
                     Text("No button is programmed here yet.").foregroundStyle(.secondary)
@@ -1775,6 +2049,10 @@ struct ClearList: View {
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             }
             .padding(.top, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: .infinity)
+            }
         }
     }
 }
@@ -1805,11 +2083,175 @@ struct ButtonLightDot: View {
 
 struct ButtonsTab: View {
     @ObservedObject var m: Model
+    @Environment(\.stageShown) private var stageShown
+    @Environment(\.glass) private var glass
+    @Environment(\.inspectorColumn) private var inspector
+    @Environment(\.seeThrough) private var through
+    private var pictures: Bool { m.skin.pictures && !stageShown }
+    private var layer: Binding<Int> { Binding(get: { m.btnLayer }, set: { m.btnLayer = $0 }) }
+    private let numbersHelp = "The numbers are the usual X52 button numbers (JOY1 to JOY39 in Windows lists): 9 and 10 are toggle 1 up and down, 11 and 12 toggle 2, 13 and 14 toggle 3, 15 the trigger's second stage, 16 the mouse button, 17 to 19 the scroll wheel, 20 to 23 the stick's hat, 24 to 27 the throttle's hat, 40 to 43 the stick's main hat (POV 1, which the stick reports as a hat switch, not as buttons: a diagonal holds two), 44 to 47 the throttle's mouse nub (arrows), 48 to 51 the nub pushed all the way (Shift + arrows, a faster pan), 28 to 30 the mode dial, 31 the clutch."
+    private var clearList: some View { ClearList(m: m, open: Binding(get: { m.clearOpen }, set: { m.clearOpen = $0 })) }
+
     var body: some View {
-        let layer = Binding<Int>(get: { m.btnLayer }, set: { m.btnLayer = $0 })
+        if glass { stage } else if inspector { columns } else if stageShown { bench } else { plain }
+    }
+
+    /// Hangar: the picture is on the window's stage, so the page is the list and the chosen button's editor.
+    private var bench: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                layerPicker
+                Spacer(minLength: 8)
+                if !m.importOpen { importer.fixedSize() }
+            }
+            if m.importOpen { importer } else if !m.importNote.isEmpty {
+                Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if !m.clearOpen {
+                HStack(alignment: .top, spacing: 12) {
+                    list.frame(width: 260)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    ScrollView {
+                        editor.padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.045)))
+                }
+            }
+            warning
+            clearList
+            if m.advanced { HelpLine(topic: "button numbers", short: "Button numbers", long: numbersHelp) }
+        }
+    }
+
+    /// Navigator: the picture or list with its controls above, and the editor in a column down the window's side.
+    private var columns: some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    if pictures {
+                        showPicker
+                        if m.pictureView && !m.clearOpen { SidePicker(m: m) }
+                    }
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 8) {
+                    layerPicker
+                    Spacer(minLength: 8)
+                    if !m.importOpen { importer.fixedSize() }
+                }
+                if m.importOpen { importer } else if !m.importNote.isEmpty {
+                    Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                if !m.clearOpen {
+                    if pictures && m.pictureView {
+                        ButtonPicturePane(m: m, sides: false, surface: true).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        list.clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+                    }
+                }
+                warning
+                clearList
+                if m.advanced { HelpLine(topic: "button numbers", short: "Button numbers", long: numbersHelp) }
+            }
+            .padding(.trailing, 14).padding(.bottom, 12)
+            if !m.inspectorHidden {
+                Divider()
+                ScrollView {
+                    editor.padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(width: 388)
+                .frame(maxHeight: .infinity)
+                .background(Color.skinCard.opacity(0.5 * through.cover))
+            }
+        }
+    }
+
+    private var plain: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 6) {
-                HelpLine(topic: "programming buttons", short: "Set each button you program here to Do nothing in X-Plane's Settings > Joystick.", long: "To use the buttons here, start from a blank profile (New blank profile in the menu next to the profile picker), or import what X-Plane has on the stick's buttons into a new profile. Each button you program here must then be set to Do nothing in X-Plane's Settings > Joystick, or X-Plane and the plugin both act on it.\n\nSearches use X-Plane's own lists of commands and datarefs, so this works without X-Plane running. A button you program here must be set to Do nothing in X-Plane's Settings > Joystick.")
+                warning
+                importer
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8).background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.1)))
+            HStack(spacing: 8) {
+                layerPicker
+                Spacer()
+                if pictures { showPicker }
+            }
+            // The open list takes the place of the buttons and their editor, so it never pushes anything out of the window.
+            if !m.clearOpen {
+            HStack(alignment: .top, spacing: 14) {
+                if pictures && m.pictureView {
+                    ButtonPicturePane(m: m).frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    list.frame(width: 275)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25)))
+                }
+                ScrollView {
+                    editor.padding(.trailing, 8)
+                }
+                .frame(minWidth: pictures ? 420 : 330)
+            }
+            }
+            clearList
+            if m.advanced { HelpLine(topic: "button numbers", short: "Button numbers", long: numbersHelp) }
+        }
+    }
+
+    /// Glass: the picture or list on the left with its controls above, the editor on glass on the right.
+    private var stage: some View {
+        HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    if pictures {
+                        showPicker
+                        if m.pictureView && !m.clearOpen { SidePicker(m: m) }
+                    }
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 8) {
+                    layerPicker
+                    Spacer(minLength: 8)
+                    if !m.importOpen { importer }
+                }
+                if m.importOpen { importer.skinCard() } else if !m.importNote.isEmpty {
+                    Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                warning
+                if !m.clearOpen {
+                    if pictures && m.pictureView {
+                        ButtonPicturePane(m: m, sides: false).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        list.clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.09)))
+                    }
+                }
+                HStack(alignment: .top) {
+                    clearList
+                    Spacer(minLength: 0)
+                    if m.advanced && !m.clearOpen { InfoButton(topic: "button numbers", text: numbersHelp) }
+                }
+            }
+            ScrollView {
+                editor.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(width: 420)
+            .frame(maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .modifier(GlassSurface(radius: 24))
+            .shadow(color: .black.opacity(0.12), radius: 18, y: 8)
+        }
+        .padding(.bottom, 4)
+    }
+
+    private var warning: some View {
+        HelpLine(topic: "programming buttons", short: "Set each button you program here to Do nothing in X-Plane's Settings > Joystick.", long: "To use the buttons here, start from a blank profile (New blank profile in the menu next to the profile picker), or import what X-Plane has on the stick's buttons into a new profile. Each button you program here must then be set to Do nothing in X-Plane's Settings > Joystick, or X-Plane and the plugin both act on it.\n\nSearches use X-Plane's own lists of commands and datarefs, so this works without X-Plane running. A button you program here must be set to Do nothing in X-Plane's Settings > Joystick.")
+    }
+
+    @ViewBuilder private var importer: some View {
                 if m.importOpen {
                     let names = str(x52_xplane_profiles()).split(separator: "\n").map(String.init)
                     HStack {
@@ -1844,21 +2286,36 @@ struct ButtonsTab: View {
                         m.importOpen = true
                     }
                 }
-                if !m.importNote.isEmpty {
-                    Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
+        if !glass && !inspector && !stageShown && !m.importNote.isEmpty {
+            Text(m.importNote).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var layerPicker: some View {
+        HStack(spacing: 8) {
+            Text("Programming for").foregroundStyle(.secondary).fixedSize()
+            Picker("", selection: layer) {
+                ForEach(0..<7, id: \.self) { Text(str(x52_layer_name(Int32($0)))).tag($0) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8).background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.1)))
-            HStack(spacing: 8) {
-                Text("Programming for").foregroundStyle(.secondary)
-                Picker("", selection: layer) {
-                    ForEach(0..<7, id: \.self) { Text(str(x52_layer_name(Int32($0)))).tag($0) }
+            .labelsHidden().frame(width: inspector ? 160 : 190)
+        }
+    }
+
+    private var showPicker: some View {
+        Group {
+            if SqueezeLook.controlsOn {
+                SqueezePicker(titles: ["Picture", "List"], selection: Binding(get: { m.pictureView ? 0 : 1 }, set: { m.pictureView = $0 == 0 }), label: "Show buttons as")
+            } else {
+                Picker("Show", selection: Binding(get: { m.pictureView }, set: { m.pictureView = $0 })) {
+                    Text("Picture").tag(true)
+                    Text("List").tag(false)
                 }
-                .labelsHidden().frame(width: 190)
-                Spacer()
+                .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("Show buttons as")
             }
-            HStack(alignment: .top, spacing: 14) {
+        }
+    }
+
+    private var list: some View {
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
@@ -1875,32 +2332,37 @@ struct ButtonsTab: View {
                                         .foregroundStyle(res ? Color.secondary : Color.green).lineLimit(1).truncationMode(.tail)
                                 }
                                 .padding(.vertical, 4).padding(.horizontal, 6)
-                                .background(sel ? Color.accentColor.opacity(0.25) : Color.clear)
+                                .background(sel ? Color.skinAccent.opacity(0.25)
+                                            : Color.primary.opacity(stageShown ? (b % 2 == 0 ? 0.055 : 0.025) : 0))
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.plain).insideStop()
                             .id(b)
                         }
                     }
+                    // One Tab stop for the list, as for the sidebar's list: Up and Down choose, Tab moves on.
+                    .arrowKeys(up: { m.btn = max(1, m.btn - 1) }, down: { m.btn = min(51, m.btn + 1) })
                 }
                 .onChange(of: m.btn) { now in proxy.scrollTo(now) }   // a press on the stick may pick a row out of view
                 }
-                .frame(width: 275)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25)))
-                ScrollView {
-                    editor.padding(.trailing, 8)
-                }
-            }
-            ClearList(m: m)
-            if m.advanced {
-                HelpLine(topic: "button numbers", short: "Button numbers", long: "The numbers are the usual X52 button numbers (JOY1 to JOY39 in Windows lists): 9 and 10 are toggle 1 up and down, 11 and 12 toggle 2, 13 and 14 toggle 3, 15 the trigger's second stage, 16 the mouse button, 17 to 19 the scroll wheel, 20 to 23 the stick's hat, 24 to 27 the throttle's hat, 40 to 43 the stick's main hat (POV 1, which the stick reports as a hat switch, not as buttons: a diagonal holds two), 44 to 47 the throttle's mouse nub (arrows), 48 to 51 the nub pushed all the way (Shift + arrows, a faster pan), 28 to 30 the mode dial, 31 the clutch.")
-            }
-        }
     }
+
     @ViewBuilder private var editor: some View {
         let b = Int32(m.btn), l = Int32(m.btnLayer)
         VStack(alignment: .leading, spacing: 14) {
-            Text("\(m.btn)  \(str(x52_button_name(b)))  -  \(str(x52_layer_name(l)))").font(.headline)
+            if glass || inspector || stageShown {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(str(x52_button_name(b))).font(.title2.weight(.bold))
+                        if x52_bind_exists(b, l) != 0 {
+                            Circle().fill(Color.green).frame(width: 10, height: 10).accessibilityLabel("Programmed")
+                        }
+                    }
+                    Text("Button \(m.btn) · \(str(x52_layer_name(l)))").foregroundStyle(.secondary)
+                }
+            } else {
+                Text("\(m.btn)  \(str(x52_button_name(b)))  -  \(str(x52_layer_name(l)))").font(.headline)
+            }
             if x52_button_reserved(b) != 0 {
                 Text("The mode dial, the pinkie switch and the clutch work as switches and cannot carry assignments.")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -1988,8 +2450,9 @@ struct BrightBlock: View {
                 Text("Dataref").frame(width: 110, alignment: .leading)
                 TextField("empty: the fixed brightness slider applies", text: ref).textFieldStyle(.roundedBorder)
             }
-            if let status = m.liveStatus[statusKey(3, which, 0)], !status.isEmpty {
-                Text(status).font(.callout).foregroundStyle(.secondary).padding(.leading, 118)
+            if on {
+                Text(m.liveStatus[statusKey(3, which, 0)].flatMap { $0.isEmpty ? nil : $0 } ?? " ")
+                    .font(.callout).foregroundStyle(.secondary).padding(.leading, 118)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if on {
@@ -2038,14 +2501,14 @@ struct MasterTab: View {
         ScrollView {
         VStack(alignment: .leading, spacing: 14) {
             HelpLine(topic: "master switches", short: "The screen and lights can follow a dataref.", long: "A master switch keeps the screen, or every light, on only while a dataref has the value you choose, for example while the avionics are powered. When it is false the screen goes blank or the lights go dark. With no dataref chosen, or if X-Plane does not know it, it stays on.")
-            MasterBlock(m: m, which: 0, title: "Screen").id("master.screen")
-            Divider()
-            MasterBlock(m: m, which: 1, title: "Lights").id("master.lights")
-            Divider()
+            MasterBlock(m: m, which: 0, title: "Screen").id("master.screen").skinCard()
+            SkinDivider()
+            MasterBlock(m: m, which: 1, title: "Lights").id("master.lights").skinCard()
+            SkinDivider()
             HelpLine(topic: "brightness", short: "Brightness can follow a dataref too.", long: "Brightness can follow a dataref instead of the fixed sliders, for example the panel light dial: the value runs between the two points and the brightness between dimmest and brightest. With no dataref, or one X-Plane does not know, the slider on the Lights and Screen tabs applies.")
-            BrightBlock(m: m, which: 0, title: "Screen brightness").id("master.bright.screen")
-            Divider()
-            BrightBlock(m: m, which: 1, title: "Light brightness").id("master.bright.lights")
+            BrightBlock(m: m, which: 0, title: "Screen brightness").id("master.bright.screen").skinCard()
+            SkinDivider()
+            BrightBlock(m: m, which: 1, title: "Light brightness").id("master.bright.lights").skinCard()
         }
         .padding(.trailing, 8)
         }
@@ -2081,7 +2544,9 @@ struct TestTab: View {
                     Text(m.moved.isEmpty ? "Move the stick, throttle, a rotary or the slider" : m.moved)
                 }
             }
-            Divider()
+            .skinCard()
+            SkinDivider()
+            VStack(alignment: .leading, spacing: 8) {
             Text("Write on the stick's screen (16 characters a line)").foregroundStyle(.secondary)
             ForEach(0..<3, id: \.self) { i in
                 TextField("Line \(i + 1)", text: Binding(get: { m.testLines[i] }, set: { m.testLines[i] = String($0.prefix(16)) }))
@@ -2092,7 +2557,9 @@ struct TestTab: View {
                 Button("Back to normal") { x52_clear_text(); m.tick() }
             }
             .disabled(m.pluginActive || !m.connected)
-            Divider()
+            }
+            .skinCard()
+            SkinDivider()
             Text("Alarms: see how each one looks on the stick").foregroundStyle(.secondary)
             let alarms = Int(x52_alarm_count())
             if alarms == 0 {
@@ -2115,8 +2582,6 @@ struct TestTab: View {
             // Takes whatever height the window has left, so a taller window shows more alarms.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .onAppear { x52_test(1) }
-        .onDisappear { x52_test(0) }
     }
 }
 
@@ -2134,10 +2599,10 @@ struct AxisCurveRow: View {
         let row = m.axes.first { $0.usage == usage }
         HStack(spacing: 12) {
             Text(title).frame(width: 120, alignment: .leading).foregroundStyle(row?.moving == true ? Color.green : Color.primary)
-            ProgressView(value: Double(row?.percent ?? 0), total: 100).frame(width: 110)
+            LevelBar(value: Double(row?.percent ?? 0) / 100).frame(width: 110)
             Text(row.map { "\($0.percent) %" } ?? "-").frame(width: 48, alignment: .trailing).monospacedDigit()
-            Stepper("Dead zone \(dz.wrappedValue) %", value: dz, in: 0...40).frame(width: 170, alignment: .leading)
-            Stepper("Expo \(ex.wrappedValue) %", value: ex, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
+            QuickStepper("Dead zone \(dz.wrappedValue) %", value: dz, in: 0...40).frame(width: 170, alignment: .leading)
+            QuickStepper("Expo \(ex.wrappedValue) %", value: ex, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
             Toggle("Invert", isOn: inv)
         }
     }
@@ -2222,7 +2687,7 @@ struct StickTarget: View {
                     var p = Path()
                     p.move(to: c)
                     p.addLine(to: CGPoint(x: c.x + dx * r * reach, y: c.y + dy * r * reach))
-                    ctx.stroke(p, with: .color(reach >= kCalDone ? .green : .accentColor), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    ctx.stroke(p, with: .color(reach >= kCalDone ? .green : .skinAccent), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     let d = CGPoint(x: c.x + dx * r, y: c.y + dy * r)
                     ctx.fill(Path(ellipseIn: CGRect(x: d.x - 9, y: d.y - 9, width: 18, height: 18)),
                              with: .color(reach >= kCalDone ? .green : .secondary.opacity(0.5)))
@@ -2252,7 +2717,7 @@ struct TwistRing: View {
             for (sign, reach) in [(-1.0, z?.lowReach ?? 0), (1.0, z?.highReach ?? 0)] {
                 var arc = Path()
                 arc.addArc(center: c, radius: r, startAngle: .degrees(-90), endAngle: .degrees(-90 + sign * sweep * reach), clockwise: sign < 0)
-                ctx.stroke(arc, with: .color(reach >= kCalDone ? .green : .accentColor), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                ctx.stroke(arc, with: .color(reach >= kCalDone ? .green : .skinAccent), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 let d = point(sign * sweep, r)
                 ctx.fill(Path(ellipseIn: CGRect(x: d.x - 9, y: d.y - 9, width: 18, height: 18)),
                          with: .color(reach >= kCalDone ? .green : .secondary.opacity(0.5)))
@@ -2299,8 +2764,8 @@ struct CalibrationWizard: View {
                 ForEach(0..<steps.count, id: \.self) { i in
                     Text("\(i + 1)  \(steps[i])")
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(Capsule().fill(i == Swift.min(m.calStep, 4) ? Color.accentColor : Color.secondary.opacity(0.15)))
-                        .foregroundStyle(i == Swift.min(m.calStep, 4) ? Color.white : (i < m.calStep ? Color.primary : Color.secondary))
+                        .background(Capsule().fill(i == Swift.min(m.calStep, 4) ? Color.skinAccent : Color.secondary.opacity(0.15)))
+                        .foregroundStyle(i == Swift.min(m.calStep, 4) ? Color.onSkinAccent : (i < m.calStep ? Color.primary : Color.secondary))
                 }
             }
             Divider()
@@ -2438,9 +2903,9 @@ struct DialSteadyRow: View {
         let row = m.axes.first { $0.usage == usage }
         HStack(spacing: 12) {
             Text(title).frame(width: 120, alignment: .leading).foregroundStyle(row?.moving == true ? Color.green : Color.primary)
-            ProgressView(value: Double(row?.percent ?? 0), total: 100).frame(width: 110)
+            LevelBar(value: Double(row?.percent ?? 0) / 100).frame(width: 110)
             Text(row.map { "\($0.percent) %" } ?? "-").frame(width: 48, alignment: .trailing).monospacedDigit()
-            if m.advanced { Stepper("Steady \(st.wrappedValue) %", value: st, in: 0...20).frame(width: 170, alignment: .leading) }
+            if m.advanced { QuickStepper("Steady \(st.wrappedValue) %", value: st, in: 0...20).frame(width: 170, alignment: .leading) }
             if key != "slider" {   // the dials: their job in X-Plane, and which way they turn
                 Picker("", selection: Binding<Int>(get: { m.get("rotary_\(key)") }, set: { m.set("rotary_\(key)", $0) })) {
                     ForEach(0..<Int(x52_dial_use_count()), id: \.self) { j in
@@ -2457,8 +2922,8 @@ struct DialSteadyRow: View {
             let to = Binding<Int>(get: { m.get("rotary_\(key)_to") }, set: { m.set("rotary_\(key)_to", $0) })
             HStack(spacing: 12) {
                 Text("").frame(width: 120)
-                Stepper("From \(from.wrappedValue) %", value: from, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
-                Stepper("To \(to.wrappedValue) %", value: to, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
+                QuickStepper("From \(from.wrappedValue) %", value: from, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
+                QuickStepper("To \(to.wrappedValue) %", value: to, in: 0...100, step: 5).frame(width: 150, alignment: .leading)
             }
             .help("A full turn of the dial covers From..To percent of the job's range for this aircraft. From above To turns it the other way.")
         }
@@ -2472,6 +2937,7 @@ struct AxesTab: View {
         // Scrolls: the tab is taller than the window at its smallest size.
         ScrollView {
         VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
             Toggle("The plugin drives the stick and twist (overrides X-Plane's own axis settings)", isOn: on).id("axes.drive")
             HelpLine(topic: "the stick override",
                      short: on.wrappedValue ? "Dead zone, expo and invert below apply." : "Off: X-Plane reads the stick itself.",
@@ -2483,23 +2949,32 @@ struct AxesTab: View {
                     .help("Engine power and the cockpit levers follow the X52 lever whatever X-Plane's own axis assignment is. The stick and twist stay X-Plane's.")
                 InfoButton(topic: "the throttle", text: "The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls.")
             }
+            }
+            .skinCard()
+            VStack(alignment: .leading, spacing: 10) {
             AxisCurveRow(m: m, title: "Stick left/right", key: "roll", usage: 0x30).id("axes.curves")
             AxisCurveRow(m: m, title: "Stick fwd/back", key: "pitch", usage: 0x31)
             AxisCurveRow(m: m, title: "Stick twist", key: "yaw", usage: 0x35)
             AxisCurveRow(m: m, title: "Throttle", key: "throttle", usage: 0x32)
+            }
+            .skinCard("Stick and throttle")
+            VStack(alignment: .leading, spacing: 10) {
             if m.advanced {
             HStack(spacing: 16) {
                 let sm = Binding<Int>(get: { m.get("stick_smoothing") }, set: { m.set("stick_smoothing", $0) })
                 let dm = Binding<Int>(get: { m.get("stick_damping") }, set: { m.set("stick_damping", $0) })
                 Text("Stick handling").frame(width: 120, alignment: .leading).id("axes.handling")
-                Stepper("Smoothing \(sm.wrappedValue) ms", value: sm, in: 0...200, step: 10).frame(width: 190, alignment: .leading)
+                QuickStepper("Smoothing \(sm.wrappedValue) ms", value: sm, in: 0...200, step: 10).frame(width: 190, alignment: .leading)
                     .help("Small, slow stick changes (jitter, hand tremor) are smoothed over about this long. Big or quick moves, such as letting go of the stick, reach X-Plane at once. 0 = off.")
-                Stepper("Damping \(dm.wrappedValue) %", value: dm, in: 0...100, step: 10).frame(width: 170, alignment: .leading)
+                QuickStepper("Damping \(dm.wrappedValue) %", value: dm, in: 0...100, step: 10).frame(width: 170, alignment: .leading)
                     .help("A light pitch and roll damper in place of X-Plane's stability augmentation, which is skipped while the plugin drives the stick. Only near the centre of the stick, never more than a few percent of the travel, off on the ground and with the autopilot on. 0 = off.")
                 InfoButton(topic: "stick handling", text: "With the plugin driving the stick, X-Plane's own curve and stability augmentation are skipped: the curves, smoothing and damping here take their place.")
             }
             }
             CalibrationRow(m: m).id("axes.calibration")
+            }
+            .skinCard("Handling and calibration")
+            VStack(alignment: .leading, spacing: 10) {
             if m.advanced {
                 HelpLine(topic: "Steady", short: "Dials and slider", long: "Dials and slider: a change smaller than Steady is ignored, so the value does not flicker. Saved in the aircraft's profile.")
             }
@@ -2509,7 +2984,7 @@ struct AxesTab: View {
                 let zs = Binding<Int>(get: { m.get("rotary_zoom_steps") }, set: { m.set("rotary_zoom_steps", $0) })
                 HStack(spacing: 12) {
                     Text("Zoom strength").frame(width: 120, alignment: .leading)
-                    Stepper("\(zs.wrappedValue) zoom steps per turn", value: zs, in: 12...480, step: 12).frame(width: 260, alignment: .leading)
+                    QuickStepper("\(zs.wrappedValue) zoom steps per turn", value: zs, in: 12...480, step: 12).frame(width: 260, alignment: .leading)
                         .help("How far one full turn of a dial set to Zoom zooms the view, in steps of X-Plane's own zoom. More is a stronger zoom. You can change it while flying.")
                 }
             }
@@ -2517,7 +2992,7 @@ struct AxesTab: View {
             let wz = Binding<Int>(get: { m.get("wheel_zoom_steps") }, set: { m.set("wheel_zoom_steps", $0) })
             HStack(spacing: 12) {
                 Text("Scroll wheel").frame(width: 120, alignment: .leading).id("axes.wheel")
-                Stepper(wz.wrappedValue == 1 ? "1 zoom step per notch" : "\(wz.wrappedValue) zoom steps per notch", value: wz, in: 1...24).frame(width: 260, alignment: .leading)
+                QuickStepper(wz.wrappedValue == 1 ? "1 zoom step per notch" : "\(wz.wrappedValue) zoom steps per notch", value: wz, in: 1...24).frame(width: 260, alignment: .leading)
                     .help("How far one notch of the scroll wheel behind the throttle zooms when the wheel is set to Zoom in / Zoom out on the Buttons tab (mode 1 in the ready-made profiles). 1 is one step, as before. Other jobs of the wheel are not changed.")
             }
             }
@@ -2532,8 +3007,11 @@ struct AxesTab: View {
                     .disabled(m.get("slider_flaps") == 0)
             }
             HelpLine(topic: "the flap slider", short: "Set the slider to None in X-Plane if X-Plane also uses it.", long: "In X-Plane the slider moves the flap lever to the aircraft's own stops. With Invert flaps off (as in the ready-made profiles), pushed away from you deploys the flaps and towards you retracts them; Invert flaps reverses that. This works whether the axes above are on or off. Flap buttons still work in between. Set the slider to None in X-Plane's Joystick settings if X-Plane uses it for something else.")
+            }
+            .skinCard("Dials, wheel and slider")
             if m.advanced {
-            Divider()
+            SkinDivider()
+            VStack(alignment: .leading, spacing: 10) {
             let moving = m.axes.first { $0.moving }
             Text(moving.map { "Moving now: \($0.name)   \($0.text)" } ?? "Moving now: move a control to see which one it is")
                 .foregroundStyle(.orange)
@@ -2542,13 +3020,15 @@ struct AxesTab: View {
                 ForEach(m.axes) { a in
                     HStack(spacing: 12) {
                         Text(a.name).frame(width: 150, alignment: .leading).foregroundStyle(a.moving ? Color.green : Color.primary)
-                        ProgressView(value: Double(a.percent), total: 100).frame(width: 200)
+                        LevelBar(value: Double(a.percent) / 100).frame(width: 200)
                         Text(a.text).lineLimit(1).frame(width: 150, alignment: .leading)
                         if a.usage != 9999 { Text("raw \(a.raw)").foregroundStyle(.secondary) }
                     }
                 }
                 if m.axes.isEmpty { Text("The stick is not reporting anything yet.").foregroundStyle(.secondary) }
             }
+            }
+            .skinCard()
             }
         }
         .padding(.trailing, 8)
@@ -2697,7 +3177,7 @@ struct WheelList: View {
                                 }
                             }
                             .padding(.horizontal, 6).frame(height: 24)
-                            .background(on ? Color.accentColor : Color.clear)
+                            .background(on ? Color.skinSelection : Color.clear)
                             .foregroundStyle(on ? Color.white : e.hidden || e.builtin ? Color.secondary : Color.primary)
                             .clipShape(RoundedRectangle(cornerRadius: 5)).contentShape(Rectangle())
                         }
@@ -2710,7 +3190,7 @@ struct WheelList: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .arrowKeys(up: { step(-1) }, down: { step(1) }, activate: toggleSkip)
-        .onChange(of: m.pageSel) { id in withAnimation { proxy.scrollTo(id) } }
+        .onChange(of: m.pageSel) { id in withAnimation(calmly(.default)) { proxy.scrollTo(id) } }
         }
         }
     }
@@ -2734,7 +3214,7 @@ struct SubPageRows: View {
                     Spacer(minLength: 4)
                 }
                 .padding(.leading, CGFloat(row.1) * 16 + 28).padding(.trailing, 6).frame(height: 24)
-                .background(on ? Color.accentColor : Color.clear)
+                .background(on ? Color.skinSelection : Color.clear)
                 .foregroundStyle(on ? Color.white : Color.primary)
                 .clipShape(RoundedRectangle(cornerRadius: 5)).contentShape(Rectangle())
             }
@@ -2771,35 +3251,64 @@ struct PageRowEditor: View {
     @ObservedObject var m: Model
     let page: Int
     let row: Int
+    private func kindPicker(_ kind: Int) -> some View {
+        FixedSegments(selection: Binding(get: { kind }, set: { write(kind: $0) }), names: rowKinds, width: 54)
+    }
+    @ViewBuilder private func valueFields(_ label: Binding<String>) -> some View {
+        let format = str(x52_row_format(Int32(page), Int32(row)))
+        Text("Label").fixedSize().padding(.leading, 6)
+        TextField("e.g. Fuel", text: label).textFieldStyle(.roundedBorder).frame(minWidth: 70, idealWidth: 80, maxWidth: 130)
+        Text("Format").fixedSize().padding(.leading, 6)
+        TextField("format", text: Binding(get: { format }, set: { write(format: $0) }))
+            .textFieldStyle(.roundedBorder).font(.system(.body, design: .monospaced))
+            .frame(minWidth: 70, idealWidth: 70, maxWidth: 100)
+            .help("One number: %.0f (no decimals), %.1f (one), %d (whole number), %g (as needed), with words around it, e.g. %.0f kg")
+        Text("→ \(str(x52_format_example(format, 1234.5)))").font(.system(.callout, design: .monospaced))
+            .foregroundStyle(.secondary).lineLimit(1).frame(width: 84, alignment: .leading)   // the columns line up
+            .help("What the format makes of 1234.5: \(str(x52_format_example(format, 1234.5)))")
+    }
+    @ViewBuilder private var moveButtons: some View {
+        let p = Int32(page), r = Int32(row)
+        Button { x52_row_move(p, r, -1); m.tick() } label: { Image(systemName: "chevron.up") }
+            .disabled(row == 0).help("Move up")
+        Button { x52_row_move(p, r, 1); m.tick() } label: { Image(systemName: "chevron.down") }
+            .disabled(row >= Int(x52_row_count(p)) - 1).help("Move down")
+        Button { x52_row_remove(p, r); m.tick() } label: { Image(systemName: "xmark") }.help("Remove this row")
+    }
     var body: some View {
         let p = Int32(page), r = Int32(row)
         let kind = Int(x52_row_kind(p, r))
         let label = Binding<String>(get: { str(x52_row_text(p, r)) }, set: { write(text: $0) })
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                FixedSegments(selection: Binding(get: { kind }, set: { write(kind: $0) }), names: rowKinds, width: 54)
-                if kind == 1 {
-                    // A value row: label and format here, the dataref gets a whole line below.
-                    let format = str(x52_row_format(p, r))
-                    Text("Label").padding(.leading, 6)
-                    TextField("e.g. Fuel", text: label).textFieldStyle(.roundedBorder).frame(width: 130)
-                    Text("Format").padding(.leading, 6)
-                    TextField("format", text: Binding(get: { format }, set: { write(format: $0) }))
-                        .textFieldStyle(.roundedBorder).font(.system(.body, design: .monospaced)).frame(width: 100)
-                        .help("One number: %.0f (no decimals), %.1f (one), %d (whole number), %g (as needed), with words around it, e.g. %.0f kg")
-                    Text("→ \(str(x52_format_example(format, 1234.5)))").font(.system(.callout, design: .monospaced))
-                        .foregroundStyle(.secondary).lineLimit(1)
-                        .help("What the format makes of 1234.5")
-                    Spacer(minLength: 0)
-                } else {
+            if kind == 1 {
+                // A value row: label and format here, the dataref gets a whole line below. In a narrow column the
+                // label and format take a line of their own, so no word is broken.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        kindPicker(kind)
+                        valueFields(label)
+                        Spacer(minLength: 0)
+                        moveButtons
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
+                            kindPicker(kind)
+                            Spacer(minLength: 0)
+                            moveButtons
+                        }
+                        HStack(spacing: 8) {
+                            valueFields(label)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+            } else {
+                HStack(spacing: 8) {
+                    kindPicker(kind)
                     TextField(kind == 0 ? "words, up to 15 characters show" : "label", text: label)
                         .textFieldStyle(.roundedBorder)
+                    moveButtons
                 }
-                Button { x52_row_move(p, r, -1); m.tick() } label: { Image(systemName: "chevron.up") }
-                    .disabled(row == 0).help("Move up")
-                Button { x52_row_move(p, r, 1); m.tick() } label: { Image(systemName: "chevron.down") }
-                    .disabled(row >= Int(x52_row_count(p)) - 1).help("Move down")
-                Button { x52_row_remove(p, r); m.tick() } label: { Image(systemName: "xmark") }.help("Remove this row")
             }
             if kind == 1 {
                 HStack(alignment: .top, spacing: 8) {
@@ -2843,6 +3352,23 @@ struct PageRowEditor: View {
 struct PageDetail: View {
     @ObservedObject var m: Model
     let page: Int
+    @ViewBuilder private func opensFrom(_ parent: String) -> some View {
+        Text("Opens from").frame(width: 90, alignment: .leading)
+        Picker("", selection: Binding(get: { parent }, set: {
+            m.pageNote = x52_page_set(Int32(page), str(x52_page_title(Int32(page))), $0) == 0 ? "That page is inside this one: a page cannot open itself." : ""
+            m.tick()
+        })) {
+            Text("The left wheel (top level)").tag("")
+            ForEach(pageOutline().map { $0.0 }.filter { $0 != page }, id: \.self) { i in
+                Text("Inside “\(pageName(i))”").tag(str(x52_page_id(Int32(i))))
+            }
+        }
+        .labelsHidden().frame(width: 260)
+    }
+    private func opensNote(_ parent: String) -> some View {
+        Text(parent.isEmpty ? "The left wheel reaches it; its place is set in the list on the left." : "Only a link row on that page opens it.")
+            .font(.caption).foregroundStyle(.secondary)
+    }
     var body: some View {
         let p = Int32(page)
         let id = str(x52_page_id(p))
@@ -2857,20 +3383,16 @@ struct PageDetail: View {
                 Text("id \(id)").font(.caption).foregroundStyle(.secondary)
                     .help("How the profile file and link rows name this page. It stays the same when you rename the page.")
             }
-            HStack {
-                Text("Opens from").frame(width: 90, alignment: .leading)
-                Picker("", selection: Binding(get: { parent }, set: {
-                    m.pageNote = x52_page_set(p, str(x52_page_title(p)), $0) == 0 ? "That page is inside this one: a page cannot open itself." : ""
-                    m.tick()
-                })) {
-                    Text("The left wheel (top level)").tag("")
-                    ForEach(pageOutline().map { $0.0 }.filter { $0 != page }, id: \.self) { i in
-                        Text("Inside “\(pageName(i))”").tag(str(x52_page_id(Int32(i))))
-                    }
+            // The words about it beside the picker, or under it in a narrow column.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    opensFrom(parent)
+                    opensNote(parent).fixedSize()
                 }
-                .labelsHidden().frame(width: 260)
-                Text(parent.isEmpty ? "The left wheel reaches it; its place is set in the list on the left." : "Only a link row on that page opens it.")
-                    .font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack { opensFrom(parent) }
+                    opensNote(parent).padding(.leading, 98)
+                }
             }
             if !m.pageNote.isEmpty { Text(m.pageNote).foregroundStyle(.orange) }
             Divider()
@@ -2963,6 +3485,7 @@ struct PagesTab: View {
                 Text("Side by side: COM 1+2, NAV 1+2, ADF 1+2").tag(1)
             }
             .pickerStyle(.radioGroup)
+            .skinCard()
             HStack(spacing: 10) {
                 Button("Open pages editor...") { m.openPagesEditor() }.keyboardShortcut(.defaultAction)
                 RestorePagesButton(m: m)
@@ -2973,6 +3496,7 @@ struct PagesTab: View {
                 PagePreview(m: m)
             }
             .frame(maxHeight: .infinity, alignment: .top)
+            .skinCard()
         }
     }
 }
@@ -2997,6 +3521,7 @@ struct PagesEditor: View {
                     PageListButtons(m: m)
                 }
                 .frame(width: 210)
+                .modifier(SkinPane(m: m))
                 Divider()
                 Group {
                     if m.pageSel.hasPrefix("#") {
@@ -3009,16 +3534,18 @@ struct PagesEditor: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .modifier(SkinPane(m: m))
                 Divider()
                 VStack(alignment: .leading, spacing: 12) {
                     PagePreview(m: m)
                     PageSource(m: m)
                 }
                 .frame(width: 250)
+                .modifier(SkinPane(m: m))
             }
         }
         .padding(16)
-        .frame(minWidth: 980, minHeight: 560)
+        .frame(minWidth: 1020, minHeight: 580)
         .onAppear { if pageIndex(m.pageSel) < 0 { m.pageSel = pageOutline().first.map { str(x52_page_id(Int32($0.0))) } ?? "" } }
     }
 }
@@ -3052,25 +3579,11 @@ struct PageSource: View {
 // MARK: - Window
 
 let tabList: [(Int, String)] = [(6, "Buttons"), (0, "Lights"), (1, "Live lights"), (2, "Alarms"), (3, "Screen & clock"),
-                                (8, "Pages"), (5, "Master & brightness"), (7, "Axes"), (4, "Test")]
+                                (8, "Pages"), (5, "Master & brightness"), (7, "Axes"), (4, "Test"), (9, "Skins")]
 
 // Basic shows fewer tabs, in the same order.
 func visibleTabs(_ advanced: Bool) -> [(Int, String)] {
-    advanced ? tabList : tabList.filter { [6, 0, 2, 3, 7, 4].contains($0.0) }
-}
-
-// Basic says when the profile in use has something it hides, so nothing acts unseen.
-struct AdvancedNotice: View {
-    @ObservedObject var m: Model
-    let text: String
-    var body: some View {
-        HStack(spacing: 6) {
-            Text("\(text)  ·").foregroundStyle(.secondary)
-            Button("Show") { m.setAdvanced(true) }
-                .buttonStyle(.link).help("Switches to the Advanced view")
-        }
-        .font(.callout)
-    }
+    advanced ? tabList : tabList.filter { [6, 0, 2, 3, 7, 4, 9].contains($0.0) }
 }
 
 // A short show on the stick: lights, colours and the screen. Stop ends it early.
@@ -3085,151 +3598,6 @@ struct DemoButton: View {
         .help(m.pluginActive ? "The Demo is not available while X-Plane drives the stick."
               : !m.connected ? "Connect the stick to see the Demo."
               : "See what the stick can do: lights, colours and the screen, for a few seconds. Your profile is not changed.")
-    }
-}
-
-struct SettingsView: View {
-    @ObservedObject var m: Model
-    // The folder paths: always in Advanced, and in Basic only while X-Plane (or its command list) is not found.
-    private var showFolders: Bool { m.advanced || m.xplane.isEmpty || x52_catalog_size(0) == 0 }
-    private func stepTab(_ d: Int) {
-        let tabs = visibleTabs(m.advanced)
-        guard let i = tabs.firstIndex(where: { $0.0 == m.tab }) else { return }
-        m.tab = tabs[max(0, min(tabs.count - 1, i + d))].0
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SearchBar(m: m)
-            HStack {
-                Button {   // the switch for the X-Plane plugin: green on, red off
-                    x52_set_plugin_enabled(m.pluginEnabled ? 0 : 1)
-                    m.tick()
-                } label: {
-                    HStack(spacing: 6) {
-                        Circle().fill(m.pluginEnabled ? Color.green : Color.red).frame(width: 9, height: 9)
-                        Text(m.pluginEnabled ? "Plugin on" : "Plugin off")
-                    }
-                }
-                .help("Switches the X-Plane plugin on or off. Off: the plugin does nothing in X-Plane, and X-Plane's own Joystick settings are in charge. Takes effect within a second and is kept until you switch it back on.")
-                Divider().frame(height: 14)
-                Circle().fill(m.pluginActive ? Color.blue : m.connected ? Color.green : Color.gray).frame(width: 9, height: 9)
-                Text(m.statusText).lineLimit(1).truncationMode(.middle).help(m.statusText)
-                DemoButton(m: m)
-                Spacer()
-                if !m.lastDeleted.isEmpty {
-                    Button("Undo delete") { m.undoDelete() }
-                        .help("Brings back “\(profileTitle(m.lastDeleted))”")
-                }
-                UndoRedoButtons(m: m)
-                Picker("View", selection: Binding(get: { m.advanced }, set: { m.setAdvanced($0) })) {
-                    Text("Basic").tag(false)
-                    Text("Advanced").tag(true)
-                }
-                .labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityLabel("View")
-                .help("Basic shows the everyday settings, Advanced shows everything. Your profiles are not changed.")
-                ProfilePicker(m: m) { m.select($0) }
-                    .frame(minWidth: 200, maxWidth: 280)
-                Menu {
-                    Button("New blank profile...") { m.newBlank() }
-                    Button("Save as new profile...") { x52_copy_ask(); m.tick() }
-                    Divider()
-                    Button("Export Current Template...") { m.exportManual() }
-                        .help("Fills the manual template with the profile in use and saves it as a Word file (for a PDF, use Save as PDF in Word)")
-                    Button("Save a Built-In Template Blank Copy...") { m.saveBuiltInTemplateCopy() }
-                        .help("Saves a blank copy of the built-in template, to open in Word and make a template of your own from")
-                    Button("Choose Custom Template...") { m.chooseManualTemplate() }
-                        .help("Uses a Word template of your own when you export the manual")
-                    if !m.customTemplate.isEmpty {
-                        Button("Use the Built-In Template") { m.useBuiltInTemplate() }
-                            .help("Goes back to the template that comes with the app")
-                    }
-                    Divider()
-                    Button("Delete this profile...") { m.deleteCurrent() }.disabled(!m.canDelete)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .menuStyle(.borderlessButton).fixedSize()
-                .help(m.canDelete ? "New, copy or delete a profile, or export its manual (Export Current Template)" : "New or copy a profile, or export its manual with Export Current Template (Default and ready-made profiles are never deleted)")
-            }
-            .zIndex(1)
-            StatusStrip(m: m, pluginNote: true)
-            // A scrolling strip of tabs, so a narrow window never hides some behind a ">>" menu.
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(Array(visibleTabs(m.advanced).enumerated()), id: \.element.0) { n, entry in
-                        let on = m.tab == entry.0
-                        Button { m.tab = entry.0 } label: {
-                            Text(entry.1).lineLimit(1).padding(.horizontal, 12).frame(height: 26)
-                                .background(on ? Color.accentColor : Color.secondary.opacity(0.15))
-                                .foregroundStyle(on ? Color.white : Color.primary)
-                                .clipShape(RoundedRectangle(cornerRadius: 6))
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).insideStop()
-                        .keyboardShortcut(KeyEquivalent(Character(String(n + 1))), modifiers: .command)
-                        .help("\(entry.1) (Command-\(n + 1))")
-                    }
-                }
-                .arrowKeys(left: { stepTab(-1) }, right: { stepTab(1) })
-            }
-            if !m.advanced {
-                let used = Int(x52_hidden_tabs())
-                let names = tabList.filter { used & (1 << $0.0) != 0 }.map { $0.1 }
-                if !names.isEmpty { AdvancedNotice(m: m, text: "In Advanced: " + names.joined(separator: ", ")) }
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                if !m.advanced && x52_hidden_settings(Int32(m.tab)) != 0 {
-                    AdvancedNotice(m: m, text: "Advanced settings in use")
-                }
-                switch m.tab {
-                case 6: ButtonsTab(m: m)
-                case 0: LightsTab(m: m)
-                case 1: LiveTab(m: m)
-                case 2: AlarmsTab(m: m)
-                case 3: ScreenTab(m: m)
-                case 5: MasterTab(m: m)
-                case 7: AxesTab(m: m)
-                case 8: PagesTab(m: m)
-                default: TestTab(m: m)
-                }
-            }
-            .padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.25)))
-            HStack {
-                if m.xplane.isEmpty {
-                    Text("X-Plane 12 was not found. Choose its folder to install the plugin.")
-                        .font(.caption).foregroundStyle(.orange)
-                } else {
-                    if showFolders {
-                        Text("X-Plane: \(m.xplane)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            .truncationMode(.head).help("The X-Plane 12 folder in use")
-                    }
-                    Text(m.pluginState == 2 ? "Plugin installed" : m.pluginState == 1 ? "Plugin out of date" : "Plugin not installed")
-                        .font(.caption).foregroundStyle(m.pluginState == 2 ? Color.green : Color.orange)
-                    if m.pluginState != 2 {
-                        Button(m.pluginState == 1 ? "Update plugin" : "Install plugin") { m.installPlugin() }
-                            .controlSize(.small)
-                    }
-                }
-                Spacer()
-            }
-            if !m.pluginMessage.isEmpty {
-                Text(m.pluginMessage).font(.caption).fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                if showFolders {
-                    Text(m.folder).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
-                        .help("Where the profiles are saved")
-                }
-                Spacer()
-                Button("Open guides") { m.openGuides() }.controlSize(.small)
-                    .help("The folder with the manual and the button maps (Documents/X52 Pro)")
-                if showFolders { Button("X-Plane folder...") { m.chooseXPlaneFolder() }.controlSize(.small) }
-            }
-        }
-        .padding(16)
-        .frame(minWidth: 900, maxWidth: .infinity, minHeight: 600, maxHeight: .infinity)
-        .overlay { if m.searchOpen { SearchPanel(m: m) } }
     }
 }
 
@@ -3324,6 +3692,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var newRelease: UpdateCheck.Release?
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        FocusGlow.shared.start()
+        // Escape in a Home Base page goes back to the board.
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53, let self = self, let w = event.window, w === self.window,
+                  self.model.skin.layout == "home", !self.model.overview, !self.model.searchOpen,
+                  !(w.firstResponder is NSTextView), w.attachedSheet == nil else { return event }
+            self.model.showOverview()
+            return nil
+        }
+        // Escape closes the pages editor and the calibration (in a text being typed it keeps its usual meaning). A
+        // calibration closed half way changes nothing.
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53, let w = event.window, w === self?.pagesWindow || w === self?.calibrationWindow,
+                  !(w.firstResponder is NSTextView), w.attachedSheet == nil else { return event }
+            w.performClose(nil)
+            return nil
+        }
         model.start()
         model.openPagesEditor = { [weak self] in self?.openPagesEditor() }
         model.openCalibration = { [weak self] in self?.openCalibration() }
@@ -3352,18 +3737,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         menu.addItem(updateLine)
         autoUpdateLine.target = self
         menu.addItem(autoUpdateLine)
+        menu.addItem(withTitle: "Report a bug or give feedback...", action: #selector(reportFeedback), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Open settings...", action: #selector(openSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Open pages editor...", action: #selector(openPagesEditor), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Calibrate stick...", action: #selector(openCalibration), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Open guides", action: #selector(openGuides), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Setup...", action: #selector(openSetup), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Use the Classic skin", action: #selector(useClassicSkin), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Uninstall X52 Pro...", action: #selector(openUninstall), keyEquivalent: "").target = self
         loginLine.target = self
         menu.addItem(loginLine)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit X52 Pro", action: #selector(quit), keyEquivalent: "q").target = self
         installEditMenu()
+        // Shown, hidden, minimised, covered or uncovered: the refresh pace follows.
+        for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification,
+                     NSWindow.didDeminiaturizeNotification, NSApplication.didHideNotification, NSApplication.didUnhideNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                DispatchQueue.main.async { self?.model.sightChanged() }
+            }
+        }
         // After the window has gone, see whether any is left.
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] _ in
             DispatchQueue.main.async { self?.leaveDockIfNoWindow() }
@@ -3473,6 +3867,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         windows.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowItem.submenu = windows
         NSApp.windowsMenu = windows
+
+        let helpItem = NSMenuItem()
+        main.addItem(helpItem)
+        let help = NSMenu(title: "Help")
+        help.addItem(withTitle: "Report a Bug or Give Feedback...", action: #selector(reportFeedback), keyEquivalent: "").target = self
+        helpItem.submenu = help
+        NSApp.helpMenu = help
         NSApp.mainMenu = main
     }
 
@@ -3518,6 +3919,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        model.tick()   // the window may be hidden and refreshed only now and then
         statusLine.title = model.statusText
         model.loginItem = SMAppService.mainApp.status == .enabled
         loginLine.state = model.loginItem ? .on : .off
@@ -3539,17 +3941,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         model.snapshotMode = true
         model.setAdvanced(!CommandLine.arguments.contains("--basic"))
         if let p = profile { model.select(p) }
+        // `--skin <folder>` draws that skin (without keeping the choice), `--size 1440x900` at that size.
+        func option(_ name: String) -> String? {
+            CommandLine.arguments.firstIndex(of: name).flatMap { i in i + 1 < CommandLine.arguments.count ? CommandLine.arguments[i + 1] : nil }
+        }
+        model.skinFolder = option("--skin") ?? "Classic"
+        model.look = option("--look") ?? ""
+        let asked = (option("--size") ?? "").split(separator: "x").compactMap { Double($0) }
         openSettings()
-        window?.setContentSize(NSSize(width: 960, height: 800))
+        window?.setFrameAutosaveName("")   // the pictures do not move the user's window
+        model.reloadSkins()
+        model.applySkin()   // the skin and look asked for, whatever was applied at the start
+        let width = asked.count == 2 ? asked[0] : max(960, model.skin.minimum.width)
+        let height = asked.count == 2 ? asked[1] : max(800, model.skin.minimum.height)
+        window?.setContentSize(NSSize(width: width, height: height))
+        if model.skin.hasHome {
+            model.overview = true
+        }
         let all: [(String, Int)] = [("buttons", 6), ("lights", 0), ("live-lights", 1), ("alarms", 2), ("screen", 3),
-                                    ("pages", 8), ("master", 5), ("axes", 7), ("test", 4)]
+                                    ("pages", 8), ("master", 5), ("axes", 7), ("test", 4), ("skins", 9)]
         let shots = all.filter { shot in visibleTabs(model.advanced).contains { $0.0 == shot.1 } }
         var n = 0
+        var overviewDrawn = !model.skin.hasHome
         func next() {
-            if n < shots.count {
+            if !overviewDrawn {
+                overviewDrawn = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [self] in draw(window, to: dir + "/overview.png"); next() }
+            } else if n < shots.count {
                 let (name, tab) = shots[n]; n += 1
-                model.tab = tab
-                window?.setContentSize(NSSize(width: 960, height: tab == 7 ? 1000 : 800))   // Axes is taller than the rest
+                model.open(tab)
+                // Axes is taller than the rest
+                window?.setContentSize(NSSize(width: width, height: tab == 7 && asked.count != 2 ? max(1000, height) : height))
                 if tab == 6 { model.btn = 4; model.btnLayer = 1 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [self] in
                     draw(window, to: dir + "/" + name + ".png"); next()
@@ -3582,14 +4004,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                     draw(setupWindow, to: dir + "/setup-\(step + 1).png"); next()
                 }
             } else {
-                if let v = model.viewAtLaunch { UserDefaults.standard.set(v, forKey: "advancedView") }
-                else { UserDefaults.standard.removeObject(forKey: "advancedView") }
                 if let s = saved { UserDefaults.standard.set(s, forKey: "profileKey") }
                 else { UserDefaults.standard.removeObject(forKey: "profileKey") }
                 NSApp.terminate(nil)
             }
         }
         next()
+    }
+
+    /// A new issue on GitHub, in the browser, with the two versions written in; the person writes and sends it there.
+    @objc func reportFeedback() {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let macos = "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
+        if let page = URL(string: str(x52_feedback_url(appVersion, macos))) { NSWorkspace.shared.open(page) }
     }
 
     @objc func showAbout() {
@@ -3685,19 +4112,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion)"
-            w.contentView = NSHostingView(rootView: SettingsView(m: model))
+            w.contentView = NSHostingView(rootView: SettingsView(m: model).modifier(QuietFocus()))
             w.isReleasedWhenClosed = false
             w.setContentSize(NSSize(width: 900, height: 720))
             w.contentMinSize = NSSize(width: 900, height: 600)
             w.setFrameAutosaveName("X52ProSettings")   // comes back where it was left
             if !w.setFrameUsingName("X52ProSettings") { w.center() }
             window = w
+            fitWindow()
         }
         showInDock()
         NSApp.unhide(nil)   // it may be hidden (Command+H)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
+
+    /// Keeps the window at least as large as the skin's layout needs, and on the screen.
+    func fitWindow() {
+        guard let w = window else { return }
+        // The title bar names the skin beside the app. Navigator and Hangar draw their own top and name it there.
+        w.title = "X52 Pro \(appVersion) · \(model.skin.name)"
+        let area = (w.screen ?? NSScreen.main)?.visibleFrame ?? w.frame
+        // Navigator and Hangar reach the top of the window, where the title bar otherwise is; in a see-through skin
+        // the backdrop does, under a title bar that stays.
+        let open = model.skin.reachesTop
+        let under = open || !model.skin.seeThrough.isEmpty
+        if w.styleMask.contains(.fullSizeContentView) != under || (w.titleVisibility == .hidden) != open {
+            let before = w.frame
+            if under { w.styleMask.insert(.fullSizeContentView) } else { w.styleMask.remove(.fullSizeContentView) }
+            w.titlebarAppearsTransparent = under
+            w.titleVisibility = open ? .hidden : .visible
+            // The window stays as large as it was (macOS would keep the content's size and so change the window's).
+            w.setFrame(before, display: true)
+        }
+        var least = model.skin.minimum
+        // A title bar the content runs under takes its height from the content's smallest size.
+        if under && !open { least.height += w.frame.height - w.contentLayoutRect.height }
+        w.contentMinSize = NSSize(width: least.width, height: least.height)
+        let now = w.contentRect(forFrameRect: w.frame).size
+        guard now.width < least.width || now.height < least.height else { return }
+        var frame = w.frameRect(forContentRect: NSRect(origin: .zero, size: NSSize(width: max(now.width, least.width),
+                                                                                   height: max(now.height, least.height))))
+        frame.origin = NSPoint(x: max(area.minX, min(w.frame.minX, area.maxX - frame.width)),
+                               y: max(area.minY, min(w.frame.maxY - frame.height, area.maxY - frame.height)))
+        w.setFrame(frame, display: true)
+    }
+
+    @objc func useClassicSkin() { model.chooseSkin("Classic") }
 
     var setupWindow: NSWindow?
     let setupState = SetupState()
@@ -3707,7 +4168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion): Setup"
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: SetupView(m: model, s: setupState, close: { [weak self] in self?.setupWindow?.close() }))
+            w.contentView = NSHostingView(rootView: SetupView(m: model, s: setupState, close: { [weak self] in self?.setupWindow?.close() }).modifier(QuietFocus()))
             w.setContentSize(NSSize(width: 580, height: 480))
             w.center()
             setupWindow = w
@@ -3731,7 +4192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let view = UninstallView(m: model, s: uninstallState, closeOthers: { [weak self] in
                 for other in [self?.window, self?.pagesWindow, self?.calibrationWindow, self?.setupWindow, self?.searchHelpWindow] { other?.close() }
             }, close: { [weak self] in self?.uninstallWindow?.close() })
-            w.contentView = NSHostingView(rootView: view)
+            w.contentView = NSHostingView(rootView: view.modifier(QuietFocus()))
             w.setContentSize(NSSize(width: 620, height: 600))
             w.center()
             uninstallWindow = w
@@ -3757,7 +4218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                          backing: .buffered, defer: false)
         w.title = "X52 Pro \(appVersion): Search help"
         w.isReleasedWhenClosed = false
-        w.contentView = NSHostingView(rootView: SearchHelpView(m: model, close: { [weak self] in self?.searchHelpWindow?.close() }))
+        w.contentView = NSHostingView(rootView: SearchHelpView(m: model, close: { [weak self] in self?.searchHelpWindow?.close() }).modifier(QuietFocus()))
         w.setContentSize(NSSize(width: 680, height: 640))
         w.contentMinSize = NSSize(width: 620, height: 480)
         w.center()
@@ -3767,6 +4228,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         w.makeKeyAndOrderFront(nil)
     }
 
+    // The skins get a window of their own, so a choice shows at once in the settings window beside it.
+    var skinsWindow: NSWindow?
+    @objc func openSkinsWindow() {
+        if skinsWindow == nil {
+            let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                             backing: .buffered, defer: false)
+            w.title = "X52 Pro \(appVersion): Skins"
+            w.contentView = NSHostingView(rootView: SkinsTab(m: model, close: { [weak self] in self?.skinsWindow?.close() })
+                .padding(20).modifier(SkinnedWindow(m: model)).modifier(QuietFocus()))
+            w.isReleasedWhenClosed = false
+            w.setContentSize(NSSize(width: 980, height: 720))
+            w.contentMinSize = NSSize(width: 700, height: 480)
+            w.setFrameAutosaveName("X52ProSkins")
+            if !w.setFrameUsingName("X52ProSkins") { w.center() }
+            skinsWindow = w
+        }
+        showInDock()
+        NSApp.activate(ignoringOtherApps: true)
+        skinsWindow?.makeKeyAndOrderFront(nil)
+    }
+
     // The pages editor gets a window of its own: there is a lot to see side by side.
     var pagesWindow: NSWindow?
     @objc func openPagesEditor() {
@@ -3774,10 +4256,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion): Pages"
-            w.contentView = NSHostingView(rootView: PagesEditor(m: model))
+            w.contentView = NSHostingView(rootView: PagesEditor(m: model).modifier(SkinnedWindow(m: model)).modifier(QuietFocus()))
             w.isReleasedWhenClosed = false
             w.setContentSize(NSSize(width: 1320, height: 760))
-            w.contentMinSize = NSSize(width: 980, height: 560)
+            w.contentMinSize = NSSize(width: 1020, height: 580)
             w.setFrameAutosaveName("X52ProPages")
             if !w.setFrameUsingName("X52ProPages") { w.center() }
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
@@ -3801,7 +4283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                              backing: .buffered, defer: false)
             w.title = "X52 Pro \(appVersion): Calibrate stick"
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: CalibrationWizard(m: model, close: { [weak self] in self?.calibrationWindow?.close() }))
+            w.contentView = NSHostingView(rootView: CalibrationWizard(m: model, close: { [weak self] in self?.calibrationWindow?.close() }).modifier(SkinnedWindow(m: model)).modifier(QuietFocus()))
             w.setContentSize(NSSize(width: 600, height: 700))
             w.center()
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
@@ -3838,3 +4320,105 @@ let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.accessory)
 app.run()
+
+/// A thin bar filled to a value from 0 to 1. Drawn, not a system progress indicator, so a page of them opens quickly.
+struct LevelBar: View {
+    let value: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.12))
+                Capsule().fill(.tint).frame(width: g.size.width * max(0, min(1, value)))
+            }
+        }
+        .frame(height: 6)
+        .accessibilityElement()
+        .accessibilityValue("\(Int((value * 100).rounded())) %")
+    }
+}
+
+/// A stepper drawn by the app: a label and the two arrows of a macOS stepper. It works like the system one (click an
+/// arrow, hold it to repeat, Up and Down with the keyboard, VoiceOver adjusts it) but is much quicker to build, so a
+/// page with many of them opens without a pause (#196).
+struct QuickStepper: View {
+    let label: String
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    var step = 1
+    @Environment(\.isEnabled) private var enabled
+    @StateObject private var press = StepperPress()
+    init(_ label: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1) {
+        self.label = label
+        self._value = value
+        self.range = range
+        self.step = step
+    }
+    private func bump(_ up: Bool) {
+        let next = min(range.upperBound, max(range.lowerBound, value + (up ? step : -step)))
+        if next != value { value = next }
+    }
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(label).lineLimit(1)
+            arrows
+        }
+        .opacity(enabled ? 1 : 0.45)
+        .arrowKeys(up: { bump(true) }, down: { bump(false) })
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityAdjustableAction { way in
+            switch way {
+            case .increment: bump(true)
+            case .decrement: bump(false)
+            @unknown default: break
+            }
+        }
+    }
+    private var arrows: some View {
+        let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+        return VStack(spacing: 0) {
+            half(up: true)
+            Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 0.5)
+            half(up: false)
+        }
+        .frame(width: 13, height: 22)
+        .background(shape.fill(Color(nsColor: .controlColor)))
+        .overlay(shape.strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.5))
+        .clipShape(shape)
+        .shadow(color: .black.opacity(0.12), radius: 0.5, y: 0.5)
+        .contentShape(shape)
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { g in
+                guard enabled, press.up == nil else { return }
+                let up = g.startLocation.y < 11
+                press.begin(up: up) { bump(up) }
+            }
+            .onEnded { _ in press.end() })
+    }
+    private func half(up: Bool) -> some View {
+        Image(systemName: up ? "chevron.up" : "chevron.down")
+            .font(.system(size: 6.5, weight: .bold))
+            .foregroundStyle(Color.primary.opacity(0.75))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(press.up == up ? Color.primary.opacity(0.15) : Color.clear)
+    }
+}
+
+/// A held stepper arrow: one step at once, then repeated steps after a moment, as the system stepper does.
+final class StepperPress: ObservableObject {
+    @Published var up: Bool? = nil
+    private var timer: Timer?
+    func begin(up: Bool, step: @escaping () -> Void) {
+        self.up = up
+        step()
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
+            self?.timer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { _ in step() }
+        }
+    }
+    func end() {
+        timer?.invalidate()
+        timer = nil
+        up = nil
+    }
+}
