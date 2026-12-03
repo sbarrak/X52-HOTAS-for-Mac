@@ -39,40 +39,25 @@ A plugin and a menu bar app. Free and open source.
 
 ## What you get
 
-A fully working X52 Pro on your Mac, and plenty more to enjoy:
+You own a great HOTAS, and now your Mac can make the most of it. X52 Pro brings your stick and throttle to life in
+X-Plane 12: every button, every light and the little screen, set up the way you like to fly. It is free, open source,
+and ready for your aircraft from the first flight. Here are 15 things to enjoy:
 
-**Your stick, your way**
-
-- **Up to six jobs per button.** Three modes on the dial, doubled by the pinkie switch.
-- **A pinkie that changes the lights too.** Hold it for a second set of buttons and light colours.
-- **Any X-Plane command, dataref or keystroke** on a button. You can also import the buttons X-Plane already has on your stick.
-- **Macros** that run several commands and keystrokes in a row, with waits between them.
-- **Tap, hold and let go** can each do something different.
-- **Smooth axes.** Dead zones, curves and guided calibration, and dials that can drive the speed brake, zoom or trim.
-
-**A stick that talks back**
-
-- **Live lights** that follow the sim: red while the parking brake is on, green when it is off. Rules can combine tests with AND, OR and NOT.
-- **Alarms** that blink or alternate colours: stall, gear unsafe, low fuel, overspeed, autopilot disconnect, engine fire or any dataref you choose.
-- **A cockpit panel on the stick's screen:** COM, NAV, ADF, DME, transponder, autopilot and OBS pages, driven by the two wheels.
-- **Your own screen pages** with live values, built in an editor with a live preview.
-- **Three clocks, a stopwatch and brightness controls**, right on the stick.
-
-**An app you will enjoy opening**
-
-- **Eight skins**, from see-through glass to a Mac-style sidebar, a hangar workbench and camouflage. Light or dark where the skin allows. (Crystal needs macOS 26 or newer.)
-- **A live Home page** in every skin but Classic, showing your stick as you use it.
-- **Military mode:** a head-up display with a missile, cannon and bomb that flash when you press the button that fires them.
-- **Program buttons on a picture** of your stick and throttle, using X-Plane's own photos (every skin but Classic).
-- **Find anything with Command-K**, and choose the Basic or Advanced view.
-
-**Ready when you are**
-
-- **Ready-made profiles** for the aircraft that come with X-Plane 12, each with a printable map. They are never overwritten: your edits are saved as your own copies.
-- **Switch profiles from the stick**, or let X-Plane pick the one for your aircraft.
-- **Clutch safe mode:** hold the clutch and buttons only show their names, so you can explore without triggering anything.
-- **Program inside X-Plane or from the menu bar**, with the sim closed.
-- **Plain text profiles** you can read, edit, copy and share.
+- 🕹️ **Up to six jobs per button**, with the three-position mode dial and the pinkie switch.
+- ⚡ **Any X-Plane command, dataref or keystroke** on a button, or import the buttons X-Plane already has on your stick.
+- 🔁 **Macros** that run several commands and keystrokes in a row, with waits between them.
+- 👆 **Tap, hold and let go** can each do something different.
+- 💡 **Live lights** that follow the sim: red while the parking brake is on, green when it is off.
+- 🚨 **Flashing alarms** for stall, unsafe gear, low fuel, overspeed, autopilot disconnect and more.
+- 📟 **A cockpit panel on the stick's screen:** radios, transponder, autopilot and more, driven by the two wheels.
+- 📝 **Your own screen pages** with live flight data, built in an editor with a live preview.
+- ✈️ **Ready-made profiles** for the aircraft that come with X-Plane 12, each with a printable map of the stick.
+- 🎨 **Eight skins**, from see-through glass to a hangar workbench and camouflage.
+- 🏠 **A live Home page** in every skin but Classic, showing what your stick is doing.
+- 🎯 **Military mode**, with a missile, cannon and bomb that flash when you fire them from the stick.
+- 🖼️ **Program on a picture** of your stick and throttle, and find anything with Command-K.
+- 🎚️ **Smooth, precise axes** with dead zones, curves and guided calibration.
+- 🔒 **Clutch safe mode:** explore your buttons by name without triggering anything.
 
 ## Install
 
