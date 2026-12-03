@@ -89,15 +89,19 @@ private struct MilitaryBanner: View {
         .modifier(MilitaryCard())
     }
 
-    /// The time at Greenwich (it opens Screen & clock), the screen's brightness, Calibrate, Demo and Program buttons.
+    /// The time and date at Greenwich (they open Screen & clock), the screen's brightness, the calibration's state,
+    /// Calibrate, Demo and Program buttons.
     private var side: some View {
         let brightness = max(0, min(127, m.get("mfd_brightness")))
-        return VStack(spacing: 6) {
+        let calibration = str(x52_calibration()).split(separator: "\n").first.map(String.init) ?? ""
+        let calibrated = calibration.isEmpty || calibration.hasPrefix("Not calibrated") ? "Not calibrated yet." : calibration
+        return VStack(spacing: 4) {
             Button { m.open(3) } label: {
                 TimelineView(.periodic(from: .now, by: 1)) { clock in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(gmt(clock.date, "HH:mm")).font(HUD.font(24, .bold)).foregroundStyle(HUD.green)
-                        Text("GMT").font(HUD.font(11)).foregroundStyle(.secondary)
+                        Text("GMT · " + gmt(clock.date, ["dd-MM-yy", "MM-dd-yy", "yy-MM-dd"][max(0, min(2, m.get("date_format")))]))
+                            .font(HUD.font(11)).foregroundStyle(.secondary).fixedSize()
                     }
                 }
                 .contentShape(Rectangle())
@@ -111,9 +115,11 @@ private struct MilitaryBanner: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Screen brightness \(brightness * 100 / 127) percent")
+            Text(calibrated).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                .help(calibrated)
             HStack(spacing: 8) {
                 Button("Calibrate...") { m.openCalibration() }
-                    .help(str(x52_calibration()).split(separator: "\n").first.map(String.init) ?? "Calibrate the stick")
+                    .help("Calibrate the stick: guided, half a minute")
                 DemoButton(m: m)
             }
             Button { m.open(6) } label: { Text("Program buttons").frame(width: 170) }
@@ -134,7 +140,8 @@ private struct MilitaryBanner: View {
     }
 }
 
-/// The stick's position and the other analog controls, small.
+/// The stick's position and the other analog controls, small, with where each is in numbers. Pointing at one tells its
+/// dead zone and expo.
 private struct SmallAxesTile: View {
     @ObservedObject var m: Model
 
@@ -146,15 +153,39 @@ private struct SmallAxesTile: View {
     var body: some View {
         ControlCard(m: m, title: "Axes", page: 7, note: m.connected ? "" : "No stick") {
             HStack(spacing: 8) {
-                StickPad(x: percent(0x30), y: percent(0x31), colour: HUD.green)
-                    .frame(width: 66, height: 66)
+                VStack(spacing: 1) {
+                    StickPad(x: percent(0x30), y: percent(0x31), colour: HUD.green)
+                        .frame(width: 58, height: 58)
+                        .padding(.bottom, 2)
+                    said(percent(0x30), "L/R", "Left", "Right")
+                    said(percent(0x31), "F/B", "Fwd", "Back")
+                }
+                .frame(width: 66)
+                .contentShape(Rectangle())
+                .help(setting("Left / right", "roll") + "\n" + setting("Fwd / back", "pitch"))
                 VStack(spacing: 0) {
-                    ForEach([("Twist", 0x35), ("Thr", 0x32), ("Rot 1", 0x33), ("Rot 2", 0x34), ("Slider", 0x36)], id: \.1) { axis in
+                    // The rotaries and the slider have no dead zone or expo.
+                    ForEach([("Twist", 0x35, setting("Twist", "yaw")), ("Thr", 0x32, setting("Throttle", "throttle")),
+                             ("Rot 1", 0x33, "Rotary 1"), ("Rot 2", 0x34, "Rotary 2"), ("Slider", 0x36, "Slider")], id: \.1) { axis in
                         bar(axis.0, percent(axis.1)).frame(maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                            .help(axis.2)
                     }
                 }
             }
         }
+    }
+
+    private func setting(_ name: String, _ axis: String) -> String {
+        "\(name): dead zone \(m.get("axis_\(axis)_deadzone")) %, expo \(m.get("axis_\(axis)_expo")) %"
+    }
+
+    /// Where one of the stick's two directions is, in words: "Left 20 %", "L/R centre", or a dash without a stick.
+    private func said(_ value: Double?, _ both: String, _ low: String, _ high: String) -> some View {
+        let far = value.map { Int((abs($0 * 2 - 1) * 100).rounded()) }
+        let words = far.map { $0 == 0 ? "\(both) centre" : "\((value ?? 0) < 0.5 ? low : high) \($0) %" } ?? "\(both) –"
+        return Text(words).font(.caption2.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            .accessibilityHidden(true)   // the pad says both
     }
 
     private func bar(_ name: String, _ value: Double?) -> some View {
@@ -167,6 +198,8 @@ private struct SmallAxesTile: View {
                 }
             }
             .frame(height: 5)
+            Text(value.map { "\(Int($0 * 100))" } ?? "–").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .frame(width: 24, alignment: .trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
