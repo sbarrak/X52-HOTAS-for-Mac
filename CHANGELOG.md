@@ -3,6 +3,12 @@
 ## 2.0.0
 
 ### Fixed
+- **A dashed outline stayed on a skin that was not chosen (#201).** Symptom: in the Skins window, a dashed outline
+  stayed on the skin chosen before (say Crystal after clicking Glass Cockpit), and it showed even when only the mouse
+  was used. Cause: the outline is the arrow keys' place among the skin cards; it moved to the chosen skin only when
+  the cards first got keyboard focus, which a click keeps, and it was drawn whenever they had focus. Fix: a click puts
+  the place on the chosen card, and the outline shows only once Tab, an arrow key, Space or Return is used on the
+  cards. Fixed in 2.0.0.
 - **The page bar's shade bounced, jumped and doubled back (#196).** Symptom: in Crystal, Frost, Glass Cockpit and
   Military, the shade wobbled on its way to the clicked page and jumped when Axes was opened; going to or from a page
   with a long name (Master & brightness, Live lights) it first shifted the wrong way, and on arriving slid back by up

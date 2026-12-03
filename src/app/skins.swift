@@ -376,6 +376,18 @@ private struct AppearanceChooser: View {
     }
 }
 
+/// Whether a key was pressed a moment ago: focus arrives a little after the Tab that moved it, so the key event itself
+/// is gone by then.
+enum KeyPresses {
+    private static var last = 0.0
+    private static var monitor: Any?
+    static func watch() {
+        if monitor != nil { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in last = ProcessInfo.processInfo.systemUptime; return event }
+    }
+    static var recent: Bool { ProcessInfo.processInfo.systemUptime - last < 0.5 }
+}
+
 struct SkinsTab: View {
     @ObservedObject var m: Model
     var close: (() -> Void)? = nil   // in a window of its own: the button that closes it
@@ -411,9 +423,19 @@ struct SkinsTab: View {
                 // One Tab stop for the cards: the arrows move over them, Space or Return chooses (a choice changes the
                 // whole window, so the arrows only point).
                 .arrowKeys(left: { point(-1) }, right: { point(1) }, up: { point(-Self.columns) }, down: { point(Self.columns) },
-                           activate: { if let at = m.skins.first(where: { $0.folder == m.skinCursor }), at.error.isEmpty { m.chooseSkin(at.folder) } })
+                           activate: {
+                               m.skinCursorShown = true
+                               if let at = m.skins.first(where: { $0.folder == m.skinCursor }), at.error.isEmpty { m.chooseSkin(at.folder) }
+                           })
                 .focused($gridFocused)
-                .onChange(of: gridFocused) { now in if now { m.skinCursor = m.skin.folder } }
+                // The place starts on the chosen skin. It is outlined only when the keyboard brought it here (Tab), not
+                // when the window opened or a card was clicked: like other Mac apps, the mouse leaves no outline behind.
+                .onChange(of: gridFocused) { now in
+                    if now {
+                        m.skinCursor = m.skin.folder
+                        m.skinCursorShown = KeyPresses.recent
+                    }
+                }
                 HStack {
                     Button("Open skins folder") { m.openSkinsFolder() }
                     Button("Read the folder again") { m.reloadSkins() }
@@ -426,10 +448,11 @@ struct SkinsTab: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .onAppear { m.reloadSkins() }
+        .onAppear { m.reloadSkins(); KeyPresses.watch() }
     }
     /// Moves the arrow keys' place over the cards, one step or one row, and stays where it is at an edge.
     private func point(_ by: Int) {
+        m.skinCursorShown = true
         guard let from = m.skins.firstIndex(where: { $0.folder == m.skinCursor }) ?? m.skins.firstIndex(where: { $0.folder == m.skin.folder }) else { return }
         let to = from + by
         if m.skins.indices.contains(to) { m.skinCursor = m.skins[to].folder }
@@ -447,7 +470,12 @@ struct SkinsTab: View {
             : skin.layout == "workbench" ? Color(hue: 0.625, saturation: 0.21, brightness: 0.12)
             : Color(hue: hue, saturation: 0.4, brightness: 0.2)
         let ink = dark ? Color.white : Color.black
-        return Button { m.chooseSkin(skin.folder) } label: {
+        return Button {
+            // A click puts the arrow keys' place on the chosen card and hides its outline until the keys are used.
+            m.skinCursor = skin.folder
+            m.skinCursorShown = false
+            m.chooseSkin(skin.folder)
+        } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Text(skin.name).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
@@ -474,7 +502,7 @@ struct SkinsTab: View {
         .buttonStyle(.plain).insideStop()
         .disabled(!usable)
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
-            .opacity(gridFocused && m.skinCursor == skin.folder ? 1 : 0).allowsHitTesting(false))
+            .opacity(gridFocused && m.skinCursorShown && m.skinCursor == skin.folder ? 1 : 0).allowsHitTesting(false))
         .accessibilityLabel("\(skin.name). \(usable ? skin.summary : "Cannot be used")")
         .accessibilityAddTraits(chosen ? .isSelected : [])
         // The cog is beside the choice circle, for the skins that have settings.
