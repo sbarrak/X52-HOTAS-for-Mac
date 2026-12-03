@@ -275,7 +275,7 @@ private struct LiveColumn: View {
                             .foregroundStyle(m.mode == n ? Color.white : Color.secondary)
                             .frame(maxWidth: .infinity, minHeight: 22)
                             .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(m.mode == n ? Color.skinAccent : Color.primary.opacity(0.08)))
+                                .fill(m.mode == n ? Color.skinSelection : Color.primary.opacity(0.08)))
                     }
                 }
                 .accessibilityElement(children: .ignore).accessibilityLabel("Stick mode \(m.mode)")

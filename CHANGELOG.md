@@ -3,6 +3,16 @@
 ## 2.0.0
 
 ### Fixed
+- **Military: Auto, Light and Dark could hardly be read in the Skins window (#203).** Symptom: under **Appearance**
+  the three names almost vanished into the camouflage. Cause: the choice, which is off in Military (it is always dark),
+  was dimmed twice, once for being off and once more by the app, names included. Fix: only the pictures are dimmed; the
+  names are in the usual grey.
+  Fixed in 2.0.0.
+- **Chosen rows in lists were hard to read in Military and Hangar (#203).** Symptom: in the pages list (Pages page and
+  pages editor) the chosen row's white words could hardly be read, as could the highlighted group heading of the
+  profile list. Cause: the bar under them was the skin's colour, which is pale in those skins, as in the search (#189).
+  Fix: these bars, sub-pages and Navigator's mode chip included, use the search's deeper selection colour with white
+  words. Fixed in 2.0.0.
 - **A dashed outline stayed on a skin that was not chosen (#201).** Symptom: in the Skins window, a dashed outline
   stayed on the skin chosen before (say Crystal after clicking Glass Cockpit), and it showed even when only the mouse
   was used. Cause: the outline is the arrow keys' place among the skin cards; it moved to the chosen skin only when
