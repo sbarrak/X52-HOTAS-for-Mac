@@ -147,7 +147,9 @@ struct LampTile: View {
     var body: some View {
         let pressed = m.connected ? m.pressed : 0
         let spots = lampGroups.flatMap { $0.spots }
-        ControlCard(m: m, title: lightsTitle(m), page: 0, note: pressed > 0 ? pressedNote(pressed) : "") {
+        // On Military's display the heading with the pinkie leaves no room for the note; the lamp's ring still shows
+        // what is pressed.
+        ControlCard(m: m, title: lightsTitle(m), page: 0, note: pressed > 0 && !(HUD.on && m.shift) ? pressedNote(pressed) : "") {
             VStack(spacing: 0) {
                 ForEach(0..<3, id: \.self) { line in
                     HStack(spacing: 3) {

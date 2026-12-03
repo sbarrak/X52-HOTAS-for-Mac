@@ -3,6 +3,11 @@
 ## 2.0.0
 
 ### Fixed
+- **Military Home: the Lights box widened while the pinkie was held (#212).** Symptom: holding the pinkie switch made
+  the Lights box on Home wider. Cause: its heading gains "+ Pinkie", does not shorten, and no longer fit a fifth of
+  the row in a narrow window. Fix: on Home the box is always wide enough for that heading, and the other four share the
+  rest; in wide windows all five are alike. While the pinkie is held the box shows no "pressed" words (there is no
+  room for them); the lamp's ring still shows the button. Fixed in 2.0.0.
 - **The manual left Military out of the moving contour (#205).** Symptom: it named only Glass Cockpit, Crystal and
   Frost as the skins where the contour moves over the choices you click. Cause: the sentence was not updated when
   Military was added. Fix: Military is named too. Fixed in 2.0.0.

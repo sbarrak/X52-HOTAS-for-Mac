@@ -15,6 +15,8 @@ struct MilitaryHome: View {
     @ObservedObject var m: Model
 
     private let gap: CGFloat = 10
+    /// "Lights / M1 + Pinkie" in the display's capitals takes 222 points with its tile's edges.
+    private let lampsLeast: CGFloat = 232
 
     var body: some View {
         GeometryReader { space in
@@ -25,21 +27,24 @@ struct MilitaryHome: View {
             let tiles = max(162, min(240, (space.size.height * 0.29).rounded(.down)))
             let room = space.size.height - banner - tiles - 2 * gap
             let weapons = max(216, min((width * 0.21).rounded(.down), room))
-            let column = ((width - 4 * gap) / 5).rounded(.down)
+            // Lights is always wide enough for its heading with the pinkie, so it never changes width while the pinkie
+            // is held; the other four tiles share what is left. In a wide window all five are alike.
+            let lamps = max(lampsLeast, ((width - 4 * gap) / 5).rounded(.down))
+            let column = ((width - 4 * gap - lamps) / 4).rounded(.down)
             ScrollView {
                 VStack(spacing: gap) {
                     MilitaryBanner(m: m).frame(height: banner)
                     ArmamentPanel(m: m).frame(height: weapons)
                     HStack(spacing: gap) {
                         ModeCountsTile(m: m).frame(width: column)
-                        LampTile(m: m).frame(width: column)
+                        LampTile(m: m).frame(width: lamps)
                         AlarmLampsCard(m: m).frame(width: column)
                         SmallAxesTile(m: m).frame(width: column)
                         HeldTile(m: m).frame(width: column)
                     }
                     .frame(height: tiles)
                 }
-                .frame(width: 5 * column + 4 * gap)
+                .frame(width: 4 * column + lamps + 4 * gap)
                 .frame(maxWidth: .infinity, minHeight: space.size.height)
             }
         }
