@@ -3,12 +3,14 @@
 ## 2.0.0
 
 ### Fixed
-- **The page bar's shade bounced and jumped (#196).** Symptom: in Crystal, Frost, Glass Cockpit and Military, the
-  shade wobbled on its way to the clicked page, and jumped when Axes was opened. Cause: while the bar's buttons opened
-  and closed, the shade was given their position at every frame of that movement and started a new glide each time,
-  and the page left began to close while the shade was still travelling, moving its target. Fix: the shade is told
-  only where a button ends up, the steps come one after the other (the page opens its name, the shade glides, then
-  the page left closes), and when a button beside it moves the shade follows on the same curve. Fixed in 2.0.0.
+- **The page bar's shade bounced, jumped and doubled back (#196).** Symptom: in Crystal, Frost, Glass Cockpit and
+  Military, the shade wobbled on its way to the clicked page and jumped when Axes was opened; going to or from a page
+  with a long name (Master & brightness, Live lights) it first shifted the wrong way, and on arriving slid back by up
+  to half that name's width. Cause: while the bar's buttons opened and closed, the shade was given their position at
+  every frame and started a new glide each time; and it was measured from the bar's left end, which moves because the
+  bar stays centred as names open and close, so its target moved under it. Fix: the shade is measured from the
+  dock's whole width, which stays still, and glides in one movement straight to where the button ends up once the
+  click has played out; the page left closes as the shade arrives, timed to end with the glide. Fixed in 2.0.0.
 - **Axes took long to open (#196).** Symptom: opening Axes froze the window for a moment. Cause: its rows were built
   from system steppers and progress bars, which are slow to create, eight steppers in the stick rows alone. Fix: the
   page uses steppers and level bars drawn by the app, which look and work the same (click an arrow, hold it to
