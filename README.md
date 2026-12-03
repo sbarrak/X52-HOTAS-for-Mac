@@ -43,21 +43,21 @@ You own a great HOTAS, and now your Mac can make the most of it. X52 Pro brings 
 X-Plane 12: every button, every light and the little screen, set up the way you like to fly. It is free, open source,
 and ready for your aircraft from the first flight. Here are 15 things to enjoy:
 
-- 🕹️ **Up to six jobs per button**, with the three-position mode dial and the pinkie switch.
-- ⚡ **Any X-Plane command, dataref or keystroke** on a button, or import the buttons X-Plane already has on your stick.
-- 🔁 **Macros** that run several commands and keystrokes in a row, with waits between them.
-- 👆 **Tap, hold and let go** can each do something different.
-- 💡 **Live lights** that follow the sim: red while the parking brake is on, green when it is off.
-- 🚨 **Flashing alarms** for stall, unsafe gear, low fuel, overspeed, autopilot disconnect and more.
-- 📟 **A cockpit panel on the stick's screen:** radios, transponder, autopilot and more, driven by the two wheels.
-- 📝 **Your own screen pages** with live flight data, built in an editor with a live preview.
-- ✈️ **Ready-made profiles** for the aircraft that come with X-Plane 12, each with a printable map of the stick.
-- 🎨 **Eight skins**, from see-through glass to a hangar workbench and camouflage.
-- 🏠 **A live Home page** in every skin but Classic, showing what your stick is doing.
-- 🎯 **Military mode**, with a missile, cannon and bomb that flash when you fire them from the stick.
-- 🖼️ **Program on a picture** of your stick and throttle, and find anything with Command-K.
-- 🎚️ **Smooth, precise axes** with dead zones, curves and guided calibration.
-- 🔒 **Clutch safe mode:** explore your buttons by name without triggering anything.
+- **Up to six jobs per button**, with the three-position mode dial and the pinkie switch.
+- **Any X-Plane command, dataref or keystroke** on a button, or import the buttons X-Plane already has on your stick.
+- **Macros** that run several commands and keystrokes in a row, with waits between them.
+- **Tap, hold and let go** can each do something different.
+- **Live lights** that follow the sim: red while the parking brake is on, green when it is off.
+- **Flashing alarms** for stall, unsafe gear, low fuel, overspeed, autopilot disconnect and more.
+- **A cockpit panel on the stick's screen:** radios, transponder, autopilot and more, driven by the two wheels.
+- **Your own screen pages** with live flight data, built in an editor with a live preview.
+- **Ready-made profiles** for the aircraft that come with X-Plane 12, each with a printable map of the stick.
+- **Eight skins**, from see-through glass to a hangar workbench and camouflage.
+- **A live Home page** in every skin but Classic, showing what your stick is doing.
+- **Military mode**, with a missile, cannon and bomb that flash when you fire them from the stick.
+- **Program on a picture** of your stick and throttle, and find anything with Command-K.
+- **Smooth, precise axes** with dead zones, curves and guided calibration.
+- **Clutch safe mode:** explore your buttons by name without triggering anything.
 
 ## Install
 
