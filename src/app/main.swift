@@ -848,7 +848,7 @@ struct ProfilePicker: View {
                 }
                 .padding(.vertical, 3).padding(.horizontal, 4)
                 .foregroundStyle(head ? Color.white : Color.primary)
-                .background(RoundedRectangle(cornerRadius: 4).fill(head ? Color.skinAccent : Color.clear))
+                .background(RoundedRectangle(cornerRadius: 4).fill(head ? Color.skinSelection : Color.clear))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).insideStop()
@@ -3177,7 +3177,7 @@ struct WheelList: View {
                                 }
                             }
                             .padding(.horizontal, 6).frame(height: 24)
-                            .background(on ? Color.skinAccent : Color.clear)
+                            .background(on ? Color.skinSelection : Color.clear)
                             .foregroundStyle(on ? Color.white : e.hidden || e.builtin ? Color.secondary : Color.primary)
                             .clipShape(RoundedRectangle(cornerRadius: 5)).contentShape(Rectangle())
                         }
@@ -3214,8 +3214,8 @@ struct SubPageRows: View {
                     Spacer(minLength: 4)
                 }
                 .padding(.leading, CGFloat(row.1) * 16 + 28).padding(.trailing, 6).frame(height: 24)
-                .background(on ? Color.skinAccent : Color.clear)
-                .foregroundStyle(on ? Color.onSkinAccent : Color.primary)
+                .background(on ? Color.skinSelection : Color.clear)
+                .foregroundStyle(on ? Color.white : Color.primary)
                 .clipShape(RoundedRectangle(cornerRadius: 5)).contentShape(Rectangle())
             }
             .buttonStyle(.plain).insideStop().id(id)

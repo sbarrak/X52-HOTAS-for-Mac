@@ -90,7 +90,7 @@ extension Color {
     /// The chosen skin's colour, and what reads on it, for controls the app draws itself (set by applySkin).
     static var skinAccent = Color.accentColor
     static var onSkinAccent = Color.white
-    /// The bar under a chosen row with white words (search): a pale accent is deepened in both appearances.
+    /// The bar under a chosen row with white words (search, the pages list): a pale accent is deepened in both appearances.
     static var skinSelection = Color.accentColor
     static func selectionSkin(_ m: Model) -> Color {
         guard let plain = Color(hex: m.skin.accent) else { return .accentColor }
@@ -309,6 +309,11 @@ private struct AlwaysDarkHint: ViewModifier {
     }
 }
 
+/// As the plain style, but an off button is not dimmed: its content says so itself.
+private struct UndimmedStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.7 : 1) }
+}
+
 /// Auto, Light or Dark as three small pictures of a window, as in the Mac's own settings.
 private struct AppearanceChooser: View {
     @ObservedObject var m: Model
@@ -326,7 +331,6 @@ private struct AppearanceChooser: View {
             }
             .arrowKeys(left: { step(-1) }, right: { step(1) })
             .disabled(m.skin.military)
-            .opacity(m.skin.military ? 0.5 : 1)
             .modifier(AlwaysDarkHint(on: m.skin.military))
         }
     }
@@ -341,16 +345,18 @@ private struct AppearanceChooser: View {
                     if value == "auto" { miniature(dark: true).mask(HStack(spacing: 0) { Color.clear; Color.black }) }
                 }
                 .frame(width: 84, height: 54)
+                .opacity(m.skin.military ? 0.5 : 1)   // off: the pictures are dimmed, the words stay readable
                 .clipShape(shape)
                 .overlay(shape.strokeBorder(Color.primary.opacity(0.18)))
                 .padding(3)
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(on ? Color.skinAccent : Color.clear, lineWidth: 3))
                 Text(title).font(.callout.weight(on ? .semibold : .regular))
+                    .foregroundStyle(m.skin.military ? Color.secondary : Color.primary)
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).insideStop()
+        .buttonStyle(UndimmedStyle()).insideStop()
         .help(value == "auto" ? "Follows the Mac, in every skin" : "\(title), in every skin")
         .accessibilityLabel(title)
         .accessibilityAddTraits(on ? .isSelected : [])
