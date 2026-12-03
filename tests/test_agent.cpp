@@ -952,7 +952,7 @@ TEST(a_light_gets_levels_and_a_third_condition_from_the_app) {
     x52_start("", dir.c_str(), "default");
     int first = x52_rule_add();
     CHECK(first >= 0);
-    int led = x52_rule_led(first);
+    int led = LedE;                                        // a full-colour light (the first free one is on/off)
     x52_rule_set(first, led, (int)Color::Green, (int)Color::Amber);
     int second = x52_rule_add_level(first);
     CHECK_EQ(second, first + 1);
@@ -990,6 +990,60 @@ TEST(a_new_alarm_starts_on_hat_2_in_red_and_a_single_colour_light_keeps_a_colour
     x52_alarm_set(a, "x", LedFire, 1, 0, (int)Color::Red, (int)Color::Amber);   // Fire shows only off or on
     CHECK_EQ(x52_alarm_color(a), 1);
     CHECK_EQ(x52_alarm_color2(a), 1);
+    x52_stop();
+}
+
+// The colour menus of an on/off light hold only "mode colour" (rules), 0 off and 1 on: any other value
+// would leave the menu empty. Whatever stored it, the app has to report one of those.
+TEST(an_on_off_light_always_reports_a_colour_its_menu_has) {
+    std::string dir = freshDir("onoffmenu");
+    {
+        std::ofstream f(dir + "/default.x52");
+        f << "x52pro-profile 12\n"
+             "rule fire > 0.5 red amber sim/a\n"
+             "rule throttle > 0.5 mode red sim/b\n"
+             "alarm fire blink fast red amber \"Engine fire\" > 0 sim/c\n"
+             "alarm throttle alternate slow off green \"Mine\" > 0 sim/d\n";
+    }
+    x52_start("", dir.c_str(), "default");
+    CHECK_EQ(x52_rule_then(0), 1);                          // a profile file may name any colour
+    CHECK_EQ(x52_rule_else(0), 1);
+    CHECK_EQ(x52_rule_then(1), kRuleMode);
+    CHECK_EQ(x52_rule_else(1), 1);
+    CHECK_EQ(x52_alarm_color(0), 1);
+    CHECK_EQ(x52_alarm_color2(0), 1);
+    CHECK_EQ(x52_alarm_color(1), 0);
+    CHECK_EQ(x52_alarm_color2(1), 1);
+    CHECK(has(slurp(dir + "/default.x52"), "rule fire > 0.5 red amber sim/a"));   // reading changes nothing
+
+    x52_rule_remove(1);
+    x52_rule_remove(0);
+    int r = x52_rule_add();                                 // the first free light is the Fire button
+    CHECK_EQ(x52_rule_led(r), (int)LedFire);
+    CHECK_EQ(x52_rule_then(r), 1);                          // on when true, off when not
+    CHECK_EQ(x52_rule_else(r), 0);
+    CHECK(has(slurp(dir + "/default.x52"), "rule fire > 0.5 green off -"));
+    int level = x52_rule_add_level(r);
+    CHECK_EQ(x52_rule_then(level), 1);
+    CHECK_EQ(x52_rule_else(level), 0);
+    x52_rule_preset(r, 0);                                  // a template with red and green
+    CHECK_EQ(x52_rule_then(r), 1);
+
+    int c = x52_rule_add();                                 // a rule moved from a coloured light
+    x52_rule_set(c, LedE, (int)Color::Red, (int)Color::Amber);
+    CHECK_EQ(x52_rule_then(c), (int)Color::Red);
+    x52_rule_set(c, LedThrottle, x52_rule_then(c), x52_rule_else(c));
+    CHECK_EQ(x52_rule_then(c), 1);
+    CHECK_EQ(x52_rule_else(c), 1);
+    CHECK(has(slurp(dir + "/default.x52"), "rule throttle > 0.5 green green -"));
+
+    for (int i = x52_alarm_count() - 1; i >= 0; --i) x52_alarm_remove(i);
+    int a = -1;
+    do a = x52_alarm_add(); while (a >= 0 && !x52_led_single(x52_alarm_led(a)));   // until the full-colour lights are full
+    CHECK(a >= 0);
+    CHECK_EQ(x52_alarm_color(a), 1);
+    CHECK_EQ(x52_alarm_color2(a), 1);
+    CHECK(has(slurp(dir + "/default.x52"), "alarm throttle blink slow green green"));
     x52_stop();
 }
 

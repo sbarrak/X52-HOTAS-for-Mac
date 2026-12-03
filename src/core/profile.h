@@ -124,6 +124,12 @@ struct LightRule : Trigger {
     }
 };
 
+// The colour a light can have: an on/off light (Fire, Throttle) is only off or on (kept as green), so
+// amber and red become on. "Mode colour" stays.
+int colorOnLed(int led, int color);
+// A rule as Add rule makes it: red when true and green otherwise; an on/off light is on when true, off otherwise.
+LightRule newRule(int led);
+
 // What the light shows. `valid` is false when the dataref could not be read; the mode's
 // colour is shown then. Fire and Throttle can only be off or lit.
 Color ruleColor(const LightRule& r, int led, bool valid, double current, Color modeColor);

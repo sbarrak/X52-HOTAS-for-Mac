@@ -964,9 +964,7 @@ void drawLiveTab(const Rect& area) {
             gApp->notice = "Every light already has a rule. Open a rule and press Add level to give a light more levels, or remove one.";
             return;
         }
-        LightRule fresh;
-        fresh.led = free;
-        gApp->profile.rules.push_back(fresh);
+        gApp->profile.rules.push_back(newRule(free));
         liveOpen.insert((int)gApp->profile.rules.size() - 1);
         gApp->profileChanged();
     });

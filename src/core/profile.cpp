@@ -129,6 +129,20 @@ TriggerState evaluate(const Trigger& t, const DatarefReader& read) {
     return (t.join == Join::And ? all : any) ? TriggerState::True : TriggerState::False;
 }
 
+int colorOnLed(int led, int color) {
+    return color < 0 || color > 3 ? kRuleMode : (int)litOnly(led, (Color)color);
+}
+
+LightRule newRule(int led) {
+    LightRule r;
+    r.led = led;
+    if (ledIsSingleColor(led)) {
+        r.thenColor = colorOnLed(led, r.thenColor);
+        r.elseColor = (int)Color::Off;
+    }
+    return r;
+}
+
 Color ruleColor(const LightRule& r, int led, bool valid, double current, Color modeColor) {
     if (!r.active() || !valid) return modeColor;
     int c = compareValues(r.op, current, r.value) != r.negate ? r.thenColor : r.elseColor;
@@ -190,9 +204,8 @@ int addRuleLevel(std::vector<LightRule>& rules, int index) {
     int last = index;
     for (int i = 0; i < (int)rules.size(); ++i)
         if (rules[i].led == led) last = i;
-    LightRule fresh;
-    fresh.led = led;
-    fresh.elseColor = rules[last].elseColor;
+    LightRule fresh = newRule(led);
+    fresh.elseColor = colorOnLed(led, rules[last].elseColor);
     rules[last].elseColor = kRuleMode;
     rules.insert(rules.begin() + last + 1, fresh);
     return last + 1;
