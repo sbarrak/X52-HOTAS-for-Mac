@@ -113,6 +113,7 @@ final class Model: ObservableObject {
     }()
     @Published var skinNotice = ""                // why the chosen skin is not shown
     @Published var skinCursor = ""                // the card the arrow keys are on in the Skins page (folder)
+    @Published var skinCursorShown = false        // the keyboard is in use there, so its place is outlined
     @Published var look = UserDefaults.standard.string(forKey: "look") ?? ""   // "auto", "light", "dark"; "": the skin's own
     @Published var overview = false               // a layout's overview is showing instead of a page
     @Published var slideForward = true            // which side the next page slides in from
