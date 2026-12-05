@@ -68,6 +68,12 @@ struct App : Host {
     void chooseProfile(const std::string& key);
     static std::string profileTitle(const std::string& key);
 
+    // The profile in use is shared with the app (Store::inUse). reload() publishes a selection that changed;
+    // followInUse() takes over one picked in the app, like a pick on the stick.
+    std::string publishedKey;    // as last shared; empty: share at the next reload whatever it is
+    long long inUseSeen = 0;     // the shared file as last written or read
+    void followInUse();
+
     StickLock lock;              // held while the plugin drives the stick
     long long loadedStamp = 0;   // the profile file as last read or written
     double nextSlowCheck = 0;

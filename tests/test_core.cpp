@@ -847,6 +847,47 @@ TEST(old_profile_without_release_loads_as_before_and_f14_trigger_migrates) {
     CHECK(q.exact(1, kLayerAny) && q.exact(1, kLayerAny)->label == "Mine" && q.exact(1, kLayerAny)->release.empty());
 }
 
+// The common profile never got the flight-axis lines (#220): an older copy of it, with the stick, the throttle and the
+// slider all left to X-Plane, gets them when read.
+TEST(an_older_common_profile_gets_the_flight_axes) {
+    std::string err;
+    for (const char* head : {"x52pro-profile 3\nname = default\nstandard = 1\n",
+                             "x52pro-profile 10\nname = Default mine\nbased_on = default\naxis_override = 0\n"
+                             "throttle_plugin = 0\naxis_throttle = 5 0 0\nslider_flaps = 0\n"}) {
+        Profile p;
+        CHECK(parse(head, p, &err));
+        CHECK(p.axes.overrideXPlane);
+        CHECK(p.axes.pluginThrottle);
+        CHECK(p.axes.sliderFlaps);
+        CHECK(p.axes.throttle.invert);
+        CHECK(!p.axes.throttleInHelicopters);
+        Profile q;                                        // saved and read again: the same
+        CHECK(parse(serialize(p), q, &err));
+        CHECK(q.axes.overrideXPlane && q.axes.pluginThrottle && q.axes.sliderFlaps && q.axes.throttle.invert);
+        CHECK(!q.axes.throttleInHelicopters);
+    }
+}
+
+TEST(the_flight_axes_are_added_only_to_an_untouched_common_profile) {
+    std::string err;
+    for (const char* text : {"x52pro-profile 10\nname = Default mine\nbased_on = default\naxis_override = 1\nthrottle_plugin = 0\n",
+                             "x52pro-profile 10\nname = default\nslider_flaps = 1\n",
+                             "x52pro-profile 10\nname = My plane\n",
+                             "x52pro-profile 10\nname = A330 mine\nbased_on = aircraft-A330\n",
+                             "x52pro-profile 13\nname = default\naxis_override = 0\nthrottle_plugin = 0\n"}) {
+        Profile p;
+        CHECK(parse(text, p, &err));
+        CHECK(!p.axes.pluginThrottle);
+        CHECK(p.axes.throttleInHelicopters);
+        CHECK(!p.axes.throttle.invert);
+    }
+    Profile off;                                          // switched off after this version: stays off
+    off.name = "default";
+    Profile q;
+    CHECK(parse(serialize(off), q, &err));
+    CHECK(!q.axes.overrideXPlane && !q.axes.pluginThrottle && !q.axes.sliderFlaps);
+}
+
 TEST(hold_only_binding_ignores_a_short_tap) {
     Rec h;
     Engine e(h);
@@ -1191,7 +1232,7 @@ TEST(clock_and_clutch_settings_survive_save_and_load) {
     CHECK(q.clock12h[1]);
     CHECK_EQ(q.dateFormat, 2);
     CHECK(q.com833);
-    CHECK_EQ(q.version, 10);
+    CHECK_EQ(q.version, 13);
 }
 
 TEST(out_of_range_clock_settings_are_pulled_into_range) {
@@ -1215,7 +1256,7 @@ TEST(profile_from_the_older_plugin_gains_the_wheel_bindings_once) {
     CHECK(!addWheelBindings(q));
     Profile again;
     CHECK(parse(serialize(q), again, &err));
-    CHECK_EQ(again.version, 10);
+    CHECK_EQ(again.version, 13);
 }
 
 TEST(profile_from_before_pov_1_gains_the_look_around_bindings_once) {
@@ -1230,7 +1271,7 @@ TEST(profile_from_before_pov_1_gains_the_look_around_bindings_once) {
     CHECK(!addLookBindings(q));
     Profile again;
     CHECK(parse(serialize(q), again, &err));
-    CHECK_EQ(again.version, 10);
+    CHECK_EQ(again.version, 13);
     CHECK(defaultProfile().exact(40, kLayerAny) != nullptr);
     // a current profile whose owner removed the look-around binding keeps it removed
     q.edit(40, kLayerAny).press.clear();
@@ -1252,7 +1293,7 @@ TEST(profile_from_before_the_nub_gains_the_pan_bindings_once) {
     CHECK(!addNubBindings(q));
     Profile again;
     CHECK(parse(serialize(q), again, &err));
-    CHECK_EQ(again.version, 10);
+    CHECK_EQ(again.version, 13);
     CHECK(defaultProfile().exact(kNubUp, kLayerAny) != nullptr);
 }
 
@@ -2973,10 +3014,19 @@ TEST(the_ready_made_profiles_light_the_throttle_and_let_the_plugin_drive_it) {
         for (const LightRule& r : p.rules) CHECK(r.led != LedThrottle);
         bool heli = std::find(helis.begin(), helis.end(), n.substr(0, n.size() - 4)) != helis.end();
         // X-Plane's own axis assignment did not reach the controls: the plugin drives the stick and twist, and the
-        // throttle except the helicopters' (their lever is the collective). Default, for any aircraft, is left alone.
-        CHECK_EQ(p.axes.overrideXPlane, n != "default.x52");
-        CHECK_EQ(p.axes.pluginThrottle, !heli && n != "default.x52");
-        if (n != "default.x52") CHECK(p.axes.throttle.invert);   // ready for the override: the X52 lever reads 0 at full power
+        // throttle except the helicopters' (their lever is the collective). That includes default (#220), which also
+        // serves helicopters without a profile of their own and leaves their lever alone.
+        CHECK(p.axes.overrideXPlane);
+        CHECK_EQ(p.axes.pluginThrottle, !heli);
+        CHECK(p.axes.throttle.invert);                    // ready for the override: the X52 lever reads 0 at full power
+        CHECK_EQ(p.axes.throttleInHelicopters, n != "default.x52");
+        if (n == "default.x52") {
+            CHECK(p.axes.sliderFlaps);
+            CHECK(!p.axes.slider.invert);
+            CHECK_EQ(p.axes.roll.expo, 40);               // the soft stick curves, as in the aircraft profiles
+            CHECK_EQ(p.axes.pitch.expo, 50);
+            CHECK_EQ(p.axes.yaw.expo, 30);
+        }
         for (const LightRule& r : p.rules) CHECK(r.dataref != "sim/cockpit2/controls/flap_ratio" && r.dataref != "sim/cockpit2/controls/parking_brake_ratio");
                 for (const Binding& bd : p.bindings)                  // the flaps are on the slider, not on B and C
             for (const Step& st : bd.press) CHECK(st.text != "sim/flight_controls/flaps_up" && st.text != "sim/flight_controls/flaps_down");
@@ -3537,7 +3587,7 @@ TEST(dial_functions_round_trip_through_the_profile) {
     std::string text = serialize(p);
     CHECK(text.find("rotary_lower = 2\n") != std::string::npos);
     CHECK(text.find("rotary_lower_invert = 1\n") != std::string::npos);
-    CHECK(text.find("x52pro-profile 10\n") == 0);
+    CHECK(text.find("x52pro-profile 13\n") == 0);
     Profile q;
     std::string err;
     CHECK(parse(text, q, &err));

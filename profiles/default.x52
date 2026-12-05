@@ -41,6 +41,17 @@ rule a == 0.5 amber green sim/flightmodel2/engines/thrust_reverser_deploy_ratio
 #   alarms beat the rules above and the mode colours; the first alarm that is triggered wins, one that is not leaves the light to the next.
 # master <screen|lights> [not] <op> <number> <dataref> [and|or [not] <op> <number> <dataref>]
 #   the screen (or every light) is on only while this is true, e.g. avionics power. No master line: always on.
+# Flight axes (#220), as in the aircraft profiles: the plugin drives the stick and twist and the throttle, and the slider
+# sets the flaps. throttle_helicopters = 0: in a helicopter the lever (the collective there) is left to X-Plane.
+axis_override = 1
+throttle_plugin = 1
+throttle_helicopters = 0
+axis_roll = 5 0 0
+axis_pitch = 5 0 0
+axis_yaw = 5 0 0
+axis_throttle = 5 0 1
+slider_flaps = 1
+slider_invert = 0
 master screen == 1 sim/cockpit2/switches/avionics_power_on
 master lights == 1 sim/cockpit2/switches/avionics_power_on
 # The shared layout of the ready-made civil profiles (issue #121), with X-Plane's generic commands.

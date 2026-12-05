@@ -314,6 +314,14 @@ programming stays inside X-Plane.
 The app and the plugin share the same profile files. While X-Plane is running, the
 plugin drives the stick and the app stays quiet (it still saves what you change, and
 the plugin applies it within a second). When X-Plane quits, the app takes over again.
+
+**One profile in use for both.** While X-Plane runs, picking a profile in the app switches the plugin to it within a
+second, also with X-Plane in the background. A profile picked in X-Plane (its window, the stick, or loading an
+aircraft) and changes saved there show in the app when you click it (or open its menu); an app window that is on
+screen but not focused waits until then. The latest choice wins; loading a different aircraft selects its profile (or
+Default). When X-Plane starts, its choice takes over. The shared choice is the file `in-use.txt` next to the profiles.
+A change to a ready-made profile is shared once it is saved as your copy.
+
 Without X-Plane installed, profiles live in `~/Library/Application Support/X52Pro/`.
 
 **Ready-made profiles are never changed.** The profiles that come with this project (Default and one for each
@@ -561,7 +569,9 @@ Other things to know:
   value, spinning the wheel quickly repeats each click (up to x10 by default: HDG moves 10 degrees, ALT 1000 ft),
   while slow turns still step by one. Tune or switch it off on the Settings tab (profile keys `dial_*`).
 - **Axes tab:** shows every control the stick reports with its value, and names the one that is moving, the
-  rotaries and slider included. X-Plane stays in charge of the flight axes by default. Tick *The plugin drives the
+  rotaries and slider included. In the ready-made profiles, Default included, the plugin drives the flight axes (in a
+  helicopter the lever stays with X-Plane; with Default through the profile line `throttle_helicopters = 0`).
+  Where a box is off, tick *The plugin drives the
   stick and twist* or *The plugin drives the throttle* and the plugin reads those axes itself, applies a dead zone, an
   expo curve and optional inversion, and writes the result into X-Plane (it sets X-Plane's
   `override_joystick` / `override_throttles`, and releases them when you untick it). The throttle is only

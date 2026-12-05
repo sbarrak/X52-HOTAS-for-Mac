@@ -82,6 +82,8 @@ live in the Citation X: X-Plane saw the stick and throttle move, but the yoke an
 - Throttle (`throttle_plugin = 1`): engine power and the cockpit levers follow the X52 lever, set the way the
   X52 reports it (`axis_throttle = 5 0 1`: inverted, 5 % dead zone), taken over once it has moved. The
   helicopters leave the lever to X-Plane (`throttle_plugin = 0`): there it is the collective.
+- `default.x52` (any aircraft without its own profile) has the same axes. As it also serves other helicopters, it
+  has `throttle_helicopters = 0`: in an aircraft X-Plane marks as a helicopter the lever is not driven.
 - The slider is the flaps (above). If X-Plane also uses the slider for something, set it to None in X-Plane's
   Joystick settings. **The dials** (see the table above): the speed brake goes in four steps (Armed,
   Retracted, Half, Full; `rotary_<lower|upper> = 1`), zoom is `2` (`rotary_zoom_steps = 96`: zoom steps per full
