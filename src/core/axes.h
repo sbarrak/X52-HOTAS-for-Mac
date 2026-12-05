@@ -26,6 +26,9 @@ struct AxisSettings {
     // assignment does. Separate from the stick, so a helicopter's lever (the collective) can stay X-Plane's.
     // A file without its own line takes the value of axis_override (older files drove both with that one switch).
     bool pluginThrottle = false;
+    // false: in a helicopter the lever is left to X-Plane even with pluginThrottle on (there it is the collective).
+    // The common profile has it off, as it also serves helicopters without a profile of their own.
+    bool throttleInHelicopters = true;
     // The stick starts soft around the centre (X-Plane's own default curve is not linear either); the X52's
     // short, light-sprung stick is far too twitchy for the elevator with a straight line. The throttle stays linear.
     AxisCurve roll = {3, 40, false}, pitch = {3, 50, false}, yaw = {3, 30, false}, throttle;

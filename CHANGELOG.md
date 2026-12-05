@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.2
+
+### Fixed
+- **The common profile did not assign the stick and throttle (#220).** Symptom: with **Default (all aircraft)** the
+  buttons worked, but the joystick, the throttle and the flaps on the slider were not assigned as in the aircraft
+  profiles; with an empty X-Plane joystick profile nothing moved the controls. Cause: the ready-made default profile
+  never got the flight-axis lines the aircraft profiles got, and a missing line means off. Fix: it now drives the
+  stick and twist and the throttle, with the soft stick curves, and the slider sets the flaps. An older common profile,
+  or a copy of it, with all three still off gets them when read; one where any of them was switched on is left as it
+  is. In a helicopter the lever (the collective) is left to X-Plane, as in the ready-made helicopter profiles (new
+  profile line `throttle_helicopters`). If you want X-Plane to keep the axes with Default, untick the boxes on the
+  Axes page: it stays off. Fixed in 2.0.2.
+- **Saved profiles carried an old format number (#220).** Symptom: none seen. Cause: saved files were marked as
+  format 10 while the app read format 12, so the changes made for newer formats ran again on every read. Fix: they
+  are saved as format 13. Fixed in 2.0.2.
+
 ## 2.0.1
 
 ### Fixed

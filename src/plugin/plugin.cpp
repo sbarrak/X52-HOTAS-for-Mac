@@ -566,6 +566,8 @@ void App::trackAxes(double t) {
 
 void App::applyAxes(double dt) {
     bool wantJoy = profile.axes.overrideXPlane, wantThr = profile.axes.pluginThrottle;
+    if (wantThr && !profile.axes.throttleInHelicopters)   // the collective stays X-Plane's
+        if (XPLMDataRef r = cachedRef("sim/aircraft2/metadata/is_helicopter")) wantThr = XPLMGetDatai(r) == 0;
     if (!wantJoy && !wantThr) {
         if (axesOverridden) releaseAxes();
         return;
