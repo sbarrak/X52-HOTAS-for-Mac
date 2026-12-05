@@ -103,6 +103,7 @@ final class SetupState: ObservableObject {
         failed = lines(x52_setup_report(2))
         step = 2
         (NSApp.delegate as? AppDelegate)?.model.reloadSkins()   // the skins may be new
+        (NSApp.delegate as? AppDelegate)?.model.sync()          // and so may the profiles
     }
 }
 

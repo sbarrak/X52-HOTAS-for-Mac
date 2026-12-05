@@ -52,7 +52,11 @@ public:
     void cancelCopy();
     bool standard() const { return profile_.standard; }
     std::string suggestCopyName() const;
-    void select(const std::string& key);
+    void select(const std::string& key);   // picked here: shared with the plugin
+    // Reads again what the plugin may have changed: the profile in use (only while the plugin runs, and not while a
+    // copy waits for its name), the profile file and the calibration. Call when the app gets focus; tick() does it
+    // when the plugin starts or stops.
+    void sync();
     // Writes a new profile file and switches to it. Never replaces a profile that exists (false, see error).
     bool createProfile(const std::string& key, const Profile& p, std::string* error);
     // A new profile `name` with nothing programmed (no buttons, light rules or alarms, plain lights and the built-in
@@ -160,6 +164,8 @@ public:
 
 private:
     void reload();
+    void reloadIfChanged();                  // the profile file or the calibration was rewritten by someone else
+    void readShared(bool follow);            // follow: switch to the profile the plugin shares
     void push(double now);
     double now() const;
     // Host: the app never runs button actions, it only shows their names.

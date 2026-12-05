@@ -35,6 +35,11 @@ struct Store {
     void setChoice(const std::string& standardKey, const std::string& copyKey) const;   // "" goes back to the standard
     // Someone picked `key`: a standard profile goes back to itself, a copy of one stands in for it from now on.
     void notePicked(const std::string& key) const;
+    // The profile in use, shared by the app and the plugin: <dir>/in-use.txt. Written only when one of them changes
+    // its selection; the other follows. "" when there is no file.
+    std::string inUse() const;
+    bool setInUse(const std::string& key) const;
+    long long inUseStamp() const;   // changes whenever the file is rewritten; 0 when there is none
     // A free profile name made from `wanted` ("Citation X mine", "Citation X mine 2", ...), file-name safe.
     std::string freeKey(const std::string& wanted) const;
 

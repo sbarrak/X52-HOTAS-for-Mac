@@ -350,6 +350,7 @@ float flightLoop(float elapsed, float, int, void*) {
     if (now >= a.nextSlowCheck) {
         a.nextSlowCheck = now + 1.0;
         a.lock.tryHold(a.store.dir);   // the menu bar app leaves the stick alone while we hold this
+        a.followInUse();               // a profile picked in the app
         long long stamp = a.store.stamp(a.profileKey());
         if (stamp && stamp != a.loadedStamp) a.reload();   // changed outside X-Plane (menu bar app, text editor)
         if (x52::calibrationStamp(a.store.dir) != a.calibrationStamp) a.loadCalibration();   // calibrated in the app
@@ -666,9 +667,10 @@ void App::setOff(bool o) {
         device.stop();
         lock.release();   // the menu bar app may drive the stick's screen and lights
     } else {
+        publishedKey.clear();   // our choice takes over from anything picked while we were off
+        reload();               // shared before the lock is taken, so the app never reads an old choice
         lock.tryHold(store.dir);
         device.start();
-        reload();
         nextDeviceUpdate = 0;
     }
 }
@@ -1061,7 +1063,10 @@ void App::saveAircraftDescription() {
 
 void App::loadForAircraft(const std::string& acfName) {
     saveAircraftDescription();
-    if (acfName != aircraft) manualKey.clear();   // a profile picked on the stick lasts until the aircraft changes
+    if (acfName != aircraft) {
+        manualKey.clear();       // a profile picked on the stick or in the app lasts until the aircraft changes
+        publishedKey.clear();    // and the new aircraft's choice replaces a pick not read yet
+    }
     flapWritten = -1;
     aircraft = acfName;
     std::string key = Store::keyForAircraft(aircraft);
@@ -1070,11 +1075,28 @@ void App::loadForAircraft(const std::string& acfName) {
     showFirstPage();   // a new aircraft or profile starts on the first page; a file reload keeps the page
 }
 
+void App::followInUse() {
+    long long stamp = store.inUseStamp();
+    if (stamp == inUseSeen) return;
+    inUseSeen = stamp;
+    std::string key = store.inUse();
+    if (key.empty() || key == profileKey() || (key != "default" && !store.exists(key))) return;
+    pickIndex = -1;
+    manualKey = publishedKey = key;
+    reload();
+    showFirstPage();
+    showLabel("Profile in use");
+}
+
 void App::reload() {
     resetDials();
     std::string err;
     Profile p;
     std::string key = profileKey();
+    if (key != publishedKey && store.setInUse(key)) {
+        publishedKey = key;
+        inUseSeen = store.inUseStamp();
+    }
     saveBlocked = false;
     loadedStamp = store.stamp(key);
     if (store.exists(key)) {
@@ -1362,6 +1384,7 @@ PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDesc) {
 PLUGIN_API int XPluginEnable(void) {
     App& a = *gApp;
     a.off = false;          // the first frame reads the app's switch again
+    a.publishedKey.clear();
     a.nextOffCheck = 0;
     a.loadForAircraft(currentAircraft());
     a.loadButtonMap();

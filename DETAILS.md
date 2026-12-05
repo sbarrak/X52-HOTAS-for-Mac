@@ -314,6 +314,14 @@ programming stays inside X-Plane.
 The app and the plugin share the same profile files. While X-Plane is running, the
 plugin drives the stick and the app stays quiet (it still saves what you change, and
 the plugin applies it within a second). When X-Plane quits, the app takes over again.
+
+**One profile in use for both.** While X-Plane runs, picking a profile in the app switches the plugin to it within a
+second, also with X-Plane in the background. A profile picked in X-Plane (its window, the stick, or loading an
+aircraft) and changes saved there show in the app when you click it (or open its menu); an app window that is on
+screen but not focused waits until then. The latest choice wins; loading a different aircraft selects its profile (or
+Default). When X-Plane starts, its choice takes over. The shared choice is the file `in-use.txt` next to the profiles.
+A change to a ready-made profile is shared once it is saved as your copy.
+
 Without X-Plane installed, profiles live in `~/Library/Application Support/X52Pro/`.
 
 **Ready-made profiles are never changed.** The profiles that come with this project (Default and one for each

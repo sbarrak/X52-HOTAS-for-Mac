@@ -174,7 +174,7 @@ void planPlugin(const std::string& xp, UninstallPlan& plan) {
 
 void planProfiles(const std::string& dir, UninstallPlan& plan) {
     static const char* const generated[] = {".DS_Store", ".plugin-active", "plugin-off", "xplane-aircraft.txt",
-                                            "xplane-map.txt", "install-record.txt.new"};
+                                            "xplane-map.txt", "in-use.txt", "install-record.txt.new"};
     for (const std::string& n : openOurFolder(dir, plan)) {
         const std::string path = dir + "/" + n;
         std::vector<std::string>* list = &plan.unknown;

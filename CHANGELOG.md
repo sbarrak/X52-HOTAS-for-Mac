@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.1
+
+### Fixed
+- **The app and the X-Plane plugin could show different profiles (#218).** Symptom: with both running, the app could
+  show one profile while X-Plane used another, for example after loading an aircraft, picking a profile on the stick
+  or in the plugin's window, or restarting X-Plane. Cause: each side chose its profile on its own; only the contents of
+  a profile file were shared, never which one was in use. Fix: the choice is shared in `in-use.txt` in the profiles
+  folder. The plugin follows a profile picked in the app within a second; the app reads the plugin's choice and changes
+  when it gets focus (or its menu opens, or X-Plane starts or quits). The latest choice wins, and loading a different
+  aircraft selects its profile (or Default). Fixed in 2.0.1.
+
+### Changed
+- The app no longer reads the profile and calibration files once a second; it reads them when it gets focus. A change
+  made in X-Plane while the app is on screen but not focused shows once you click the app (#218).
+
 ## 2.0.0
 
 ### Fixed

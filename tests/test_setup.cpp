@@ -184,6 +184,7 @@ TEST(uninstall_removes_what_was_installed) {
     put(w.prof + "/xplane-map.txt", "x");
     put(w.prof + "/xplane-aircraft.txt", "x");
     put(w.prof + "/plugin-off", "x");
+    put(w.prof + "/in-use.txt", "default\n");
     put(w.prof + "/default.x52.tmp", "x");
     put(w.guides + "/.DS_Store", "x");
     put(w.p.home + "/Library/Caches/serbar.x52pro.app/a/b", "x");

@@ -32,6 +32,7 @@ void x52_uninstall_prune(void);                // removes the folders that are n
 void x52_start(const char* xplane_dir, const char* fallback_dir, const char* key);
 void x52_stop(void);
 void x52_tick(void);
+void x52_sync(void);   // the app got focus: read the profile in use and files the plugin may have changed
 // Seconds between turns of the stick work (which 0) and window refreshes (which 1), see core/refresh.h.
 // `visible`: a window can be seen; `live`: what is seen moves with the stick (Test, Axes, calibration).
 double x52_interval(int which, int visible, int live);

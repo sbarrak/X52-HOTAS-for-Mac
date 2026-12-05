@@ -1767,6 +1767,50 @@ TEST(a_layout_flip_while_editing_starts_the_cursor_over) {
     CHECK_EQ(gApp->cursor.item, 0);
 }
 
+TEST(the_plugin_shares_the_profile_in_use_and_follows_the_apps_pick) {
+    Profile other;
+    other.name = "shared";
+    std::string err;
+    CHECK(gApp->store.save("shared", other, &err));
+    auto check = [] {
+        gApp->nextSlowCheck = 0;
+        sim().frame();
+    };
+    gApp->chooseProfile("");
+    gApp->loadForAircraft("Share_A");
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
+    gApp->chooseProfile("shared");                     // picked in X-Plane: the app can read it
+    CHECK_EQ(gApp->store.inUse(), std::string("shared"));
+    gApp->chooseProfile("");
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
+
+    CHECK(gApp->store.setInUse("shared"));             // picked in the app
+    check();
+    CHECK_EQ(gApp->profileKey(), std::string("shared"));
+    CHECK_EQ(gApp->profile.name, std::string("shared"));
+
+    CHECK(gApp->store.setInUse("no such profile"));    // ignored
+    check();
+    CHECK_EQ(gApp->profileKey(), std::string("shared"));
+
+    gApp->loadForAircraft("Share_B");                  // another aircraft: automatic again, and shared
+    CHECK_EQ(gApp->profileKey(), std::string("default"));
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
+    check();
+    CHECK_EQ(gApp->profileKey(), std::string("default"));
+
+    CHECK(gApp->store.setInUse("shared"));             // a pick still unread when another aircraft loads
+    gApp->loadForAircraft("Share_C");                  // the aircraft wins, although its profile is the same as before
+    check();
+    CHECK_EQ(gApp->profileKey(), std::string("default"));
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
+
+    gApp->setOff(true);                                // switched off: the app's picks are its own
+    CHECK(gApp->store.setInUse("shared"));
+    gApp->setOff(false);                               // on again: the plugin's choice takes over
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
+}
+
 TEST(plugin_shuts_down_cleanly) {
     XPluginDisable();
     XPluginStop();

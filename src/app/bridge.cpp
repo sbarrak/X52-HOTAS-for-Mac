@@ -279,6 +279,10 @@ void x52_tick(void) {
     if (agent) agent->tick();
 }
 
+void x52_sync(void) {
+    if (agent) agent->sync();
+}
+
 double x52_interval(int which, int visible, int live) {
     Activity a;
     a.driving = agent && agent->connected() && !agent->pluginActive();
