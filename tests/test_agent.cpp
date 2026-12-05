@@ -62,7 +62,7 @@ TEST(saving_an_older_file_from_the_app_still_adds_the_wheel_bindings) {
     a.open(dir, "default");
     CHECK(a.change([](Profile& p) { p.ledBrightness = 90; }));
     std::string file = slurp(dir + "/default.x52");
-    CHECK(has(file, "x52pro-profile 10"));
+    CHECK(has(file, "x52pro-profile 13"));
     CHECK(has(file, "cmd:x52pro/mfd_select"));
     CHECK(has(file, "cmd:x52pro/mfd_page_prev"));
 }
@@ -931,6 +931,118 @@ TEST(a_change_to_a_ready_made_profile_is_saved_as_a_new_profile) {
     a.cancelCopy();                                            // the change is dropped
     CHECK(!a.copyNeeded());
     CHECK_EQ(slurp(dir + "/aircraft-Cirrus SR22.x52"), before);
+}
+
+TEST(a_profile_picked_in_the_app_is_shared_with_the_plugin) {
+    std::string dir = freshDir("share_pick");
+    Store s;
+    s.dir = dir;
+    std::string err;
+    CHECK(s.save("default", defaultProfile(), &err));
+    CHECK(s.save("mine", defaultProfile(), &err));
+    Agent a;
+    a.open(dir, "default");
+    CHECK_EQ(s.inUse(), std::string(""));   // opening the app picks nothing
+    a.select("mine");
+    CHECK_EQ(s.inUse(), std::string("mine"));
+    a.select("default");
+    CHECK_EQ(s.inUse(), std::string("default"));
+    CHECK(a.createBlank("fresh", &err));
+    CHECK_EQ(s.inUse(), std::string("fresh"));
+    CHECK(a.deleteProfile("fresh", &err));
+    CHECK_EQ(s.inUse(), std::string("default"));
+}
+
+TEST(the_app_follows_the_plugin_when_asked_to_read_again) {
+    std::string dir = freshDir("share_follow");
+    Store s;
+    s.dir = dir;
+    std::string err;
+    Profile mine = defaultProfile();
+    CHECK(s.save("mine", mine, &err));
+    Agent a;
+    a.open(dir, "default");
+    CHECK(s.setInUse("mine"));       // left over from an earlier flight
+    a.sync();
+    CHECK_EQ(a.key(), std::string("default"));   // no plugin running: the app keeps its own choice
+    {
+        StickLock plugin;
+        CHECK(plugin.tryHold(dir));
+        a.sync();
+        CHECK_EQ(a.key(), std::string("mine"));
+        CHECK(s.setInUse("gone"));
+        a.sync();
+        CHECK_EQ(a.key(), std::string("mine"));  // an unknown profile is ignored
+        CHECK(s.setInUse("default"));
+        a.sync();
+        CHECK_EQ(a.key(), std::string("default"));
+        CHECK(s.setInUse("mine"));
+        plugin.release();
+    }
+}
+
+TEST(the_app_reads_profile_files_again_only_when_asked_or_when_the_plugin_comes_and_goes) {
+    std::string dir = freshDir("share_when");
+    Store s;
+    s.dir = dir;
+    std::string err;
+    CHECK(s.save("default", defaultProfile(), &err));
+    CHECK(s.save("flown", defaultProfile(), &err));
+    Agent a;
+    a.open(dir, "default");
+    a.start();
+    a.tick();
+    Profile edited = defaultProfile();
+    edited.holdMs = 650;
+    CHECK(s.save("default", edited, &err));
+    usleep(1100000);
+    a.tick();
+    CHECK(a.profile().holdMs != 650);   // no timed reading
+    a.sync();
+    CHECK_EQ(a.profile().holdMs, 650);
+    {
+        StickLock plugin;
+        CHECK(plugin.tryHold(dir));
+        CHECK(s.setInUse("flown"));
+        usleep(1100000);
+        a.tick();                       // the plugin started: read at once
+        CHECK(a.pluginActive());
+        CHECK_EQ(a.key(), std::string("flown"));
+        CHECK(s.setInUse("default"));
+        plugin.release();
+    }
+    usleep(1100000);
+    a.tick();                           // the plugin stopped: its last choice is read
+    CHECK(!a.pluginActive());
+    CHECK_EQ(a.key(), std::string("default"));
+    a.stop();
+}
+
+TEST(the_app_does_not_switch_while_a_copy_waits_for_its_name) {
+    std::string dir = freshDir("share_wait");
+    Store s;
+    s.dir = dir;
+    std::string err;
+    CHECK(s.save("mine", defaultProfile(), &err));
+    Profile ready = defaultProfile();
+    ready.standard = true;
+    {
+        std::ofstream f(dir + "/default.x52");
+        f << serialize(ready);
+    }
+    Agent a;
+    a.open(dir, "default");
+    StickLock plugin;
+    CHECK(plugin.tryHold(dir));
+    CHECK(!a.change([](Profile& p) { p.mfdBrightness = 40; }));
+    CHECK(s.setInUse("mine"));
+    a.sync();
+    CHECK_EQ(a.key(), std::string("default"));
+    CHECK(a.copyNeeded());
+    a.cancelCopy();
+    a.sync();
+    CHECK_EQ(a.key(), std::string("mine"));
+    plugin.release();
 }
 
 TEST(clock_1_can_be_set_from_the_app) {

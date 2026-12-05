@@ -145,6 +145,7 @@ final class Model: ObservableObject {
     private var ignoreCopyUntil = Date.distantPast
 
     private var timer: Timer?
+    private var knownKey = ""   // the profile in use as last remembered
     private var stickDone = 0.0, refreshDone = 0.0, listDone = 0.0   // when each last ran (see schedule)
     private var awake: NSObjectProtocol?   // held while the stick needs full speed, so macOS does not slow a hidden app
 
@@ -158,6 +159,7 @@ final class Model: ObservableObject {
         let support = userHome + "/Library/Application Support/X52Pro"
         try? FileManager.default.createDirectory(atPath: support, withIntermediateDirectories: true)
         x52_start(xplane, support, d.string(forKey: "profileKey") ?? "default")
+        knownKey = str(x52_key())
         folder = str(x52_dir())
         loginItem = SMAppService.mainApp.status == .enabled
         revision = -1
@@ -280,6 +282,7 @@ final class Model: ObservableObject {
 
     // Reads what the window shows. Only what changed is published.
     private func refresh() {
+        if str(x52_key()) != knownKey { keyChanged(); return }   // the plugin's choice was taken over
         followPress()
         watchPage()
         set(\.connected, x52_connected() != 0)
@@ -414,9 +417,17 @@ final class Model: ObservableObject {
         x52_select(k)
         keyChanged()
     }
+    // The app got focus (or its menu opened): read what the plugin or a text editor changed meanwhile.
+    func sync() {
+        guard timer != nil else { return }
+        x52_sync()
+        listDone = 0
+        tick()
+    }
     // After the profile in use changed: remember it, and list the profiles again now rather than in a few seconds.
     private func keyChanged() {
-        UserDefaults.standard.set(str(x52_key()), forKey: "profileKey")
+        knownKey = str(x52_key())
+        UserDefaults.standard.set(knownKey, forKey: "profileKey")
         key = str(x52_key())
         profiles = str(x52_profiles()).split(separator: "\n").map(String.init)
         standardKeys = Set(profiles.filter { x52_profile_standard($0) != 0 })
@@ -3886,6 +3897,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let ours = [window, pagesWindow, calibrationWindow, setupWindow, uninstallWindow, searchHelpWindow].compactMap { $0 }
         if !ours.contains(where: { $0.isVisible || $0.isMiniaturized }) { NSApp.setActivationPolicy(.accessory) }
     }
+    func applicationDidBecomeActive(_ note: Notification) { model.sync() }
     func applicationDidHide(_ note: Notification) { NSApp.setActivationPolicy(.accessory) }
     func applicationDidUnhide(_ note: Notification) { showInDock() }
 
@@ -3919,7 +3931,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     func menuWillOpen(_ menu: NSMenu) {
-        model.tick()   // the window may be hidden and refreshed only now and then
+        model.sync()   // the window may be hidden and refreshed only now and then
         statusLine.title = model.statusText
         model.loginItem = SMAppService.mainApp.status == .enabled
         loginLine.state = model.loginItem ? .on : .off

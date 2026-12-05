@@ -632,7 +632,7 @@ std::string moreText(const Trigger& t) {
 
 std::string serialize(const Profile& p) {
     std::ostringstream o;
-    o << "x52pro-profile 10\n";
+    o << "x52pro-profile 13\n";
     o << "# X52 Pro button profile. Written by the X52 Pro plugin; safe to edit by hand.\n";
     o << "name = " << cleanLabel(p.name) << "\n";
     if (p.standard) o << "# standard: a ready-made profile, never changed by the app or the plugin (changes go to a copy)\nstandard = 1\n";
@@ -665,6 +665,8 @@ std::string serialize(const Profile& p) {
     o << "axis_override = " << (p.axes.overrideXPlane ? 1 : 0) << "\n";
     o << "# axis_override = 1: the plugin drives the stick and twist. throttle_plugin = 1: it drives the throttle (engine power and levers)\n";
     o << "throttle_plugin = " << (p.axes.pluginThrottle ? 1 : 0) << "\n";
+    o << "# throttle_helicopters = 0: in a helicopter the lever (the collective there) is left to X-Plane\n";
+    o << "throttle_helicopters = " << (p.axes.throttleInHelicopters ? 1 : 0) << "\n";
     o << "# axis_<name> = dead zone %, expo %, inverted (1/0)\n";
     for (int u : {0x30, 0x31, 0x35, 0x32}) {
         const AxisCurve& c = axisCurve(p.axes, u);
@@ -1048,6 +1050,7 @@ bool parse(const std::string& text, Profile& out, std::string* error) {
     int lineNo = 0;
     bool pinkieSeen[3] = {false, false, false};
     bool throttleSeen = false;
+    bool nameSeen = false;
     bool layoutSeen = false;   // mode_layout 2: mode 2 is cruise, mode 3 landing
     auto fail = [&](const std::string& msg) {
         if (error) *error = "line " + std::to_string(lineNo) + ": " + msg;
@@ -1097,6 +1100,7 @@ bool parse(const std::string& text, Profile& out, std::string* error) {
         int n = 0;
         if (key == "name") {
             p.name = value;
+            nameSeen = true;
         } else if (key == "based_on") {
             p.basedOn = value;
         } else if (key.size() == 11 && key.compare(0, 10, "mode_name_") == 0) {
@@ -1214,6 +1218,8 @@ bool parse(const std::string& text, Profile& out, std::string* error) {
         } else if (key == "throttle_plugin") {
             p.axes.pluginThrottle = n != 0;
             throttleSeen = true;
+        } else if (key == "throttle_helicopters") {
+            p.axes.throttleInHelicopters = n != 0;
         } else if (key == "slider_flaps") {
             p.axes.sliderFlaps = n != 0;
         } else if (key == "slider_invert") {
@@ -1302,6 +1308,15 @@ bool parse(const std::string& text, Profile& out, std::string* error) {
             f.label = "Fire weapon";
             f.press = {{StepKind::Command, "laminar/f14/wpns/fwd_weapon_trigger", 0}};
         }
+    }
+    // Before version 13 the common profile (default, for any aircraft without its own) had no flight-axis lines, so
+    // the stick, the throttle and the slider stayed unassigned (#220). One with all three still off gets them, as
+    // the aircraft profiles have them; one where any of them was switched on is left as it is.
+    if (p.version < 13 && ((nameSeen && p.name == "default") || p.basedOn == "default") && !p.axes.overrideXPlane &&
+        !p.axes.pluginThrottle && !p.axes.sliderFlaps) {
+        p.axes.overrideXPlane = p.axes.pluginThrottle = p.axes.sliderFlaps = true;
+        p.axes.throttleInHelicopters = false;
+        if (p.axes.throttle.deadzone == 5 && p.axes.throttle.expo == 0) p.axes.throttle.invert = true;   // as the X52 reports it
     }
     // A file from before the pinkie lights: with the pinkie held the lights stay as the mode has them.
     for (int m = 0; m < 3; ++m)

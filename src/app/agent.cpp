@@ -37,6 +37,24 @@ void Agent::open(const std::string& dir, const std::string& key) {
     loadCalibration();
 }
 
+void Agent::reloadIfChanged() {
+    if (store_.stamp(key_) != stamp_) reload();   // changed by the plugin or by hand
+    if (calibrationStamp(store_.dir) != calibrationStamp_) loadCalibration();   // calibrated in X-Plane
+}
+
+void Agent::readShared(bool follow) {
+    if (follow && !copyAsked_) {
+        std::string k = store_.inUse();
+        if (!k.empty() && k != key_ && (k == "default" || store_.exists(k))) {
+            key_ = k;
+            reload();
+        }
+    }
+    reloadIfChanged();
+}
+
+void Agent::sync() { readShared(StickLock::heldByOther(store_.dir)); }
+
 void Agent::loadCalibration() {
     calibration_ = x52::loadCalibration(store_.dir);
     calibrationStamp_ = calibrationStamp(store_.dir);
@@ -148,12 +166,14 @@ bool Agent::applyHistory(const std::string& text) {
 
 bool Agent::undo() {
     std::string text;
+    reloadIfChanged();   // never undo over a change not read yet
     if (!canUndo() || !history_.undo(text)) return false;
     return applyHistory(text);
 }
 
 bool Agent::redo() {
     std::string text;
+    reloadIfChanged();
     if (!canRedo() || !history_.redo(text)) return false;
     return applyHistory(text);
 }
@@ -244,6 +264,7 @@ bool Agent::deleteProfile(const std::string& key, std::string* error) {
         cancelCopy();
         key_ = !basedOn.empty() && store_.exists(basedOn) ? basedOn : "default";
         store_.notePicked(key_);
+        store_.setInUse(key_);
         reload();
     }
     ++revision_;
@@ -263,6 +284,7 @@ void Agent::select(const std::string& key) {
     key_ = key;
     store_.notePicked(key);
     reload();
+    store_.setInUse(key);
 }
 
 std::string Agent::suggestCopyName() const {
@@ -512,9 +534,6 @@ void Agent::tick() {
 
     if (t >= nextSlow_) {
         nextSlow_ = t + 1.0;
-        long long s = store_.stamp(key_);
-        if (s != stamp_) reload();   // changed by the plugin's window or by hand
-        if (calibrationStamp(store_.dir) != calibrationStamp_) loadCalibration();   // calibrated in X-Plane
         // X-Plane's plugin drives the stick while it runs; step aside without touching it.
         bool busy = StickLock::heldByOther(store_.dir);
         if (busy && deviceRunning_) {
@@ -524,7 +543,9 @@ void Agent::tick() {
             device_.start();   // sends everything afresh
             deviceRunning_ = true;
         }
+        bool changed = busy != pluginActive_;
         pluginActive_ = busy;
+        if (changed) readShared(true);   // the plugin started or stopped: take over what it last chose and saved
         if (busy) stopDemo();
     }
     if (deviceRunning_) {

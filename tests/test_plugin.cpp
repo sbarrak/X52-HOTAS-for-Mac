@@ -885,6 +885,43 @@ TEST(the_plugin_can_drive_the_throttle_alone_and_leave_the_stick_to_x_plane) {
     CHECK_EQ((int)d["sim/operation/override/override_throttles"], 0);   // handed back
 }
 
+// The common profile also serves helicopters without a profile of their own, where the lever is the collective (#220).
+TEST(a_profile_can_leave_a_helicopters_lever_to_x_plane) {
+    auto& d = sim().datarefs;
+    const char* thr = "sim/flightmodel/engine/ENGN_thro_use";
+    const char* ovr = "sim/operation/override/override_throttles";
+    const char* ovrJoy = "sim/operation/override/override_joystick";
+    const char* heli = "sim/aircraft2/metadata/is_helicopter";
+    for (const char* n : {thr, ovr, ovrJoy, heli, "sim/joystick/yoke_roll_ratio"}) d[n] = 0.0;
+    gApp->releaseAxes();
+    gApp->profile.axes = AxisSettings();
+    gApp->profile.axes.overrideXPlane = true;
+    gApp->profile.axes.pluginThrottle = true;
+    gApp->profile.axes.throttleInHelicopters = false;
+    d[heli] = 1.0;
+    d[thr] = 0.7;
+    gApp->input.pushAxis({0x01, 0x32, 255, 0, 255});
+    gApp->input.pushAxis({0x01, 0x30, 900, 0, 1023});
+    sim().frame();
+    gApp->input.pushAxis({0x01, 0x32, 0, 0, 255});
+    sim().frame();
+    CHECK(nearTo(d[thr], 0.7));                 // the lever is not written
+    CHECK_EQ((int)d[ovr], 0);
+    CHECK_EQ((int)d[ovrJoy], 1);                // the stick still is
+    d[heli] = 0.0;                              // an aeroplane: the lever drives the power
+    sim().frame();
+    CHECK_EQ((int)d[ovr], 1);
+    d[heli] = 1.0;                              // back in a helicopter: handed back
+    sim().frame();
+    CHECK_EQ((int)d[ovr], 0);
+    gApp->profile.axes.throttleInHelicopters = true;   // a profile that drives it there too
+    sim().frame();
+    CHECK_EQ((int)d[ovr], 1);
+    d[heli] = 0.0;
+    gApp->profile.axes = AxisSettings();
+    sim().frame();
+}
+
 TEST(the_autothrottle_drives_the_power_and_the_lever_takes_over_where_it_left_it) {
     auto& d = sim().datarefs;
     const char* thr = "sim/flightmodel/engine/ENGN_thro_use";
@@ -1193,7 +1230,7 @@ TEST(a_profile_from_the_older_plugin_gets_the_wheel_bindings) {
     }
     gApp->reload();
     CHECK(has(slurp(defaultFile()), "cmd:x52pro/mfd_select"));
-    CHECK(has(slurp(defaultFile()), "x52pro-profile 10"));
+    CHECK(has(slurp(defaultFile()), "x52pro-profile 13"));
     CHECK(has(slurp(defaultFile()), std::string("cmd:") + kGear));
 }
 
@@ -1765,6 +1802,50 @@ TEST(a_layout_flip_while_editing_starts_the_cursor_over) {
     gApp->wheel(Wheel::Select);             // classic item 3 would swap NAV1
     CHECK_EQ(sim().onces["sim/radios/nav1_standy_flip"], before);
     CHECK_EQ(gApp->cursor.item, 0);
+}
+
+TEST(the_plugin_shares_the_profile_in_use_and_follows_the_apps_pick) {
+    Profile other;
+    other.name = "shared";
+    std::string err;
+    CHECK(gApp->store.save("shared", other, &err));
+    auto check = [] {
+        gApp->nextSlowCheck = 0;
+        sim().frame();
+    };
+    gApp->chooseProfile("");
+    gApp->loadForAircraft("Share_A");
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
+    gApp->chooseProfile("shared");                     // picked in X-Plane: the app can read it
+    CHECK_EQ(gApp->store.inUse(), std::string("shared"));
+    gApp->chooseProfile("");
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
+
+    CHECK(gApp->store.setInUse("shared"));             // picked in the app
+    check();
+    CHECK_EQ(gApp->profileKey(), std::string("shared"));
+    CHECK_EQ(gApp->profile.name, std::string("shared"));
+
+    CHECK(gApp->store.setInUse("no such profile"));    // ignored
+    check();
+    CHECK_EQ(gApp->profileKey(), std::string("shared"));
+
+    gApp->loadForAircraft("Share_B");                  // another aircraft: automatic again, and shared
+    CHECK_EQ(gApp->profileKey(), std::string("default"));
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
+    check();
+    CHECK_EQ(gApp->profileKey(), std::string("default"));
+
+    CHECK(gApp->store.setInUse("shared"));             // a pick still unread when another aircraft loads
+    gApp->loadForAircraft("Share_C");                  // the aircraft wins, although its profile is the same as before
+    check();
+    CHECK_EQ(gApp->profileKey(), std::string("default"));
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
+
+    gApp->setOff(true);                                // switched off: the app's picks are its own
+    CHECK(gApp->store.setInUse("shared"));
+    gApp->setOff(false);                               // on again: the plugin's choice takes over
+    CHECK_EQ(gApp->store.inUse(), std::string("default"));
 }
 
 TEST(plugin_shuts_down_cleanly) {

@@ -235,6 +235,30 @@ void Store::notePicked(const std::string& key) const {
     if (load(key, p, nullptr) && !p.basedOn.empty() && isStandard(p.basedOn)) setChoice(p.basedOn, key);
 }
 
+std::string Store::inUse() const {
+    std::ifstream f(dir + "/in-use.txt");
+    std::string key;
+    std::getline(f, key);
+    return key;
+}
+
+bool Store::setInUse(const std::string& key) const {
+    mkdir(dir.c_str(), 0755);
+    std::string path = dir + "/in-use.txt", tmp = path + ".tmp";
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        f << key << "\n";
+        if (!f.good()) return false;
+    }
+    return rename(tmp.c_str(), path.c_str()) == 0;
+}
+
+long long Store::inUseStamp() const {
+    struct stat st;
+    if (stat((dir + "/in-use.txt").c_str(), &st) != 0) return 0;
+    return (long long)st.st_mtimespec.tv_sec * 1000000000LL + st.st_mtimespec.tv_nsec + st.st_size + st.st_ino;
+}
+
 std::string Store::freeKey(const std::string& wanted) const {
     std::string base;
     for (unsigned char c : wanted) base += (isalnum(c) || c == '-' || c == '_' || c == '.' || c == ' ') ? (char)c : '_';
