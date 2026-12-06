@@ -598,6 +598,7 @@ void App::applyAxes(double dt) {
             double x = t->centred ? normalizeStick(l.value, l.min, l.max, cal != calibration.end() ? &cal->second : nullptr)
                                   : normalizeAxis(l.value, l.min, l.max, false);
             v = shapeAxis(x, axisCurve(profile.axes, t->usage), t->centred);
+            if (t->centred && cal != calibration.end()) v = offsetStick(v, cal->second.offset);   // the stick's hands-off value
         }
         if (t->centred) {
             // Smoothing works on the pilot's input (what is kept here); the damper is added after it, so its
@@ -893,10 +894,12 @@ bool App::finishCalibration() {
     for (const auto& kv : axisLive)
         if (kv.first.first == 0x01) rest[kv.first.second] = kv.second.value;
     std::string err;
+    std::map<int, AxisCalibration> before = calibration;
     if (!calibrator.finish(rest, calibration, &err)) {
         calibrationNote = err;
         return false;
     }
+    keepStickOffsets(before, calibration);
     saveCalibration();
     calibrationNote = calibration.count(0x35) ? "Stick and twist calibrated." : "Stick calibrated (the twist keeps its full range).";
     return true;

@@ -75,6 +75,7 @@ bool Agent::finishCalibration() {
         calibrationNote_ = err;
         return false;
     }
+    keepStickOffsets(calibration_, result);
     calibration_ = result;
     if (!saveCalibration(store_.dir, calibration_)) {
         calibrationNote_ = "Could not save the calibration in " + store_.dir + ".";

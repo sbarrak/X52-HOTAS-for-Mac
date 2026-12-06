@@ -2854,6 +2854,42 @@ TEST(a_calibrated_axis_has_its_own_centre_and_ends) {
     CHECK(!(AxisCalibration{500, 500, 900}).valid());
 }
 
+TEST(a_stick_offset_moves_the_hands_off_value_and_keeps_both_ends_full) {
+    CHECK(near(offsetStick(0.0, 0), 0.0));
+    CHECK(near(offsetStick(0.37, 0), 0.37));              // no offset: nothing changes
+    CHECK(near(offsetStick(0.0, -6), -0.06));             // hands off: the offset itself
+    CHECK(near(offsetStick(1.0, -6), 1.0));               // the ends stay full travel
+    CHECK(near(offsetStick(-1.0, -6), -1.0));
+    CHECK(near(offsetStick(0.5, -6), -0.06 + 0.5 * 1.06));   // each side scaled on its own
+    CHECK(near(offsetStick(-0.5, -6), -0.06 - 0.5 * 0.94));
+    CHECK(near(offsetStick(0.0, 6), 0.06));
+    CHECK(near(offsetStick(0.0, -90), -0.25));            // never more than a quarter of the travel
+}
+
+TEST(the_calibration_file_keeps_an_optional_offset_that_older_versions_ignore) {
+    std::map<int, AxisCalibration> cal = {{0x31, {0, 481, 1023, -6}}, {0x30, {0, 512, 1023}}};
+    std::string text = serializeCalibration(cal);
+    CHECK(text.find("49 0 481 1023 -6") != std::string::npos);
+    CHECK(text.find("48 0 512 1023\n") != std::string::npos);   // no offset: the line is as it always was
+    std::map<int, AxisCalibration> back = parseCalibration(text);
+    CHECK_EQ(back[0x31].offset, -6);
+    CHECK_EQ(back[0x30].offset, 0);
+    CHECK_EQ(parseCalibration("49 0 481 1023\n")[0x31].offset, 0);        // a file from an older version
+    CHECK_EQ(parseCalibration("49 0 481 1023 -90\n")[0x31].offset, -25);  // out of range: the limit
+    CHECK_EQ(parseCalibration("49 0 481 1023 junk\n")[0x31].centre, 481L); // a bad offset leaves the line valid
+    CHECK_EQ(parseCalibration("49 0 481 1023 junk\n")[0x31].offset, 0);
+}
+
+TEST(a_new_calibration_keeps_the_offsets_of_the_one_it_replaces) {
+    std::map<int, AxisCalibration> old = {{0x31, {0, 496, 1023, -6}}, {0x30, {0, 512, 1023, 2}}};
+    std::map<int, AxisCalibration> fresh = {{0x31, {5, 481, 1000}}, {0x35, {0, 128, 255}}};
+    keepStickOffsets(old, fresh);
+    CHECK_EQ(fresh[0x31].offset, -6);       // the stick's own offset survives measuring it again
+    CHECK_EQ(fresh[0x31].centre, 481L);     // and the new centre is the new one
+    CHECK_EQ(fresh[0x35].offset, 0);        // an axis with no offset before has none
+    CHECK(fresh.count(0x30) == 0);          // an axis that was not measured is not brought back
+}
+
 TEST(calibration_measures_the_limits_and_takes_the_centre_where_the_stick_is_let_go) {
     StickCalibrator cal;
     cal.start();

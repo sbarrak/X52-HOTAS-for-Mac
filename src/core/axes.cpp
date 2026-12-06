@@ -76,6 +76,20 @@ double normalizeStick(long value, long min, long max, const AxisCalibration* cal
     return std::max(-1.0, std::min(1.0, v / span));
 }
 
+double offsetStick(double y, int offsetPct) {
+    double b = std::max(-kMaxStickOffset, std::min(kMaxStickOffset, offsetPct)) / 100.0;
+    if (b == 0.0) return y;
+    y = std::max(-1.0, std::min(1.0, y));
+    return b + y * (y >= 0 ? 1.0 - b : 1.0 + b);
+}
+
+void keepStickOffsets(const std::map<int, AxisCalibration>& old, std::map<int, AxisCalibration>& fresh) {
+    for (auto& kv : fresh) {
+        auto it = old.find(kv.first);
+        if (it != old.end()) kv.second.offset = it->second.offset;
+    }
+}
+
 std::map<int, AxisCalibration> parseCalibration(const std::string& text) {
     std::map<int, AxisCalibration> out;
     std::stringstream ss(text);
@@ -85,15 +99,24 @@ std::map<int, AxisCalibration> parseCalibration(const std::string& text) {
         std::stringstream ls(line);
         int usage = 0;
         AxisCalibration c;
-        if (ls >> usage >> c.min >> c.centre >> c.max && c.valid()) out[usage] = c;
+        if (ls >> usage >> c.min >> c.centre >> c.max && c.valid()) {
+            int offset = 0;
+            if (ls >> offset) c.offset = std::max(-kMaxStickOffset, std::min(kMaxStickOffset, offset));
+            out[usage] = c;
+        }
     }
     return out;
 }
 
 std::string serializeCalibration(const std::map<int, AxisCalibration>& cal) {
     std::ostringstream o;
-    o << "# The X52 stick's own centre and ends, measured by the plugin's calibration: <usage> <min> <centre> <max>\n";
-    for (const auto& kv : cal) o << kv.first << " " << kv.second.min << " " << kv.second.centre << " " << kv.second.max << "\n";
+    o << "# The X52 stick's own centre and ends, measured by the plugin's calibration: <usage> <min> <centre> <max> [offset]\n";
+    o << "# offset: what the stick sends hands off, in percent of the travel (-25..25, negative: forward); left out when 0\n";
+    for (const auto& kv : cal) {
+        o << kv.first << " " << kv.second.min << " " << kv.second.centre << " " << kv.second.max;
+        if (kv.second.offset) o << " " << kv.second.offset;
+        o << "\n";
+    }
     return o.str();
 }
 

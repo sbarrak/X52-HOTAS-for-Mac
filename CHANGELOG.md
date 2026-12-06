@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.3
+
+### Fixed
+- **Aircraft climbed hands off after the plugin was installed (#221).** Symptom: an aircraft that flew steadily
+  without holding the stick, such as the Cessna Citation X, climbed unless the pilot trimmed the nose down; the same
+  in other aircraft. Cause: X-Plane's own axis reads the middle of the stick's range as zero, so an X52 whose pitch
+  rests a little off the middle (about 6 % forward on one stick) sent that constant nose-down input to every
+  aircraft, and each flew trimmed for it. The plugin treats the stick's measured resting point as exactly zero (and
+  the dead zone swallows what is left), so hands off sent nothing and the bias was gone. Fix: the stick calibration
+  file (`stick-calibration.txt`) takes an optional offset per axis, a fifth number on the axis's line: what the stick
+  sends hands off, in percent of the travel (-25 to 25, negative is forward). It is applied after the curve and dead
+  zone, with both ends of the travel kept at full, and belongs to the stick, so every aircraft gets it. For a stick
+  that rests 6 % forward write `49 0 481 1023 -6` (the numbers are that axis's usage, lowest, resting and highest
+  values; the Axes page shows them). Calibrating again keeps the offsets, and the Axes page shows them. Older
+  versions read the file and ignore the offset. Without an offset nothing changes. Fixed in 2.0.3.
+
 ## 2.0.2
 
 ### Fixed

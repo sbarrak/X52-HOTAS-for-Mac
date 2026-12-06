@@ -99,12 +99,24 @@ double shapeAxis(double x, const AxisCurve& c, bool centred);
 // belongs to the stick, so it is kept in its own file next to the profiles.
 struct AxisCalibration {
     long min = 0, centre = 0, max = 0;
+    // What the stick sends hands off, in percent of the travel (-25..25; 0 = exactly zero). X-Plane's own axis
+    // reads the middle of the range as zero, so a stick that rests a little off the middle (an X52's pitch often
+    // does) used to send that bias to every aircraft, which then flew trimmed for it. Calibration alone makes the
+    // resting point zero and takes the bias away; this puts it back (negative: forward, nose down).
+    int offset = 0;
     bool valid() const { return min < centre && centre < max; }
 };
+constexpr int kMaxStickOffset = 25;
+// A shaped stick value (-1..1) moved so that hands off (0) becomes offsetPct % of the travel while both ends stay
+// at full travel: each side is scaled on its own. 0 changes nothing.
+double offsetStick(double y, int offsetPct);
+// A new calibration (measured again) keeps the offsets of the one it replaces, for the axes it measured.
+void keepStickOffsets(const std::map<int, AxisCalibration>& old, std::map<int, AxisCalibration>& fresh);
 // Raw value -> -1..1 with the centre at 0: with a calibration each side is scaled on its own, from the
 // measured centre to the measured end (beyond the end stays at full travel); without one, the full HID range.
 double normalizeStick(long value, long min, long max, const AxisCalibration* cal);
-// usage -> calibration, as kept in the file: "<usage> <min> <centre> <max>" per line. Broken lines are skipped.
+// usage -> calibration, as kept in the file: "<usage> <min> <centre> <max> [offset]" per line (older versions read
+// the first four numbers and ignore the offset). Broken lines are skipped.
 std::map<int, AxisCalibration> parseCalibration(const std::string& text);
 std::string serializeCalibration(const std::map<int, AxisCalibration>& cal);
 

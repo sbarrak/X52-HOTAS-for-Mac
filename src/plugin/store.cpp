@@ -115,7 +115,8 @@ std::string describeCalibration(const std::map<int, AxisCalibration>& cal) {
     std::string out;
     for (const auto& kv : cal)
         out += std::string(controlName(0x01, kv.first)) + ": " + std::to_string(kv.second.min) + " .. " +
-               std::to_string(kv.second.centre) + " .. " + std::to_string(kv.second.max) + "\n";
+               std::to_string(kv.second.centre) + " .. " + std::to_string(kv.second.max) +
+               (kv.second.offset ? ", hands off " + std::to_string(kv.second.offset) + " %" : std::string()) + "\n";
     return out;
 }
 

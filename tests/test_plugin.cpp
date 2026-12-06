@@ -1031,6 +1031,55 @@ TEST(letting_go_of_the_stick_reaches_the_sim_in_the_same_frame_and_the_damper_on
     sim().frame();
 }
 
+TEST(a_pitch_offset_in_the_calibration_gives_the_hands_off_value_x_plane_used_to_see) {
+    auto& d = sim().datarefs;
+    const char* pitch = "sim/joystick/yoke_pitch_ratio";
+    const char* q = "sim/flightmodel/position/Q";
+    for (const char* n : {pitch, "sim/operation/override/override_joystick", q}) d[n] = 0.0;
+    gApp->releaseAxes();
+    gApp->profile.axes = AxisSettings();                  // the ready-made curves and dead zones
+    gApp->profile.axes.overrideXPlane = true;
+    gApp->calibration = {{0x31, {0, 481, 1023, -6}}};
+    gApp->input.pushAxis({0x01, 0x31, 481, 0, 1023});     // this stick rests at 481
+    sim().frame();
+    CHECK(nearTo(d[pitch], -0.06));                       // hands off: 6 % forward, as X-Plane's own axis gave
+    gApp->input.pushAxis({0x01, 0x31, 1023, 0, 1023});
+    sim().frame();
+    CHECK(nearTo(d[pitch], 1.0));                         // full back is still full
+    gApp->input.pushAxis({0x01, 0x31, 0, 0, 1023});
+    sim().frame();
+    CHECK(nearTo(d[pitch], -1.0));
+    gApp->calibration = {{0x31, {0, 481, 1023}}};         // no offset: the centre is zero, as before
+    gApp->input.pushAxis({0x01, 0x31, 481, 0, 1023});
+    sim().frame();
+    CHECK(std::fabs(d[pitch]) < 0.01);
+    gApp->calibration.clear();
+    gApp->profile.axes = AxisSettings();
+    gApp->input.pushAxis({0x01, 0x31, 512, 0, 1023});
+    sim().frame();
+}
+
+TEST(calibrating_again_keeps_the_stick_offset) {
+    gApp->releaseAxes();
+    gApp->resetCalibration();
+    gApp->profile.axes = AxisSettings();
+    gApp->calibration = {{0x31, {0, 496, 1023, -6}}};
+    gApp->startCalibration();
+    for (long v : {481L, 0L, 1023L, 481L}) {
+        gApp->input.pushAxis({0x01, 0x31, v, 0, 1023});
+        gApp->input.pushAxis({0x01, 0x30, v == 481 ? 512 : v == 0 ? 20 : 1000, 0, 1023});
+        sim().frame();
+    }
+    gApp->input.pushAxis({0x01, 0x30, 512, 0, 1023});
+    sim().frame();
+    CHECK(gApp->finishCalibration());
+    CHECK_EQ(gApp->calibration[0x31].centre, 481L);
+    CHECK_EQ(gApp->calibration[0x31].offset, -6);
+    gApp->resetCalibration();
+    gApp->profile.axes = AxisSettings();
+    sim().frame();
+}
+
 TEST(the_stick_is_calibrated_from_the_window_and_the_calibration_is_kept_beside_the_profiles) {
     auto& d = sim().datarefs;
     const char* pitch = "sim/joystick/yoke_pitch_ratio";
