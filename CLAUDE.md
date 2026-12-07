@@ -58,7 +58,8 @@ For a change to buttons, controls or profiles, besides the code and its tests:
 
 ## Releases
 
-- Every merged change that raised `VERSION` gets its release as soon as it is merged, without waiting to be asked: tag `vX.Y.Z` on the merge commit in `main`, run `make release`, and create the GitHub release from that tag with `X52-Pro-X.Y.Z.dmg` attached.
+- Every merged change that raised `VERSION` gets its release as soon as it is merged, without waiting to be asked: tag `vX.Y.Z` on the merge commit in `main`, run `make release`, and create the GitHub release from that tag with `X52-Pro-X.Y.Z.dmg` and `X52-Pro-X.Y.Z.dmg.sig` attached (without the `.sig` the app cannot update itself).
+- `make release` signs with the private key in the owner's login Keychain (macOS may ask them to allow it). Never run `make signing-key-backup`, and never copy that key into the project or any file.
 - The release title is `X52 Pro X.Y.Z`. The notes say what was fixed or changed in that version, with the issue number, and link to `CHANGELOG.md`.
 - A change that does not raise `VERSION` (rules, docs, tooling) gets no tag and no release.
 
