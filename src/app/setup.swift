@@ -204,8 +204,7 @@ struct SetupView: View {
                 PathList(title: "Your own files, left as they are", paths: s.kept)
                 if s.done.contains(where: { $0.hasSuffix(".xpl") || $0.hasSuffix(".x52") }) {
                     Text("Restart X-Plane to load what was installed.").bold()
-                    Text("In X-Plane, Settings > Joystick: set each button your profile programs to Do nothing.")
-                        .fixedSize(horizontal: false, vertical: true)
+                    EmptyProfileAdvice()
                     Divider()
                     Text("X52 Pro needs no keyboard permission, and the ready-made profiles type no keys. Only if you add keystrokes to a profile of your own: allow X-Plane (it types them, so X52 Pro is not listed) in Privacy & Security > Accessibility. If X-Plane is not in the list, press + there and choose it.")
                         .fixedSize(horizontal: false, vertical: true)
@@ -223,6 +222,31 @@ struct SetupView: View {
             if !s.failed.isEmpty { Button("Try again") { s.step = 1 } }
             Button("Done", action: close).keyboardShortcut(.defaultAction)
         }
+    }
+}
+
+// MARK: - X-Plane's own joystick profile
+
+/// The joystick profile with nothing assigned that setup puts in X-Plane (named like its files in assets/xplane-profile).
+let emptyProfileName = "X52 Pro - no X-Plane assignments"
+
+/// What to do about X-Plane's own button commands, shown in the setup result in a highlighted box.
+struct EmptyProfileAdvice: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Select the empty X-Plane profile").font(.headline)
+            Text("X-Plane has its own commands on the stick's buttons (brakes, quick looks, reverse and more). X52 Pro uses the same buttons, so with X-Plane's own profile one press can do two things, or the wrong one, and it can look as if X52 Pro is not working.")
+                .fixedSize(horizontal: false, vertical: true)
+            (Text("Setup added a profile with nothing assigned. In X-Plane open Settings > Joystick and, next to Active Profile, choose ")
+                + Text(emptyProfileName).bold() + Text(". Do the same for each aircraft you fly: X-Plane keeps the choice per aircraft."))
+                .fixedSize(horizontal: false, vertical: true)
+            Text("The stick and the throttle axes are driven by X52 Pro. To let X-Plane control them instead, untick \"The plugin drives the stick and twist\" and \"The plugin drives the throttle\" on the Axes tab.")
+                .font(.callout).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.15)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange, lineWidth: 1.5))
     }
 }
 

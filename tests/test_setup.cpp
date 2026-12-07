@@ -454,6 +454,58 @@ TEST(uninstall_leaves_a_users_own_skin) {
     CHECK(!there(w.manual));
 }
 
+// The X-Plane joystick profile with nothing assigned goes into X-Plane's own control profiles folder (#223).
+static const char* const emptyJoy = "X52 Pro - no X-Plane assignments - Joysticks.prf";
+static const char* const emptyKeys = "X52 Pro - no X-Plane assignments - Keys.prf";
+
+TEST(the_empty_x_plane_profile_is_installed_and_asked_for) {
+    World w("emptyprf");
+    put(w.p.resources + "/xplane-profile/" + emptyJoy, "joy one");
+    put(w.p.resources + "/xplane-profile/" + emptyKeys, "keys one");
+    const std::string dir = w.xp + "/Output/preferences/control profiles/";
+    CHECK(setupNeeded(w.p, w.xp));
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK(r.failed.empty());
+    CHECK_EQ(get(dir + emptyJoy), std::string("joy one"));
+    CHECK_EQ(get(dir + emptyKeys), std::string("keys one"));
+    InstallRecord rec;
+    CHECK(readRecord(w.p, rec));
+    CHECK(has(rec.files, dir + emptyJoy));
+    CHECK(!setupNeeded(w.p, w.xp));
+    unlink((dir + emptyKeys).c_str());
+    CHECK(setupNeeded(w.p, w.xp));   // a deleted one is put back
+    InstallChoice noProfiles;
+    noProfiles.profiles = false;
+    World v("emptyprf-off");
+    put(v.p.resources + "/xplane-profile/" + emptyJoy, "joy one");
+    install(v.p, v.xp, noProfiles);
+    CHECK(!there(v.xp + "/Output/preferences/control profiles/" + emptyJoy));
+}
+
+TEST(an_edited_empty_x_plane_profile_is_kept_on_install_and_uninstall) {
+    World w("emptyprf-edit");
+    put(w.p.resources + "/xplane-profile/" + emptyJoy, "joy one");
+    const std::string dir = w.xp + "/Output/preferences/control profiles/";
+    put(dir + emptyJoy, "joy edited by the user");
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK(has(r.kept, dir + emptyJoy));
+    CHECK_EQ(get(dir + emptyJoy), std::string("joy edited by the user"));
+    UninstallPlan plan = installedPlan(w);
+    CHECK(has(plan.custom, dir + emptyJoy));
+    removeAll(plan);
+    CHECK_EQ(get(dir + emptyJoy), std::string("joy edited by the user"));
+}
+
+TEST(an_unchanged_empty_x_plane_profile_goes_on_uninstall_and_its_folder_stays) {
+    World w("emptyprf-gone");
+    put(w.p.resources + "/xplane-profile/" + emptyJoy, "joy one");
+    put(w.xp + "/Output/preferences/control profiles/Mine - Joysticks.prf", "theirs");
+    install(w.p, w.xp, InstallChoice{});
+    removeAll(installedPlan(w));
+    CHECK(!there(w.xp + "/Output/preferences/control profiles/" + emptyJoy));
+    CHECK(there(w.xp + "/Output/preferences/control profiles/Mine - Joysticks.prf"));
+}
+
 int main() {
     char tmpl[] = "/tmp/x52setupXXXXXX";
     root = mkdtemp(tmpl);

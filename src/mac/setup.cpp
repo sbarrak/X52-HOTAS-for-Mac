@@ -89,6 +89,15 @@ std::vector<std::string> bundledProfiles(const SetupPaths& p) {
     return out;
 }
 
+// The X-Plane joystick profile with nothing assigned: where it is in the app, and where X-Plane looks for profiles.
+std::vector<std::string> bundledXPlaneProfiles(const SetupPaths& p) {
+    std::vector<std::string> out;
+    for (const std::string& n : namesIn(p.resources + "/xplane-profile"))
+        if (endsWith(n, ".prf")) out.push_back(n);
+    return out;
+}
+std::string controlProfilesDir(const std::string& xp) { return withoutSlash(xp) + "/Output/preferences/control profiles"; }
+
 // What the app puts in Documents/X52 Pro: where each file comes from and where it goes.
 struct Doc {
     std::string from, to;
@@ -292,6 +301,15 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
                     copyInto(p.resources + "/profiles/" + n, to, r);
             }
     }
+    if (choice.profiles && haveXPlane)
+        for (const std::string& n : bundledXPlaneProfiles(p)) {
+            std::string to = controlProfilesDir(xp) + "/" + n;
+            // Changed since it was installed (X-Plane saves what is edited in a profile): the user's now.
+            if (kindOf(to) != Kind::Missing && !sameBytes(p.resources + "/xplane-profile/" + n, to))
+                r.kept.push_back(to);
+            else
+                copyInto(p.resources + "/xplane-profile/" + n, to, r);
+        }
     InstallRecord rec;
     readRecord(p, rec);
     if (choice.guides) {
@@ -350,6 +368,9 @@ bool setupNeeded(const SetupPaths& p, const std::string& xplaneDir) {
                 if (lstat(to.c_str(), &st) != 0) return true;
                 if (S_ISREG(st.st_mode) && isReadyMadeFile(to) && !sameBytes(p.resources + "/profiles/" + n, to)) return true;
             }
+        if (rec.chosen.profiles)
+            for (const std::string& n : bundledXPlaneProfiles(p))
+                if (kindOf(controlProfilesDir(xp) + "/" + n) == Kind::Missing) return true;
     }
     if (rec.chosen.guides)
         for (const Doc& d : bundledDocs(p))
@@ -372,6 +393,12 @@ UninstallPlan planUninstall(const SetupPaths& p, const std::vector<std::string>&
         }
         planPlugin(x, plan);
         planProfiles(profilesDir(p, x), plan);
+        // X-Plane's own folder: only the files of ours that are still as installed.
+        for (const std::string& n : bundledXPlaneProfiles(p)) {
+            const std::string path = controlProfilesDir(x) + "/" + n;
+            if (kindOf(path) == Kind::File)
+                addOnce(sameBytes(p.resources + "/xplane-profile/" + n, path) ? plan.remove : plan.custom, path);
+        }
     }
     planProfiles(supportDir(p), plan);
     planGuides(p, rec, plan);
