@@ -3614,17 +3614,21 @@ struct DemoButton: View {
 
 // MARK: - Update check
 
-/// Asks GitHub for the latest release of the project and says whether it is newer than this app. It only
-/// reads (one GET, nothing about the user or the Mac is sent) and never downloads or installs anything:
-/// the person opens the release page and takes the new version from there.
+/// Asks GitHub for the latest release of the project and says whether it is newer than this app. The check only
+/// reads (one GET, nothing about the user or the Mac is sent). Downloading and installing happen in updater.swift,
+/// and only when the person chooses to update.
 enum UpdateCheck {
-    static let api = "https://api.github.com/repos/sbarrak/X52-HOTAS-for-Mac/releases/latest"
+    /// X52_UPDATE_FEED=http://127.0.0.1:port/... stands in for GitHub in a test. Only this Mac itself can be named,
+    /// and an update from there must still be signed with the key built into the app.
+    private static let testFeed: String? = ProcessInfo.processInfo.environment["X52_UPDATE_FEED"]
+        .flatMap { URL(string: $0)?.host == "127.0.0.1" ? $0 : nil }
+    static let api = testFeed ?? "https://api.github.com/repos/sbarrak/X52-HOTAS-for-Mac/releases/latest"
     static let enabledKey = "checkForUpdates"      // default on
     static let lastKey = "lastUpdateCheck"
     static let shownKey = "lastUpdatePrompt"       // when the new-version window was last shown
-    static let foundKey = "updateFound"            // the newer release last found: [tag, page]
+    static let foundKey = "updateFound"            // the newer release last found: [tag, page, disk image, signature]
 
-    struct Release { let version: String; let page: URL }
+    struct Release { let version: String; let page: URL; var dmg: URL? = nil; var signature: URL? = nil }
     enum Outcome { case newer(Release), current, failed(String) }
 
     static var automatic: Bool {
@@ -3646,12 +3650,16 @@ enum UpdateCheck {
     /// nil once this app is as new as it.
     static var remembered: Release? {
         get {
-            guard let f = UserDefaults.standard.stringArray(forKey: foundKey), f.count == 2,
+            guard let f = UserDefaults.standard.stringArray(forKey: foundKey), f.count >= 2,
                   x52_version_newer(appVersion, f[0]) != 0, let page = releasePage(f[1]) else { return nil }
-            return Release(version: f[0], page: page)
+            return Release(version: f[0], page: page, dmg: f.count == 4 ? fileURL(f[2]) : nil,
+                           signature: f.count == 4 ? fileURL(f[3]) : nil)
         }
         set {
-            if let r = newValue { UserDefaults.standard.set([r.version, r.page.absoluteString], forKey: foundKey) }
+            if let r = newValue {
+                UserDefaults.standard.set([r.version, r.page.absoluteString, r.dmg?.absoluteString ?? "",
+                                           r.signature?.absoluteString ?? ""], forKey: foundKey)
+            }
             else { UserDefaults.standard.removeObject(forKey: foundKey) }
         }
     }
@@ -3659,6 +3667,18 @@ enum UpdateCheck {
     private static func releasePage(_ text: String) -> URL? {
         guard let page = URL(string: text), page.scheme == "https", page.host == "github.com" else { return nil }
         return page
+    }
+
+    /// A release's files are only ever downloaded from github.com (or from this Mac in a test).
+    private static func fileURL(_ text: String) -> URL? {
+        guard let url = URL(string: text) else { return nil }
+        if testFeed != nil && url.host == "127.0.0.1" { return url }
+        return url.scheme == "https" && url.host == "github.com" ? url : nil
+    }
+    /// The release's file of that name.
+    private static func asset(_ name: String, in json: [String: Any]) -> URL? {
+        (json["assets"] as? [[String: Any]])?.first { $0["name"] as? String == name }
+            .flatMap { $0["browser_download_url"] as? String }.flatMap(fileURL)
     }
 
     static func run(_ done: @escaping (Outcome) -> Void) {
@@ -3677,7 +3697,10 @@ enum UpdateCheck {
                       let tag = json["tag_name"] as? String,
                       let page = (json["html_url"] as? String).flatMap(releasePage) {
                 UserDefaults.standard.set(Date(), forKey: lastKey)
-                outcome = x52_version_newer(appVersion, tag) != 0 ? .newer(Release(version: tag, page: page)) : .current
+                let name = "X52-Pro-\(tag.hasPrefix("v") ? String(tag.dropFirst()) : tag).dmg"   // as make release names it
+                outcome = x52_version_newer(appVersion, tag) != 0
+                    ? .newer(Release(version: tag, page: page, dmg: asset(name, in: json), signature: asset(name + ".sig", in: json)))
+                    : .current
             } else {
                 outcome = .failed("Could not read GitHub's answer.")
             }
@@ -3793,6 +3816,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
         // Once the windows are up: the update check now, and again while the app stays open.
         if let r = UpdateCheck.remembered { setNewRelease(r) }
+        if sandboxDir != nil && CommandLine.arguments.contains("--update-now") {   // a test run: no click needed
+            UpdateCheck.run { if case .newer(let r) = $0, Updater.canUpdate(r) { Updater.shared.start(r) } }
+            return
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.automaticUpdateCheck() }
         let timer = Timer(timeInterval: 600, repeats: true) { [weak self] _ in self?.automaticUpdateCheck() }
         RunLoop.main.add(timer, forMode: .common)
@@ -4050,7 +4077,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         ])
     }
 
-    /// An update was found: the menu item turns into "Update available" and opens the release page.
+    /// An update was found: the menu item turns into "Update available" and opens the new-version window.
     func setNewRelease(_ r: UpdateCheck.Release) {
         newRelease = r
         UpdateCheck.remembered = r
@@ -4088,14 +4115,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private func offer(_ r: UpdateCheck.Release) {
         UpdateCheck.notePromptShown()   // by hand too: it has been seen today
         NSApp.activate(ignoringOtherApps: true)
+        let inPlace = Updater.canUpdate(r)
         let a = NSAlert()
         a.messageText = "A new version is available: \(r.version)"
         a.informativeText = "Due to the app being in the initial development stages, constant updates and feature additions have been going on. Stay tuned to what is changing.\n\n"
-            + "You have \(appVersion). The release page has the download and what changed."
+            + "You have \(appVersion). " + (inPlace
+                ? "Update and restart downloads the new version, checks it and opens it. Later keeps the one you have."
+                : "The release page has the download and what changed.")
         a.accessoryView = whatIsNewLink(r)
-        a.addButton(withTitle: "Open release page")
+        a.addButton(withTitle: inPlace ? "Update and restart" : "Open release page")
         a.addButton(withTitle: "Later")
-        if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(r.page) }
+        if a.runModal() == .alertFirstButtonReturn {
+            if inPlace { Updater.shared.start(r) } else { NSWorkspace.shared.open(r.page) }
+        }
     }
 
     /// The link in the update window: the new version's release page, which lists the changes and their issues.

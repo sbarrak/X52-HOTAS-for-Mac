@@ -2,6 +2,14 @@
 
 ## 2.1.0
 
+### Added
+- **Update from inside the app, with one click (#225).** The new-version window has **Update and restart** and
+  **Later**. The app downloads the release, checks that it is signed with the project's own key and holds this app at
+  the newer version, replaces itself and opens again; setup then updates the plugin, ready-made profiles, guides and
+  skins. Nothing is downloaded unless you choose to. When the app cannot replace itself (run from the disk image, a
+  folder it cannot write to, a release without a signature) the button opens the release page, as before. The first
+  install is still the disk image, and people on 2.0.3 or earlier install 2.1.0 that way once.
+
 ### Fixed
 - **Setup overwrote a guide or skin you had edited (#225).** Symptom: changes made to the manual, a button map or a
   shipped skin in `Documents/X52 Pro` were gone after setup ran for a newer version. Cause: setup copied every file it
