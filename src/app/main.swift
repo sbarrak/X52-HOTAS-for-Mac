@@ -4181,7 +4181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             w.title = "X52 Pro \(appVersion): Setup"
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: SetupView(m: model, s: setupState, close: { [weak self] in self?.setupWindow?.close() }).modifier(QuietFocus()))
-            w.setContentSize(NSSize(width: 580, height: 480))
+            w.setContentSize(NSSize(width: 580, height: 580))
             w.center()
             setupWindow = w
         }

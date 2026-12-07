@@ -455,8 +455,8 @@ TEST(uninstall_leaves_a_users_own_skin) {
 }
 
 // The X-Plane joystick profile with nothing assigned goes into X-Plane's own control profiles folder (#223).
-static const char* const emptyJoy = "X52 Pro - no X-Plane assignments - Joysticks.prf";
-static const char* const emptyKeys = "X52 Pro - no X-Plane assignments - Keys.prf";
+static const char* const emptyJoy = "X52 - No assignments - Joysticks.prf";
+static const char* const emptyKeys = "X52 - No assignments - Keys.prf";
 
 TEST(the_empty_x_plane_profile_is_installed_and_asked_for) {
     World w("emptyprf");

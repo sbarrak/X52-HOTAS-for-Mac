@@ -125,7 +125,7 @@ struct SetupView: View {
             }
         }
         .padding(20)
-        .frame(width: 580, height: 480, alignment: .topLeading)
+        .frame(width: 580, height: 580, alignment: .topLeading)
     }
 
     @ViewBuilder private var fromDownload: some View {
@@ -228,7 +228,7 @@ struct SetupView: View {
 // MARK: - X-Plane's own joystick profile
 
 /// The joystick profile with nothing assigned that setup puts in X-Plane (named like its files in assets/xplane-profile).
-let emptyProfileName = "X52 Pro - no X-Plane assignments"
+let emptyProfileName = "X52 - No assignments"
 
 /// What to do about X-Plane's own button commands, shown in the setup result in a highlighted box.
 struct EmptyProfileAdvice: View {
