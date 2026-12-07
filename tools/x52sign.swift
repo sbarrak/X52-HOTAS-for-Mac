@@ -19,6 +19,25 @@ func fail(_ why: String) -> Never {
 let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                             kSecAttrAccount as String: "private-key"]
 
+/// What a Keychain answer means, in words.
+func keychainProblem(_ status: OSStatus) -> String {
+    if status == errSecUserCanceled || status == errSecAuthFailed {
+        return "Keychain access was not allowed, so nothing was done. Run it again and choose Allow when macOS asks."
+    }
+    let words = SecCopyErrorMessageString(status, nil) as String? ?? "unknown problem"
+    return "the Keychain refused: \(words) (\(status))"
+}
+/// Whether there is a key already. Only its label is looked at, never the key, so macOS asks for nothing.
+func keyExists() -> Bool {
+    if keyFile != nil { return storedKey() != nil }
+    var q = query
+    q[kSecReturnAttributes as String] = true
+    var out: CFTypeRef?
+    let status = SecItemCopyMatching(q as CFDictionary, &out)
+    if status == errSecItemNotFound { return false }
+    guard status == errSecSuccess else { fail(keychainProblem(status)) }
+    return true
+}
 func storedKey() -> Data? {
     if let f = keyFile {
         return (try? String(contentsOfFile: f, encoding: .utf8))
@@ -29,7 +48,7 @@ func storedKey() -> Data? {
     var out: CFTypeRef?
     let status = SecItemCopyMatching(q as CFDictionary, &out)
     if status == errSecItemNotFound { return nil }
-    guard status == errSecSuccess else { fail("the Keychain refused (\(status))") }
+    guard status == errSecSuccess else { fail(keychainProblem(status)) }
     return out as? Data
 }
 func privateKey() -> Curve25519.Signing.PrivateKey {
@@ -49,7 +68,7 @@ func store(_ key: Curve25519.Signing.PrivateKey) {
     add[kSecValueData as String] = key.rawRepresentation
     add[kSecAttrLabel as String] = "X52 Pro update signing key"
     let status = SecItemAdd(add as CFDictionary, nil)
-    guard status == errSecSuccess else { fail("could not store the key in the Keychain (\(status))") }
+    guard status == errSecSuccess else { fail(keychainProblem(status)) }
 }
 /// One line from the person, not shown as it is typed or pasted.
 func askUnseen(_ prompt: String) -> String {
@@ -60,7 +79,7 @@ func askUnseen(_ prompt: String) -> String {
 let args = Array(CommandLine.arguments.dropFirst())
 switch (args.first, args.count) {
 case ("keygen", 2):
-    if storedKey() != nil { fail("a signing key already exists; it is not replaced") }
+    if keyExists() { fail("a signing key already exists; it is not replaced") }
     if FileManager.default.fileExists(atPath: args[1]) { fail("\(args[1]) already exists; it is not replaced") }
     let key = Curve25519.Signing.PrivateKey()
     store(key)
@@ -75,7 +94,7 @@ case ("sign", 2):
     } catch { fail("\(error)") }
     print("Signed \(args[1])")
 case ("restore", 2):
-    if storedKey() != nil { fail("a signing key already exists here; it is not replaced") }
+    if keyExists() { fail("this Mac already has the signing key, so there is nothing to restore. It is not replaced.") }
     guard let pub = try? String(contentsOfFile: args[1], encoding: .utf8) else { fail("cannot read \(args[1])") }
     let typed = askUnseen("Paste the saved private key and press Return (it is not shown): ")
         .trimmingCharacters(in: .whitespacesAndNewlines)
