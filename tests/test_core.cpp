@@ -1591,6 +1591,17 @@ TEST(a_new_day_begins_at_local_midnight) {
     CHECK(onNewDay(at(2026, 12, 2, 12, 0), noon));                   // the clock was set back: ask again
 }
 
+TEST(only_the_same_app_at_the_named_newer_version_may_replace_this_one) {
+    const char* id = "serbar.x52pro.app";
+    CHECK(acceptableUpdate("2.1.0", "v2.1.1", id, id, "2.1.1"));
+    CHECK(!acceptableUpdate("2.1.0", "v2.1.1", id, "someone.else", "2.1.1"));  // another app
+    CHECK(!acceptableUpdate("2.1.0", "v2.2.0", id, id, "2.1.1"));              // not what the release names
+    CHECK(!acceptableUpdate("2.1.1", "v2.1.1", id, id, "2.1.1"));              // the same version
+    CHECK(!acceptableUpdate("2.1.1", "v2.0.3", id, id, "2.0.3"));              // an old release
+    CHECK(!acceptableUpdate("2.1.0", "v2.1.1", id, id, ""));
+    CHECK(!acceptableUpdate("2.1.0", "v2.1.1", "", "", "2.1.1"));
+}
+
 TEST(programmed_buttons_are_counted_per_mode_with_and_without_the_pinkie) {
     Profile p = defaultProfile();
     p.bindings.clear();

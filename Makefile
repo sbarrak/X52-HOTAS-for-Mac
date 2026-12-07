@@ -70,7 +70,23 @@ build/test_setup: tests/test_setup.cpp tests/check.h $(SETUP) src/mac/xplane.cpp
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_setup.cpp $(SETUP) src/mac/xplane.cpp src/plugin/store.cpp $(CORE)
 
-test: build/test_setup build/test_core build/test_plugin build/test_agent build/test_xplane build/test_simlink build/test_manual build/test_keyboard
+build/test_signature: tests/test_signature.swift src/app/signature.swift
+	@mkdir -p build
+	swiftc -parse-as-library -o $@ tests/test_signature.swift src/app/signature.swift
+
+# Signs releases for the app's own updater. The private key lives in the login Keychain.
+build/x52sign: tools/x52sign.swift
+	@mkdir -p build
+	swiftc -o $@ tools/x52sign.swift
+
+PUBKEY = assets/update-public-key.txt
+signing-key: build/x52sign
+	./build/x52sign keygen $(PUBKEY)
+signing-key-backup: build/x52sign
+	@./build/x52sign backup
+
+test: build/test_signature build/x52sign build/test_setup build/test_core build/test_plugin build/test_agent build/test_xplane build/test_simlink build/test_manual build/test_keyboard
+	./build/test_signature
 	./build/test_simlink
 	./build/test_xplane
 	./build/test_keyboard
@@ -102,7 +118,7 @@ build/AppIcon.icns: tools/make_icon.swift assets/AppIcon.png
 	swift tools/make_icon.swift assets/AppIcon.png build/AppIcon.iconset
 	iconutil -c icns build/AppIcon.iconset -o $@
 
-SWIFT = src/app/main.swift src/app/setup.swift src/app/search.swift src/app/chrome.swift src/app/skins.swift src/app/picture.swift src/app/focus.swift src/app/glass.swift src/app/home.swift src/app/dashboard.swift src/app/crystalhome.swift src/app/frosthome.swift src/app/cockpithome.swift src/app/navigatorhome.swift src/app/navigator.swift src/app/hangarhome.swift src/app/hangar.swift src/app/military.swift src/app/armament.swift src/app/militaryhome.swift src/app/seethrough.swift src/app/squeeze.swift
+SWIFT = src/app/main.swift src/app/setup.swift src/app/search.swift src/app/chrome.swift src/app/skins.swift src/app/picture.swift src/app/focus.swift src/app/glass.swift src/app/home.swift src/app/dashboard.swift src/app/crystalhome.swift src/app/frosthome.swift src/app/cockpithome.swift src/app/navigatorhome.swift src/app/navigator.swift src/app/hangarhome.swift src/app/hangar.swift src/app/military.swift src/app/armament.swift src/app/militaryhome.swift src/app/seethrough.swift src/app/squeeze.swift src/app/signature.swift
 $(APPBIN): $(SWIFT) src/app/Info.plist $(APPSRC) $(HEADERS) $(XPL) build/AppIcon.icns VERSION templates/X52-Manual-Template.docx assets/military-camouflage-background.png $(wildcard assets/weapons/*.png) $(wildcard templates/light-icons/*.png)
 	@mkdir -p "$(APP)/Contents/MacOS" build/appobj
 	cd build/appobj && $(CXX) $(CXXFLAGS) -mmacosx-version-min=13.0 -c $(addprefix ../../,$(APPSRC))
@@ -133,6 +149,7 @@ bundle: $(APPBIN) build/uninstall-by-hand.pdf
 	cp assets/military-camouflage-background.png "$(RES)/"
 	rm -rf "$(RES)/weapons" && cp -R assets/weapons "$(RES)/weapons"
 	cp ui-objects/squeeze-selector/values.json "$(RES)/squeeze-values.json"
+	rm -f "$(RES)/update-public-key.txt"; if [ -f assets/update-public-key.txt ]; then cp assets/update-public-key.txt "$(RES)/"; fi
 	codesign --force --sign - "$(APP)"
 	@# Finder and the Dock keep an app's old icon until the app folder itself is newer and macOS is told about it.
 	touch "$(APP)"
@@ -156,16 +173,18 @@ install: $(XPL)
 # The disk image people download: the app (it carries the plugin, profiles and guides), a shortcut to
 # Applications to drag it to, and the first steps.
 DMG = $(BIN)/X52-Pro-$(VERSION).dmg
-release: app build/read-me-first.pdf
-	rm -rf $(BIN)/X52-Pro*.zip $(BIN)/X52-Pro*.dmg build/dmg && mkdir -p build/dmg
+release: app build/read-me-first.pdf build/x52sign
+	@test -f $(PUBKEY) || { echo 'No signing key yet: run make signing-key first.'; exit 1; }
+	rm -rf $(BIN)/X52-Pro*.zip $(BIN)/X52-Pro*.dmg $(BIN)/X52-Pro*.dmg.sig build/dmg && mkdir -p build/dmg
 	cp -R $(APP) "build/dmg/X52 Pro.app"
 	ln -s /Applications build/dmg/Applications
 	cp build/read-me-first.pdf "build/dmg/Read me first.pdf"
 	hdiutil create -quiet -volname "X52 Pro $(VERSION)" -srcfolder build/dmg -fs HFS+ -format UDZO -ov $(DMG)
 	rm -rf build/dmg
-	@echo "Made $(DMG)"
+	./build/x52sign sign $(DMG)
+	@echo "Made $(DMG) and $(DMG).sig: attach both to the release"
 
 clean:
 	rm -rf build $(BIN)
 
-.PHONY: all test install clean app bundle install-app release
+.PHONY: all test install clean app bundle install-app release signing-key signing-key-backup
