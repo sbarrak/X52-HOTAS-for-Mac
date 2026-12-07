@@ -1,6 +1,7 @@
 // Installing everything the app carries (plugin, ready-made profiles, guides) and taking it all out again.
 // Plain POSIX, no X-Plane code, so it can be tested against a made-up home folder.
 #pragma once
+#include <map>
 #include <string>
 #include <vector>
 
@@ -21,9 +22,12 @@ struct InstallChoice {
 };
 struct Report {
     std::vector<std::string> done, kept, failed;   // one path or sentence each
+    std::vector<std::string> beside;   // new versions saved next to a file the user edited (also in `done`)
 };
 
-// Writes what is chosen. A profile that is not ready-made is never overwritten (it is listed in `kept`).
+// Writes what is chosen. A profile that is not ready-made is never overwritten (it is listed in `kept`), and
+// neither is a guide or skin the user edited: when the app ships something new for it, that is saved beside it as
+// "name (version).ext" (listed in `beside`).
 // Notes what it did in the install record.
 Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallChoice& choice);
 
@@ -32,6 +36,7 @@ int bundledProfileCount(const SetupPaths& p);
 struct InstallRecord {
     InstallChoice chosen{false, false, false};   // what was ticked the last time
     std::vector<std::string> xplanes, files;     // every X-Plane folder and file ever written
+    std::map<std::string, std::string> sums;     // guides and skins: SHA-256 of the shipped file last handled there
 };
 bool readRecord(const SetupPaths& p, InstallRecord& out);   // false: setup never finished
 

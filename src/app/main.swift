@@ -3788,7 +3788,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         if !CommandLine.arguments.contains("--background") && !launchedAsLoginItem() {
             openSettings()
             // On top: not set up yet, a newer app found older files, or opened from the download itself.
-            if runningFromDownload || x52_setup_needed(model.xplane) != 0 { openSetup() }
+            if runningFromDownload || x52_setup_needed(model.xplane) != 0 { openSetup(); setupState.resume() }
         }
 
         // Once the windows are up: the update check now, and again while the app stays open.

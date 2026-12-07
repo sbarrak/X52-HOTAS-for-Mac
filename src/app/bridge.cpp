@@ -160,9 +160,15 @@ void x52_setup_install(const char* xplane_dir, int plugin, int profiles, int gui
     }
     installReport = install(setupPaths, xp, {plugin != 0, profiles != 0, guides != 0});
 }
+int x52_setup_last_choice(void) {
+    InstallRecord rec;
+    if (!readRecord(setupPaths, rec)) return 0;
+    return (rec.chosen.plugin ? 1 : 0) | (rec.chosen.profiles ? 2 : 0) | (rec.chosen.guides ? 4 : 0);
+}
 const char* x52_setup_report(int which) {
     static std::string s;
-    s = joined(which == 0 ? installReport.done : which == 1 ? installReport.kept : installReport.failed);
+    s = joined(which == 0 ? installReport.done : which == 1 ? installReport.kept
+               : which == 2 ? installReport.failed : installReport.beside);
     return s.c_str();
 }
 void x52_callouts(const double* anchors, int count, double left, double right, double split, double height,

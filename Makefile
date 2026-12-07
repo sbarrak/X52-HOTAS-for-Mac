@@ -143,6 +143,7 @@ bundle: $(APPBIN) build/uninstall-by-hand.pdf
 	rm -rf "$(RES)/profiles" "$(RES)/guides" && mkdir -p "$(RES)/profiles" "$(RES)/guides"
 	for f in profiles/*.x52; do if grep -q '^standard = 1' "$$f"; then cp "$$f" "$(RES)/profiles/" || exit 1; fi; done
 	rm -rf "$(RES)/xplane-profile" && cp -R assets/xplane-profile "$(RES)/xplane-profile"
+	cp assets/shipped-files.txt "$(RES)/"
 	cp docs/manual/X52-Pro-Manual.docx docs/mapping/*.pdf "$(RES)/guides/"
 	cp build/uninstall-by-hand.pdf "$(RES)/guides/Uninstall by hand.pdf"
 	rm -rf "$(RES)/skins" && cp -R skins "$(RES)/skins"

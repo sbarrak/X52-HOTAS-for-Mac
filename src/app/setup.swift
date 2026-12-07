@@ -62,6 +62,7 @@ final class SetupState: ObservableObject {
     @Published var done: [String] = []
     @Published var kept: [String] = []
     @Published var failed: [String] = []
+    @Published var beside: [String] = []
 
     func begin(current: String) {
         found = lines(x52_find_xplane())
@@ -69,8 +70,14 @@ final class SetupState: ObservableObject {
         folder = current.isEmpty ? found.first ?? "" : current
         step = 0
         note = ""
-        (plugin, profiles, guides) = (true, true, true)
-        (done, kept, failed) = ([], [], [])
+        let last = x52_setup_last_choice()
+        (plugin, profiles, guides) = last == 0 ? (true, true, true) : (last & 1 != 0, last & 2 != 0, last & 4 != 0)
+        (done, kept, failed, beside) = ([], [], [], [])
+    }
+
+    /// Setup that opened by itself on a Mac already set up (a newer app): straight to "What to install".
+    func resume() {
+        if x52_setup_last_choice() != 0 && !folder.isEmpty { step = 1 }
     }
 
     func chooseFolder() {
@@ -101,6 +108,7 @@ final class SetupState: ObservableObject {
         done = lines(x52_setup_report(0))
         kept = lines(x52_setup_report(1))
         failed = lines(x52_setup_report(2))
+        beside = lines(x52_setup_report(3))
         step = 2
         (NSApp.delegate as? AppDelegate)?.model.reloadSkins()   // the skins may be new
         (NSApp.delegate as? AppDelegate)?.model.sync()          // and so may the profiles
@@ -177,7 +185,7 @@ struct SetupView: View {
         Toggle("The X-Plane plugin", isOn: $s.plugin).disabled(s.folder.isEmpty)
         Toggle("\(x52_setup_profile_count()) ready-made aircraft profiles", isOn: $s.profiles).disabled(s.folder.isEmpty)
         Toggle("Guides and skins: the manual, the button maps and the skins, in Documents/X52 Pro", isOn: $s.guides)
-        Text("Profiles of your own are never overwritten.").font(.callout)
+        Text("Your own profiles, and guides or skins you edited, are never overwritten.").font(.callout)
         if xplaneIsRunning {
             Text("X-Plane is running: restart it after installing.").foregroundStyle(.orange)
         }
@@ -202,6 +210,7 @@ struct SetupView: View {
                 Text("\(s.done.count) file\(s.done.count == 1 ? "" : "s") installed.")
                 PathList(title: "Could not install", paths: s.failed, color: .orange)
                 PathList(title: "Your own files, left as they are", paths: s.kept)
+                PathList(title: "New versions, saved beside the files you edited", paths: s.beside)
                 if s.done.contains(where: { $0.hasSuffix(".xpl") || $0.hasSuffix(".x52") }) {
                     Text("Restart X-Plane to load what was installed.").bold()
                     EmptyProfileAdvice()

@@ -1,5 +1,6 @@
 #include "setup.h"
 
+#include <CommonCrypto/CommonDigest.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -10,6 +11,7 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <set>
 
 #include "../plugin/store.h"
 #include "xplane.h"
@@ -116,6 +118,62 @@ std::vector<Doc> bundledDocs(const SetupPaths& p) {
     return out;
 }
 
+// ---- telling a file the user edited from one the app shipped
+
+std::string sumOfFile(const std::string& path) {   // SHA-256 in hex; "" when it cannot be read
+    std::string bytes;
+    if (!readFile(path, bytes)) return "";
+    unsigned char d[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(bytes.data(), (CC_LONG)bytes.size(), d);
+    std::string out;
+    char hex[3];
+    for (unsigned char c : d) {
+        std::snprintf(hex, sizeof hex, "%02x", c);
+        out += hex;
+    }
+    return out;
+}
+
+// What releases up to 2.0.3 shipped into Documents (they noted no fingerprints). See tools/shipped_hashes.py.
+std::set<std::string> shippedBefore(const SetupPaths& p) {
+    std::set<std::string> out;
+    std::ifstream f(p.resources + "/shipped-files.txt");
+    for (std::string line; std::getline(f, line);)
+        if (line.size() == 2 * CC_SHA256_DIGEST_LENGTH) out.insert(line);
+    return out;
+}
+
+// True when the file at `path` is exactly something the app put there. A link or anything odd is the user's.
+bool asShipped(const std::string& path, const InstallRecord& rec, const std::set<std::string>& before) {
+    struct stat st;
+    if (lstat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
+    // Made anew at every build, so it never matches by content: the app's own.
+    if (endsWith(path, "/Uninstall by hand.pdf")) return true;
+    const std::string sum = sumOfFile(path);
+    if (sum.empty()) return false;
+    auto noted = rec.sums.find(path);
+    return (noted != rec.sums.end() && noted->second == sum) || before.count(sum) != 0;
+}
+
+// "Manual.docx" -> "Manual (2.1.0).docx"
+std::string besideName(const std::string& path) {
+    const size_t slash = path.rfind('/'), dot = path.rfind('.');
+    const size_t cut = dot != std::string::npos && dot > slash + 1 ? dot : path.size();
+    return path.substr(0, cut) + " (" X52_VERSION ")" + path.substr(cut);
+}
+
+// A copy this or an earlier version saved beside one of the files it ships.
+bool isBesideCopy(const std::string& path, const std::vector<Doc>& docs) {
+    for (const Doc& d : docs) {
+        const size_t slash = d.to.rfind('/'), dot = d.to.rfind('.');
+        const size_t cut = dot != std::string::npos && dot > slash + 1 ? dot : d.to.size();
+        const std::string head = d.to.substr(0, cut) + " (", tail = ")" + d.to.substr(cut);
+        if (path.size() > head.size() + tail.size() && path.compare(0, head.size(), head) == 0 && endsWith(path, tail))
+            return true;
+    }
+    return false;
+}
+
 std::string recordPath(const SetupPaths& p) { return supportDir(p) + "/install-record.txt"; }
 
 void addOnce(std::vector<std::string>& v, const std::string& s) {
@@ -204,7 +262,8 @@ void planProfiles(const std::string& dir, UninstallPlan& plan) {
 
 // `ours`: every file the app ships or has written. A folder holding one of them is ours to look into; any other
 // folder or file is the user's and is left alone.
-void planDocs(const std::string& dir, const std::vector<std::string>& ours, UninstallPlan& plan) {
+void planDocs(const std::string& dir, const std::vector<std::string>& ours, const InstallRecord& rec,
+              const std::set<std::string>& before, const std::vector<Doc>& docs, UninstallPlan& plan) {
     for (const std::string& n : openOurFolder(dir, plan)) {
         const std::string path = dir + "/" + n;
         const bool holdsOurs = std::any_of(ours.begin(), ours.end(), [&](const std::string& f) {
@@ -212,18 +271,24 @@ void planDocs(const std::string& dir, const std::vector<std::string>& ours, Unin
         });
         const Kind kind = kindOf(path);
         if (holdsOurs && kind == Kind::Folder) {
-            planDocs(path, ours, plan);
+            planDocs(path, ours, rec, before, docs, plan);
             continue;
         }
         bool mine = kind == Kind::File && (n == ".DS_Store" || std::find(ours.begin(), ours.end(), path) != ours.end());
-        addOnce(mine ? plan.remove : plan.unknown, path);
+        std::vector<std::string>* list = mine ? &plan.remove : &plan.unknown;
+        // One of ours that the user edited is part of their setup now.
+        if (mine && n != ".DS_Store" && !asShipped(path, rec, before) &&
+            std::none_of(docs.begin(), docs.end(), [&](const Doc& d) { return d.to == path && sameBytes(d.from, d.to); }))
+            list = &plan.custom;
+        addOnce(*list, path);
     }
 }
 
 void planGuides(const SetupPaths& p, const InstallRecord& rec, UninstallPlan& plan) {
     std::vector<std::string> ours = rec.files;
-    for (const Doc& d : bundledDocs(p)) ours.push_back(d.to);
-    planDocs(guidesDir(p), ours, plan);
+    const std::vector<Doc> docs = bundledDocs(p);
+    for (const Doc& d : docs) ours.push_back(d.to);
+    planDocs(guidesDir(p), ours, rec, shippedBefore(p), docs, plan);
 }
 
 // The app's own caches: everything in them goes (a link is removed itself, never followed).
@@ -269,6 +334,10 @@ bool readRecord(const SetupPaths& p, InstallRecord& out) {
         if (key == "item" && value == "guides") out.chosen.guides = true;
         if (key == "xplane") addOnce(out.xplanes, value);
         if (key == "file") addOnce(out.files, value);
+        if (key == "sum") {
+            const size_t t = value.find('\t');
+            if (t != std::string::npos) out.sums[value.substr(t + 1)] = value.substr(0, t);
+        }
     }
     return true;
 }
@@ -315,15 +384,46 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
     if (choice.guides) {
         const size_t failedBefore = r.failed.size();
         const std::vector<Doc> docs = bundledDocs(p);
-        for (const Doc& d : docs) copyInto(d.from, d.to, r);
-        // A skin an earlier version shipped and this one does not: its files go, and its folder if nothing else is in it.
+        const std::set<std::string> before = shippedBefore(p);
+        for (const Doc& d : docs) {
+            const std::string sum = sumOfFile(d.from);
+            const size_t failed = r.failed.size();
+            if (kindOf(d.to) == Kind::Missing || sameBytes(d.from, d.to) || asShipped(d.to, rec, before)) {
+                copyInto(d.from, d.to, r);
+            } else {   // the user's now: kept, and what is new goes beside it, once
+                r.kept.push_back(d.to);
+                const std::string side = besideName(d.to);
+                auto noted = rec.sums.find(d.to);
+                if (noted != rec.sums.end() && noted->second == sum) continue;
+                if (kindOf(side) != Kind::Missing && !sameBytes(d.from, side) && !asShipped(side, rec, before)) {
+                    r.kept.push_back(side);   // edited as well
+                } else {
+                    copyInto(d.from, side, r);
+                    if (r.failed.size() == failed) r.beside.push_back(side), rec.sums[side] = sum;
+                }
+            }
+            if (r.failed.size() == failed) rec.sums[d.to] = sum;
+        }
+        // A skin an earlier version shipped and this one does not: its files go, and its folder if nothing else is in
+        // it. A file the user edited stays, and is theirs from now on.
         const std::string skins = guidesDir(p) + "/Skins/";
+        auto retire = [&](const std::string& f) {
+            if (kindOf(f) != Kind::Missing) {
+                if (!asShipped(f, rec, before)) {
+                    rec.sums.erase(f);
+                    return true;
+                }
+                if (unlink(f.c_str()) != 0 && errno != ENOENT) return false;
+            }
+            rec.sums.erase(f);
+            return true;
+        };
         rec.files.erase(std::remove_if(rec.files.begin(), rec.files.end(),
                                        [&](const std::string& f) {
-                                           if (f.compare(0, skins.size(), skins) != 0 ||
+                                           if (f.compare(0, skins.size(), skins) != 0 || isBesideCopy(f, docs) ||
                                                std::any_of(docs.begin(), docs.end(), [&](const Doc& d) { return d.to == f; }))
                                                return false;
-                                           if (unlink(f.c_str()) != 0 && errno != ENOENT) return false;
+                                           if (!retire(f)) return false;
                                            rmdir(f.substr(0, f.rfind('/')).c_str());
                                            return true;
                                        }),
@@ -336,7 +436,7 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
                                            [&](const std::string& f) {
                                                if (f.compare(0, top.size(), top) != 0 || f.find('/', top.size()) != std::string::npos)
                                                    return false;
-                                               return unlink(f.c_str()) == 0 || errno == ENOENT;
+                                               return retire(f);
                                            }),
                             rec.files.end());
         }
@@ -350,6 +450,7 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
     if (choice.guides) text += "item\tguides\n";
     for (const std::string& x : rec.xplanes) text += "xplane\t" + x + "\n";
     for (const std::string& f : rec.files) text += "file\t" + f + "\n";
+    for (const auto& s : rec.sums) text += "sum\t" + s.second + "\t" + s.first + "\n";
     std::string error;
     if (!writeFile(recordPath(p), text, &error)) r.failed.push_back(error);
     return r;
@@ -372,9 +473,17 @@ bool setupNeeded(const SetupPaths& p, const std::string& xplaneDir) {
             for (const std::string& n : bundledXPlaneProfiles(p))
                 if (kindOf(controlProfilesDir(xp) + "/" + n) == Kind::Missing) return true;
     }
-    if (rec.chosen.guides)
-        for (const Doc& d : bundledDocs(p))
-            if (!sameBytes(d.from, d.to)) return true;
+    // Only when installing would write something: an edited file already dealt with is not asked about again.
+    if (rec.chosen.guides) {
+        const std::set<std::string> before = shippedBefore(p);
+        for (const Doc& d : bundledDocs(p)) {
+            if (kindOf(d.to) == Kind::Missing) return true;
+            if (sameBytes(d.from, d.to)) continue;
+            if (asShipped(d.to, rec, before)) return true;
+            auto noted = rec.sums.find(d.to);
+            if (noted == rec.sums.end() || noted->second != sumOfFile(d.from)) return true;
+        }
+    }
     return false;
 }
 

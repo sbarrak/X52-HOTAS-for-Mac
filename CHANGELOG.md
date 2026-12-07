@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0
+
+### Fixed
+- **Setup overwrote a guide or skin you had edited (#225).** Symptom: changes made to the manual, a button map or a
+  shipped skin in `Documents/X52 Pro` were gone after setup ran for a newer version. Cause: setup copied every file it
+  ships over whatever was there. Fixed in 2.1.0: setup notes a fingerprint of each file it installs (and knows what
+  earlier releases shipped), replaces only files that are still as shipped, and keeps an edited one, saving the new
+  version beside it with the version in its name. Uninstall treats an edited file as yours.
+- **Setup ticked everything again (#225).** Symptom: an item you had unticked was ticked the next time. Cause: the
+  window always started with all three ticked. Fixed in 2.1.0: it starts with your last choices, and when it opens by
+  itself for a newer version it goes straight to "What to install".
+
 ## 2.0.3
 
 ### Added

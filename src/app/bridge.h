@@ -19,7 +19,9 @@ void x52_setup_init(const char* home, const char* resources);   // call first
 int x52_setup_needed(const char* xplane_dir);
 int x52_setup_profile_count(void);
 void x52_setup_install(const char* xplane_dir, int plugin, int profiles, int guides);
-const char* x52_setup_report(int which);       // the last install: 0 done, 1 kept (the user's own files), 2 failed
+// the last install: 0 done, 1 kept (the user's own files), 2 failed, 3 new versions saved beside edited files
+const char* x52_setup_report(int which);
+int x52_setup_last_choice(void);               // what was ticked last time (1 plugin, 2 profiles, 4 guides); 0: never set up
 const char* x52_setup_guides_dir(void);
 // Looks at the X-Plane folders found, the recorded ones and `chosen_xplane` ("" for none). Changes nothing.
 void x52_uninstall_plan(const char* chosen_xplane);
