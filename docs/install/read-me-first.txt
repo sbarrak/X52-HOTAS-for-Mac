@@ -31,7 +31,7 @@ The setup window appears.
 
 Profiles of your own are never overwritten. The guides go to Documents/X52 Pro; Open guides in the app opens that folder.
 
-In X-Plane, Settings > Joystick: set each button your profile programs to Do nothing.
+In X-Plane, Settings > Joystick: choose the profile "X52 - No assignments" as the Active Profile (setup installs it; restart X-Plane first). It keeps X-Plane's own button commands from doing a second thing when you press a button. Instead, you can set each button your profile programs to Do nothing.
 
 ## Uninstall
 

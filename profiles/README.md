@@ -72,8 +72,8 @@ The screen gets Flight, Engine and Fuel pages after the built-in radio pages.
 The plugin picks a profile by the aircraft's `.acf` file name: `aircraft-<acf name>.x52` in
 `X-Plane 12/Output/preferences/X52Pro/`. The app's **setup window** puts the ready-made ones there (**Setup...** in
 its menu); by hand, copy the `.x52` files there. They never change once
-installed, so copying a newer version over one is safe; your own changes live in your copies. Then, in X-Plane, set every button these profiles use to **Do nothing**
-(Settings > Joystick), or X-Plane and the plugin both act on it.
+installed, so copying a newer version over one is safe; your own changes live in your copies. Then, in X-Plane, select the joystick profile **X52 - No assignments** (Settings > Joystick, Active Profile;
+setup installs it), or set every button these profiles use to **Do nothing**: otherwise X-Plane and the plugin both act on it.
 
 Flight axes: the plugin drives them, because X-Plane's own axis assignment did not reach the controls (seen
 live in the Citation X: X-Plane saw the stick and throttle move, but the yoke and throttle stayed at 0).

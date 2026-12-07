@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.3
+
+### Added
+- **An X-Plane joystick profile with nothing assigned, and setup tells you to select it (#223).** Why: X-Plane's own
+  joystick profile has commands on the same stick buttons the plugin uses, so one press could do two things and it
+  could look as if the plugin did not work. Setup now installs the profile "X52 - No assignments" into
+  X-Plane's control profiles folder (with the ready-made profiles; a copy you changed is never overwritten, and an
+  uninstall leaves it). When setup has finished, its result page shows a highlighted box that says why the profile is
+  needed and how to select it (X-Plane, Settings > Joystick, Active Profile; the profile's name is in bold). The box
+  also says that X-Plane can keep the stick and throttle axes if "The plugin drives the stick and twist" and "The
+  plugin drives the throttle" are unticked on the Axes tab.
+
 ## 2.0.2
 
 ### Fixed

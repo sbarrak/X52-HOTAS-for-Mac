@@ -230,6 +230,7 @@ add(...numbered([
 ]));
 add(h2("3.4  The stick and X-Plane both see the buttons"));
 add(important("A button you program in X52 Pro must be set to **Do nothing** in X-Plane's own **Settings > Joystick**, otherwise X-Plane and the plugin both act on it. Buttons you leave unprogrammed keep working through X-Plane as before."));
+add(p("The easy way: setup installs an X-Plane joystick profile with nothing assigned, **X52 - No assignments**. In X-Plane, open **Settings > Joystick** and choose it as the **Active Profile** (X-Plane keeps the choice for each aircraft). The result page of setup says so in a highlighted box. With this profile X-Plane has no command on any stick button, so the buttons you leave unprogrammed do nothing either. The axes are separate: to let X-Plane control the stick and the throttle, untick **The plugin drives the stick and twist** and **The plugin drives the throttle** on the Axes page."));
 add(p("The app helps: on the Buttons page, **Set to Do nothing in X-Plane** lists the buttons you program and shows what X-Plane has on each one (green when it is already Do nothing, orange when it is still set). This is read-only: X52 Pro never changes X-Plane's joystick settings."));
 add(p("In the ready-made profiles, **Default** included, the plugin drives the flight axes (roll, pitch, twist, throttle; section 4.9); in a helicopter the throttle lever stays with X-Plane. The main POV hat and the throttle's mouse nub are buttons of X52 Pro (section 3.6): set both to **None** in X-Plane's Joystick settings."));
 add(h2("3.5  Profiles"));
