@@ -66,6 +66,8 @@ and ready for your aircraft from the first flight. Here are 15 things to enjoy:
 3. In the setup window, check the X-Plane 12 folder and press **Install**: plugin, aircraft profiles and guides.
 4. Restart X-Plane.
 
+**Updates** (from 2.1.0): when a new version is out, press **Update and restart**. The app installs it and opens setup to update the plugin, profiles and guides. Your own profiles, and guides or skins you edited, are never overwritten.
+
 ## Fly
 
 - **Your aircraft is ready.** Each aircraft that comes with X-Plane 12 has a profile, and X-Plane picks it by itself.

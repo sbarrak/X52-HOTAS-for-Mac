@@ -61,5 +61,5 @@ the editor on top of it. Start from a fresh branch off `main`.
 - Empty rows, pages and steps must survive a save and reload (the editor saves at once, with fields still
   blank). The parser accepts them; keep it that way.
 - `make` builds everything, runs all tests, and `make install-app` + `make install XPLANE="..."` install.
-  If the app build fails with duplicate symbols, delete stray `build/appobj/* 2.o` copies (a Synology sync copy).
+  If the app build fails with duplicate symbols, delete stray `build/appobj/* 2.o` copies (a file-sync copy).
 - Existing profiles are never overwritten without the user asking; a file with a mistake is never replaced.

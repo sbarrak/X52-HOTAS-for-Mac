@@ -36,6 +36,15 @@ bool isNewerVersion(const std::string& current, const std::string& latest) {
     return false;
 }
 
+bool acceptableUpdate(const std::string& current, const std::string& tag, const std::string& myId,
+                      const std::string& bundleId, const std::string& bundleVersion) {
+    int a[3], b[3];
+    if (myId.empty() || bundleId != myId || !parseVersion(tag, a) || !parseVersion(bundleVersion, b)) return false;
+    for (int i = 0; i < 3; ++i)
+        if (a[i] != b[i]) return false;
+    return isNewerVersion(current, bundleVersion);
+}
+
 bool onNewDay(std::time_t last, std::time_t now) {
     if (last == 0) return true;
     std::tm a{}, b{};

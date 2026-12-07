@@ -18,6 +18,11 @@ bool isNewerVersion(const std::string& current, const std::string& latest);
 // release once a day, and shows the new-version window at most once a day.
 bool onNewDay(std::time_t last, std::time_t now);
 
+// Whether the app found inside a downloaded release may replace this one: the same app (bundle identifier), the
+// version the release names, and newer than the running one. So an old release can never be passed off as new.
+bool acceptableUpdate(const std::string& current, const std::string& tag, const std::string& myId,
+                      const std::string& bundleId, const std::string& bundleVersion);
+
 // The address that opens a new issue on GitHub, for a bug report or feedback, with the two versions written in and
 // nothing else about the person or the Mac. Nothing is sent until the person submits the page.
 std::string feedbackUrl(const std::string& app, const std::string& macos);

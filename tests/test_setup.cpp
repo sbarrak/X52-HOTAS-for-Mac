@@ -399,6 +399,8 @@ TEST(files_an_earlier_version_left_at_the_top_move_into_the_subfolders) {
     put(w.guides + "/Manual.docx", "old manual");
     put(w.guides + "/737 map.pdf", "old map");
     put(w.guides + "/my notes.txt", "mine");
+    put(w.p.resources + "/shipped-files.txt",   // "old manual" and "old map", as an earlier release shipped them
+        "7456ee2d92ae332849d3a90d4e89162f577afb1afc391804f28aa0506c761918\nd2f9da46e1e4e466186ad13ab2758b7a4e4e6d7b2c1d74b5623250b78fab8732\n");
     put(supportDir(w.p) + "/install-record.txt",
         "item\tguides\nfile\t" + w.guides + "/Manual.docx\nfile\t" + w.guides + "/737 map.pdf\n");
     Report r = install(w.p, w.xp, InstallChoice{});
@@ -504,6 +506,127 @@ TEST(an_unchanged_empty_x_plane_profile_goes_on_uninstall_and_its_folder_stays) 
     removeAll(installedPlan(w));
     CHECK(!there(w.xp + "/Output/preferences/control profiles/" + emptyJoy));
     CHECK(there(w.xp + "/Output/preferences/control profiles/Mine - Joysticks.prf"));
+}
+
+// ---- an update never overwrites a guide or skin the user edited (#225)
+
+static std::string beside(const std::string& dir, const char* stem, const char* ext) {
+    return dir + "/" + stem + " (" X52_VERSION ")" + ext;
+}
+
+TEST(an_edited_guide_is_kept_and_the_new_one_is_saved_beside_it) {
+    World w("edited");
+    install(w.p, w.xp, InstallChoice{});
+    put(w.manual + "/Manual.docx", "my notes in the manual");
+    put(w.skins + "/Classic/skin.txt", "my colours");
+    put(w.p.resources + "/guides/Manual.docx", "manual two");
+    put(w.p.resources + "/skins/Classic/skin.txt", "classic two");
+    CHECK(setupNeeded(w.p, w.xp));
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK(r.failed.empty());
+    CHECK_EQ(get(w.manual + "/Manual.docx"), std::string("my notes in the manual"));
+    CHECK_EQ(get(beside(w.manual, "Manual", ".docx")), std::string("manual two"));
+    CHECK_EQ(get(w.skins + "/Classic/skin.txt"), std::string("my colours"));
+    CHECK_EQ(get(beside(w.skins + "/Classic", "skin", ".txt")), std::string("classic two"));
+    CHECK(has(r.kept, w.manual + "/Manual.docx"));
+    CHECK(has(r.beside, beside(w.manual, "Manual", ".docx")));
+    CHECK(!setupNeeded(w.p, w.xp));   // handled: setup does not keep opening
+    install(w.p, w.xp, InstallChoice{});   // and running it again changes nothing
+    CHECK_EQ(get(w.manual + "/Manual.docx"), std::string("my notes in the manual"));
+    CHECK_EQ(get(beside(w.skins + "/Classic", "skin", ".txt")), std::string("classic two"));
+}
+
+TEST(an_edited_guide_gets_no_second_copy_when_the_shipped_one_did_not_change) {
+    World w("edited-same");
+    install(w.p, w.xp, InstallChoice{});
+    put(w.manual + "/Manual.docx", "mine");
+    CHECK(!setupNeeded(w.p, w.xp));
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK(r.beside.empty());
+    CHECK(has(r.kept, w.manual + "/Manual.docx"));
+    CHECK(!there(beside(w.manual, "Manual", ".docx")));
+}
+
+TEST(an_unedited_guide_is_updated_in_place) {
+    World w("unedited");
+    install(w.p, w.xp, InstallChoice{});
+    put(w.p.resources + "/guides/Manual.docx", "manual two");
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK_EQ(get(w.manual + "/Manual.docx"), std::string("manual two"));
+    CHECK(r.beside.empty());
+    CHECK(!there(beside(w.manual, "Manual", ".docx")));
+}
+
+// Installs up to 2.0.3 left no fingerprints: the app knows what those releases shipped.
+TEST(a_guide_from_an_earlier_release_is_updated_and_an_unknown_one_is_kept) {
+    World w("legacy");
+    put(w.manual + "/Manual.docx", "old manual");
+    put(w.maps + "/737 map.pdf", "map with my pencil marks");
+    put(w.p.resources + "/shipped-files.txt", "7456ee2d92ae332849d3a90d4e89162f577afb1afc391804f28aa0506c761918\n");
+    put(supportDir(w.p) + "/install-record.txt",
+        "item\tguides\nfile\t" + w.manual + "/Manual.docx\nfile\t" + w.maps + "/737 map.pdf\n");
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK(r.failed.empty());
+    CHECK_EQ(get(w.manual + "/Manual.docx"), std::string("manual"));
+    CHECK_EQ(get(w.maps + "/737 map.pdf"), std::string("map with my pencil marks"));
+    CHECK_EQ(get(beside(w.maps, "737 map", ".pdf")), std::string("map"));
+}
+
+TEST(the_uninstall_pdf_is_the_apps_own_and_always_replaced) {
+    World w("byhand");
+    put(w.p.resources + "/guides/Uninstall by hand.pdf", "made today");
+    put(w.manual + "/Uninstall by hand.pdf", "made another day");
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK_EQ(get(w.manual + "/Uninstall by hand.pdf"), std::string("made today"));
+    CHECK(r.beside.empty());
+}
+
+TEST(an_edited_copy_beside_and_a_link_are_left_alone) {
+    World w("besidemine");
+    install(w.p, w.xp, InstallChoice{});
+    put(w.manual + "/Manual.docx", "mine");
+    put(beside(w.manual, "Manual", ".docx"), "mine too");
+    put(w.d + "/elsewhere.pdf", "linked");
+    unlink((w.maps + "/737 map.pdf").c_str());
+    symlink((w.d + "/elsewhere.pdf").c_str(), (w.maps + "/737 map.pdf").c_str());
+    put(w.p.resources + "/guides/Manual.docx", "manual two");
+    put(w.p.resources + "/guides/737 map.pdf", "map two");
+    Report r = install(w.p, w.xp, InstallChoice{});
+    CHECK(r.failed.empty());
+    CHECK_EQ(get(beside(w.manual, "Manual", ".docx")), std::string("mine too"));
+    CHECK_EQ(get(w.d + "/elsewhere.pdf"), std::string("linked"));
+    CHECK(!setupNeeded(w.p, w.xp));
+}
+
+TEST(an_edited_skin_the_app_no_longer_ships_stays) {
+    World w("retired-mine");
+    install(w.p, w.xp, InstallChoice{});
+    put(w.skins + "/Glass Cockpit/skin.txt", "my glass");
+    unlink((w.p.resources + "/skins/Glass Cockpit/skin.txt").c_str());
+    rmdir((w.p.resources + "/skins/Glass Cockpit").c_str());
+    install(w.p, w.xp, InstallChoice{});
+    CHECK_EQ(get(w.skins + "/Glass Cockpit/skin.txt"), std::string("my glass"));
+}
+
+TEST(uninstall_treats_an_edited_guide_as_the_users) {
+    World w("uninstall-edited");
+    install(w.p, w.xp, InstallChoice{});
+    put(w.manual + "/Manual.docx", "mine");
+    UninstallPlan plan = installedPlan(w);
+    CHECK(has(plan.custom, w.manual + "/Manual.docx"));
+    CHECK(!has(plan.remove, w.manual + "/Manual.docx"));
+    CHECK(has(plan.remove, w.maps + "/737 map.pdf"));
+    CHECK(removeAll(plan).failed.empty());
+    CHECK_EQ(get(w.manual + "/Manual.docx"), std::string("mine"));
+}
+
+TEST(the_last_choices_are_remembered) {
+    World w("choices");
+    InstallRecord rec;
+    CHECK(!readRecord(w.p, rec));
+    install(w.p, w.xp, InstallChoice{true, false, true});
+    CHECK(readRecord(w.p, rec));
+    CHECK(rec.chosen.plugin && !rec.chosen.profiles && rec.chosen.guides);
 }
 
 int main() {
