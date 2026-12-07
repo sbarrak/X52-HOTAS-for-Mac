@@ -9,6 +9,8 @@
   skins. Nothing is downloaded unless you choose to. When the app cannot replace itself (run from the disk image, a
   folder it cannot write to, a release without a signature) the button opens the release page, as before. The first
   install is still the disk image, and people on 2.0.3 or earlier install 2.1.0 that way once.
+- **For the maintainer (#225):** `make signing-key` makes the release signing key, `make signing-key-backup` shows it
+  for a password manager, and `make signing-key-restore` puts the saved key on another Mac.
 
 ### Fixed
 - **Setup overwrote a guide or skin you had edited (#225).** Symptom: changes made to the manual, a button map or a

@@ -2,6 +2,7 @@
 //   x52sign keygen <public key file>   makes the pair once; the private key goes into the login Keychain
 //   x52sign sign <file>                writes <file>.sig
 //   x52sign backup                     shows the private key, for the owner's password manager
+//   x52sign restore <public key file>  puts a saved private key into this Mac's Keychain (typed unseen)
 // The private key is never written into the project. X52_SIGN_KEY_FILE=<file> uses a throwaway key kept in a file
 // instead of the Keychain (for tests): keygen writes it there, sign reads it.
 import CryptoKit
@@ -38,22 +39,31 @@ func privateKey() -> Curve25519.Signing.PrivateKey {
     return key
 }
 
+func store(_ key: Curve25519.Signing.PrivateKey) {
+    if let f = keyFile {
+        guard FileManager.default.createFile(atPath: f, contents: Data(key.rawRepresentation.base64EncodedString().utf8),
+                                             attributes: [.posixPermissions: 0o600]) else { fail("could not write \(f)") }
+        return
+    }
+    var add = query
+    add[kSecValueData as String] = key.rawRepresentation
+    add[kSecAttrLabel as String] = "X52 Pro update signing key"
+    let status = SecItemAdd(add as CFDictionary, nil)
+    guard status == errSecSuccess else { fail("could not store the key in the Keychain (\(status))") }
+}
+/// One line from the person, not shown as it is typed or pasted.
+func askUnseen(_ prompt: String) -> String {
+    if isatty(STDIN_FILENO) == 0 { return readLine() ?? "" }
+    return getpass(prompt).map { String(cString: $0) } ?? ""
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 switch (args.first, args.count) {
 case ("keygen", 2):
     if storedKey() != nil { fail("a signing key already exists; it is not replaced") }
     if FileManager.default.fileExists(atPath: args[1]) { fail("\(args[1]) already exists; it is not replaced") }
     let key = Curve25519.Signing.PrivateKey()
-    if let f = keyFile {
-        guard FileManager.default.createFile(atPath: f, contents: Data(key.rawRepresentation.base64EncodedString().utf8),
-                                             attributes: [.posixPermissions: 0o600]) else { fail("could not write \(f)") }
-    } else {
-        var add = query
-        add[kSecValueData as String] = key.rawRepresentation
-        add[kSecAttrLabel as String] = "X52 Pro update signing key"
-        let status = SecItemAdd(add as CFDictionary, nil)
-        guard status == errSecSuccess else { fail("could not store the key in the Keychain (\(status))") }
-    }
+    store(key)
     let pub = key.publicKey.rawRepresentation.base64EncodedString() + "\n"
     do { try pub.write(toFile: args[1], atomically: true, encoding: .utf8) } catch { fail("\(error)") }
     print("Signing key made. The public key is in \(args[1]) (commit it). Now back the private key up: make signing-key-backup")
@@ -64,9 +74,22 @@ case ("sign", 2):
             .write(toFile: args[1] + ".sig", atomically: true, encoding: .utf8)
     } catch { fail("\(error)") }
     print("Signed \(args[1])")
+case ("restore", 2):
+    if storedKey() != nil { fail("a signing key already exists here; it is not replaced") }
+    guard let pub = try? String(contentsOfFile: args[1], encoding: .utf8) else { fail("cannot read \(args[1])") }
+    let typed = askUnseen("Paste the saved private key and press Return (it is not shown): ")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let raw = Data(base64Encoded: typed), let key = try? Curve25519.Signing.PrivateKey(rawRepresentation: raw) else {
+        fail("that is not a signing key")
+    }
+    guard key.publicKey.rawRepresentation.base64EncodedString() == pub.trimmingCharacters(in: .whitespacesAndNewlines) else {
+        fail("that key does not match \(args[1]), so updates signed with it would be refused")
+    }
+    store(key)
+    print("The signing key is back. make release can sign again.")
 case ("backup", 1):
     print("The private signing key. Save it in your password manager, then clear this window. Never share it.")
     print(privateKey().rawRepresentation.base64EncodedString())
 default:
-    fail("usage: x52sign keygen <public key file> | sign <file> | backup")
+    fail("usage: x52sign keygen <public key file> | sign <file> | backup | restore <public key file>")
 }

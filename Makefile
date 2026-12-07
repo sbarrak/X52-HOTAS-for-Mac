@@ -84,9 +84,12 @@ signing-key: build/x52sign
 	./build/x52sign keygen $(PUBKEY)
 signing-key-backup: build/x52sign
 	@./build/x52sign backup
+signing-key-restore: build/x52sign
+	@./build/x52sign restore $(PUBKEY)
 
 test: build/test_signature build/x52sign build/test_setup build/test_core build/test_plugin build/test_agent build/test_xplane build/test_simlink build/test_manual build/test_keyboard
 	./build/test_signature
+	sh tests/test_x52sign.sh ./build/x52sign
 	./build/test_simlink
 	./build/test_xplane
 	./build/test_keyboard
@@ -188,4 +191,4 @@ release: app build/read-me-first.pdf build/x52sign
 clean:
 	rm -rf build $(BIN)
 
-.PHONY: all test install clean app bundle install-app release signing-key signing-key-backup
+.PHONY: all test install clean app bundle install-app release signing-key signing-key-backup signing-key-restore
