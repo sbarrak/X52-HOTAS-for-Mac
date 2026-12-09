@@ -1064,8 +1064,7 @@ TEST(the_stick_is_calibrated_from_the_window_and_the_calibration_is_kept_beside_
     sim().frame();
     CHECK(nearTo(d[pitch], 1.0));                        // the measured end is full travel
     // Kept in its own file and read back when the plugin starts.
-    std::ifstream f(gApp->store.dir + "/stick-calibration.txt");
-    CHECK(f.good());
+    CHECK(std::ifstream(gApp->store.dir + "/stick-calibration.txt").good());   // closed again: Windows cannot delete an open file
     gApp->calibration.clear();
     gApp->loadCalibration();
     CHECK_EQ(gApp->calibration[0x31].max, 950L);

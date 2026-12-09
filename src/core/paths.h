@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+#include <cerrno>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -67,10 +68,28 @@ inline bool fileReadable(const std::string& path) {
 #endif
 }
 
+#ifdef _WIN32
+// Windows cannot delete or replace a file while another program (the app or the plugin) has it open, which the
+// Mac allows. Such a moment is short: try again for up to about 0.2 s.
+template <class F>
+inline bool retryWhileBusy(F attempt) {
+    for (int i = 0;; ++i) {
+        if (attempt()) return true;
+        DWORD e = GetLastError();
+        if (i >= 10 || (e != ERROR_SHARING_VIOLATION && e != ERROR_ACCESS_DENIED && e != ERROR_LOCK_VIOLATION))
+            return false;
+        Sleep(20);
+    }
+}
+#endif
+
 // 0 when removed; otherwise -1 with errno set, as unlink() does.
 inline int removeFile(const std::string& path) {
 #ifdef _WIN32
-    return _wunlink(widen(path).c_str());
+    std::wstring w = widen(path);
+    if (retryWhileBusy([&] { return DeleteFileW(w.c_str()) != 0; })) return 0;
+    errno = GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND ? ENOENT : EACCES;
+    return -1;
 #else
     return unlink(path.c_str());
 #endif

@@ -47,7 +47,8 @@ inline bool fileTimes(const std::string& path, long long& ns, long long& size, l
 // Puts `from` in the place of `to`, replacing it if it is there (Windows's rename() refuses to replace).
 inline bool replaceFile(const std::string& from, const std::string& to) {
 #ifdef _WIN32
-    return MoveFileExW(widen(from).c_str(), widen(to).c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+    std::wstring a = widen(from), b = widen(to);
+    return retryWhileBusy([&] { return MoveFileExW(a.c_str(), b.c_str(), MOVEFILE_REPLACE_EXISTING) != 0; });
 #else
     return rename(from.c_str(), to.c_str()) == 0;
 #endif
