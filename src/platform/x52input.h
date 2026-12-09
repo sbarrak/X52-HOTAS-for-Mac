@@ -1,4 +1,4 @@
-// X52 button input through macOS's HID manager. Shared (non-exclusive) access, so
+// X52 button input through the system's HID interface (macOS HID manager, Windows hid.dll). Shared access, so
 // X-Plane keeps seeing the stick's axes and buttons as usual. Events are collected on
 // a private thread and handed over when the owner calls drain().
 #pragma once
@@ -55,7 +55,8 @@ public:
 private:
     void run();
     std::thread thread_;
-    void* runLoop_ = nullptr;
+    void* runLoop_ = nullptr;           // macOS: the HID thread's run loop
+    std::atomic<bool> stopping_{false};  // Windows: asks the HID thread to finish
     mutable std::mutex mutex_;
     std::vector<ButtonEvent> pending_;
     std::vector<AxisEvent> axisPending_;

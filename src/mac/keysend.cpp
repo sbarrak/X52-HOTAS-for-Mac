@@ -1,4 +1,4 @@
-#include "keysend.h"
+#include "../platform/keysend.h"
 
 #include <ApplicationServices/ApplicationServices.h>
 

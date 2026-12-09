@@ -1,4 +1,4 @@
-#include "setup.h"
+#include "../platform/setup.h"
 
 #include <CommonCrypto/CommonDigest.h>
 #include <dirent.h>
@@ -14,7 +14,7 @@
 #include <set>
 
 #include "../plugin/store.h"
-#include "xplane.h"
+#include "../platform/xplane.h"
 
 namespace x52 {
 

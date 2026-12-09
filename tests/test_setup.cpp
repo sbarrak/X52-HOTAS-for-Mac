@@ -10,7 +10,7 @@
 #include <sstream>
 
 #include "check.h"
-#include "../src/mac/setup.h"
+#include "../src/platform/setup.h"
 
 using namespace x52;
 

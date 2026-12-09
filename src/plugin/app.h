@@ -13,8 +13,8 @@
 #include "../core/history.h"
 #include "../core/profile.h"
 #include "../core/xpjoy.h"
-#include "../mac/x52device.h"
-#include "../mac/x52input.h"
+#include "../platform/x52device.h"
+#include "../platform/x52input.h"
 #include "store.h"
 
 namespace x52 {

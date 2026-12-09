@@ -21,8 +21,8 @@
 
 #include "../src/core/mfd.h"
 #include "../src/core/profile.h"
-#include "../src/mac/x52device.h"
-#include "../src/mac/x52input.h"
+#include "../src/platform/x52device.h"
+#include "../src/platform/x52input.h"
 
 using namespace x52;
 

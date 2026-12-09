@@ -16,12 +16,12 @@ CXXFLAGS = -std=c++17 -O2 -Wall -Wextra $(ARCH) -fvisibility=hidden -DX52_VERSIO
 
 CORE   = src/core/weapons.cpp src/core/profile.cpp src/core/mfd.cpp src/core/pages.cpp src/core/sidepages.cpp src/core/keys.cpp src/core/engine.cpp src/core/catalog.cpp src/core/xpjoy.cpp src/core/pagetree.cpp src/core/pageview.cpp src/core/axes.cpp src/core/update.cpp src/core/manual.cpp src/core/demo.cpp src/core/search.cpp src/core/skin.cpp src/core/refresh.cpp src/core/callouts.cpp src/core/squeeze.cpp
 DOCX   = src/core/zipfile.cpp src/core/docxfill.cpp
-MAC    = src/mac/x52device.cpp src/mac/x52input.cpp src/mac/keysend.cpp src/mac/xplane.cpp src/mac/simlink.cpp
+MAC    = src/platform/x52device.cpp src/mac/usb_mac.cpp src/platform/x52input.cpp src/mac/hid_mac.cpp src/mac/keysend.cpp src/mac/xplane.cpp src/mac/simlink.cpp
 PLUGIN = src/plugin/plugin.cpp src/plugin/ui.cpp src/plugin/store.cpp
 AGENT  = src/app/agent.cpp src/plugin/store.cpp
 SETUP  = src/mac/setup.cpp
 KEYBOARD = src/app/keyboard.cpp
-HEADERS = $(wildcard src/core/*.h src/mac/*.h src/plugin/*.h src/app/*.h)
+HEADERS = $(wildcard src/core/*.h src/platform/*.h src/plugin/*.h src/app/*.h)
 
 XPDEFS = -DXPLM200=1 -DXPLM210=1 -DXPLM300=1 -DXPLM301=1 -DXPLM303=1 -DXPLM400=1 -DAPL=1 -DIBM=0 -DLIN=0 \
          -DGL_SILENCE_DEPRECATION
@@ -54,11 +54,11 @@ build/test_agent: tests/test_agent.cpp tests/check.h $(AGENT) $(SETUP) src/app/b
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_agent.cpp $(AGENT) $(SETUP) src/app/bridge.cpp $(CORE) $(DOCX) $(MAC) $(FRAMEWORKS) -lz
 
-build/test_xplane: tests/test_xplane.cpp tests/check.h src/mac/xplane.cpp src/mac/xplane.h
+build/test_xplane: tests/test_xplane.cpp tests/check.h src/mac/xplane.cpp src/platform/xplane.h
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_xplane.cpp src/mac/xplane.cpp
 
-build/test_simlink: tests/test_simlink.cpp tests/check.h src/mac/simlink.cpp src/mac/simlink.h
+build/test_simlink: tests/test_simlink.cpp tests/check.h src/mac/simlink.cpp src/platform/simlink.h
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_simlink.cpp src/mac/simlink.cpp
 

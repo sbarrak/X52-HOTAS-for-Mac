@@ -7,7 +7,7 @@
 #include <thread>
 
 #include "check.h"
-#include "../src/mac/simlink.h"
+#include "../src/platform/simlink.h"
 
 using namespace x52;
 

@@ -5,7 +5,7 @@
 #include <fstream>
 
 #include "check.h"
-#include "../src/mac/xplane.h"
+#include "../src/platform/xplane.h"
 
 using namespace x52;
 

@@ -26,8 +26,8 @@
 #include "../core/pageview.h"
 #include "../core/update.h"
 #include "../core/xpjoy.h"
-#include "../mac/setup.h"
-#include "../mac/xplane.h"
+#include "../platform/setup.h"
+#include "../platform/xplane.h"
 #include "agent.h"
 
 using namespace x52;

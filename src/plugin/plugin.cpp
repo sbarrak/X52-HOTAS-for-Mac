@@ -22,7 +22,7 @@
 
 #include "../core/catalog.h"
 #include "../core/keys.h"
-#include "../mac/keysend.h"
+#include "../platform/keysend.h"
 #include "app.h"
 
 namespace x52 {
