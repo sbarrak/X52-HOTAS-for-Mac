@@ -22,6 +22,7 @@
 
 #include "../core/catalog.h"
 #include "../core/clocktime.h"
+#include "../core/paths.h"
 #include "../core/keys.h"
 #include "../platform/keysend.h"
 #include "app.h"
@@ -1059,7 +1060,7 @@ void App::saveAircraftDescription() {
     int n = XPLMGetDatab(ref, buf, 0, (int)sizeof buf - 1);
     buf[n > 0 ? n : 0] = 0;
     std::string d(buf);
-    std::ofstream f(store.dir + "/xplane-aircraft.txt");
+    std::ofstream f(fsPath(store.dir + "/xplane-aircraft.txt"));
     f << d << "\n";
 }
 
@@ -1187,7 +1188,7 @@ void App::undoDropAircraftProfile() {
 
 void App::loadCommandList(const std::string& path, const std::string& xplaneDir) {
     commands.clear();
-    std::ifstream f(path);
+    std::ifstream f(fsPath(path));
     std::string line;
     while (std::getline(f, line)) {
         size_t end = line.find_first_of(" \t");
@@ -1244,14 +1245,14 @@ void App::commandOnce(const std::string& name) {
 }
 
 void App::loadButtonMap() {
-    std::ifstream f(store.dir + "/xplane-map.txt");
+    std::ifstream f(fsPath(store.dir + "/xplane-map.txt"));
     std::stringstream ss;
     ss << f.rdbuf();
     learner.map() = parseButtonMap(ss.str());
 }
 
 void App::saveButtonMap() {
-    std::ofstream f(store.dir + "/xplane-map.txt");
+    std::ofstream f(fsPath(store.dir + "/xplane-map.txt"));
     f << serializeButtonMap(learner.map());
 }
 

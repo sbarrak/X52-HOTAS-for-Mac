@@ -1,0 +1,38 @@
+# The Windows build: runs the unit tests on a real Windows machine and builds the Windows X-Plane plugin.
+# Nothing here touches a stick or X-Plane; those still need a Windows PC.
+name: Windows
+
+on:
+  push:
+    branches: [main, "feature/windows-*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            make
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-binutils
+            mingw-w64-x86_64-zlib
+      - name: Unit tests on Windows
+        run: make wintest WINCXX=g++ WINNM=nm WINDLLTOOL=dlltool
+      - name: Windows plugin
+        run: make win WINCXX=g++ WINNM=nm WINDLLTOOL=dlltool
+      - uses: actions/upload-artifact@v4
+        with:
+          name: X52Pro-windows-plugin
+          path: bin/win/

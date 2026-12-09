@@ -13,7 +13,10 @@ XPLANE ?= $(shell sed -n '1{p;q;}' "$$HOME/Library/Preferences/x-plane_install_1
 SDK     = third_party/XPSDK
 ARCH    = -arch arm64 -mmacosx-version-min=12.0
 CXX     = clang++
-WINCXX  = x86_64-w64-mingw32-g++
+# MinGW-w64 tools for the Windows build; on Windows itself (MSYS2) they are plain g++, nm and dlltool.
+WINCXX     = x86_64-w64-mingw32-g++
+WINNM      = x86_64-w64-mingw32-nm
+WINDLLTOOL = x86_64-w64-mingw32-dlltool
 VERSION  = $(shell cat VERSION)
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra $(ARCH) -fvisibility=hidden -DX52_VERSION='"$(VERSION)"'
 
@@ -126,16 +129,41 @@ WINSRC   = $(PLUGIN) $(CORE) src/platform/x52device.cpp src/platform/x52input.cp
 WINOBJ   = $(addprefix $(WINDIR)/obj/,$(notdir $(WINSRC:.cpp=.o)))
 WINFLAGS = -std=c++17 -O2 -Wall -Wextra -DX52_VERSION='"$(VERSION)"' \
            $(subst -DAPL=1 -DIBM=0,-DAPL=0 -DIBM=1,$(XPDEFS)) $(XPINC)
-win: $(WINXPL)
+win: $(WINXPL) $(BIN)/win/x52probe.exe
+# The stick check without X-Plane (see tools/x52probe.cpp), for a first test on a Windows PC.
+$(BIN)/win/x52probe.exe: tools/x52probe.cpp $(CORE) $(HEADERS) src/platform/x52device.cpp src/platform/x52input.cpp \
+		src/win/usb_win.cpp src/win/hid_win.cpp
+	@mkdir -p $(dir $@)
+	$(WINCXX) -std=c++17 -O2 -static -s -o $@ tools/x52probe.cpp $(CORE) src/platform/x52device.cpp \
+		src/platform/x52input.cpp src/win/usb_win.cpp src/win/hid_win.cpp -lhid -lsetupapi
 $(WINXPL): $(WINSRC) $(HEADERS) VERSION
 	@mkdir -p $(WINDIR)/obj $(dir $@)
 	@for f in $(WINSRC); do echo "  windows: $$f"; \
 		$(WINCXX) $(WINFLAGS) -c $$f -o $(WINDIR)/obj/$$(basename $$f .cpp).o || exit 1; done
-	x86_64-w64-mingw32-nm -u $(WINOBJ) | grep -oE '__imp_XP[A-Za-z0-9_]+' | sed 's/__imp_//' | sort -u | \
+	$(WINNM) -u $(WINOBJ) | grep -oE '__imp_XP[A-Za-z0-9_]+' | sed 's/__imp_//' | sort -u | \
 		{ echo 'LIBRARY XPLM_64.dll'; echo EXPORTS; cat; } > $(WINDIR)/XPLM_64.def
-	x86_64-w64-mingw32-dlltool -d $(WINDIR)/XPLM_64.def -l $(WINDIR)/libXPLM_64.a
+	$(WINDLLTOOL) -d $(WINDIR)/XPLM_64.def -l $(WINDIR)/libXPLM_64.a
 	$(WINCXX) -shared -static -static-libgcc -static-libstdc++ -s -o $@ $(WINOBJ) $(WINDIR)/libXPLM_64.a \
 		-lopengl32 -lhid -lsetupapi
+
+# The unit tests that run on Windows, built and run there (GitHub Actions, MSYS2):
+#   make wintest WINCXX=g++ WINNM=nm WINDLLTOOL=dlltool
+# On the Mac they can be built but not run. XPLM makes the test's own fake X-Plane functions local, not imported.
+WINTESTS  = $(WINDIR)/test_core.exe $(WINDIR)/test_plugin.exe $(WINDIR)/test_manual.exe
+WINTFLAGS = -std=c++17 -O1 -DX52_VERSION='"$(VERSION)"' -static
+WINPLAT   = src/platform/x52device.cpp src/platform/x52input.cpp src/win/usb_win.cpp src/win/hid_win.cpp src/win/keysend.cpp
+$(WINDIR)/test_core.exe: tests/test_core.cpp tests/check.h $(CORE) $(HEADERS)
+	@mkdir -p $(WINDIR)
+	$(WINCXX) $(WINTFLAGS) -o $@ tests/test_core.cpp $(CORE)
+$(WINDIR)/test_manual.exe: tests/test_manual.cpp tests/check.h $(CORE) $(DOCX) $(HEADERS)
+	@mkdir -p $(WINDIR)
+	$(WINCXX) $(WINTFLAGS) -o $@ tests/test_manual.cpp $(CORE) $(DOCX) -lz
+$(WINDIR)/test_plugin.exe: tests/test_plugin.cpp tests/fake_xplm.cpp tests/fake_xplm.h tests/check.h $(PLUGIN) $(CORE) $(WINPLAT) $(HEADERS)
+	@mkdir -p $(WINDIR)
+	$(WINCXX) $(WINTFLAGS) $(subst -DAPL=1 -DIBM=0,-DAPL=0 -DIBM=1,$(XPDEFS)) $(XPINC) -DXPLM -DX52_NO_GL -DX52_NO_HID \
+		-o $@ tests/test_plugin.cpp tests/fake_xplm.cpp $(PLUGIN) $(CORE) $(WINPLAT) -lhid -lsetupapi
+wintest: $(WINTESTS)
+	@for t in $(WINTESTS); do echo "== $$t"; ./$$t || exit 1; done
 
 # The menu bar app: C++ compiled to one object, linked with the Swift window code.
 app: bundle
@@ -215,4 +243,4 @@ release: app build/read-me-first.pdf build/x52sign
 clean:
 	rm -rf build $(BIN)
 
-.PHONY: all test install clean app bundle win install-app release signing-key signing-key-backup signing-key-restore
+.PHONY: all test install clean app bundle win wintest install-app release signing-key signing-key-backup signing-key-restore

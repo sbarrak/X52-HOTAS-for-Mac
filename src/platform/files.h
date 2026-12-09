@@ -3,6 +3,8 @@
 #pragma once
 #include <string>
 
+#include "../core/paths.h"
+
 #ifdef _WIN32
 #include <windows.h>
 #include <io.h>
@@ -17,7 +19,7 @@ namespace x52 {
 
 inline bool makeDir(const std::string& path) {
 #ifdef _WIN32
-    return CreateDirectoryA(path.c_str(), nullptr) || GetLastError() == ERROR_ALREADY_EXISTS;
+    return CreateDirectoryW(widen(path).c_str(), nullptr) || GetLastError() == ERROR_ALREADY_EXISTS;
 #else
     return mkdir(path.c_str(), 0755) == 0;
 #endif
@@ -27,7 +29,7 @@ inline bool makeDir(const std::string& path) {
 inline bool fileTimes(const std::string& path, long long& ns, long long& size, long long& ino) {
 #ifdef _WIN32
     WIN32_FILE_ATTRIBUTE_DATA d;
-    if (!GetFileAttributesExA(path.c_str(), GetFileExInfoStandard, &d)) return false;
+    if (!GetFileAttributesExW(widen(path).c_str(), GetFileExInfoStandard, &d)) return false;
     ns = (((long long)d.ftLastWriteTime.dwHighDateTime << 32) | d.ftLastWriteTime.dwLowDateTime) * 100LL;
     size = ((long long)d.nFileSizeHigh << 32) | d.nFileSizeLow;
     ino = 0;
@@ -45,7 +47,7 @@ inline bool fileTimes(const std::string& path, long long& ns, long long& size, l
 // Puts `from` in the place of `to`, replacing it if it is there (Windows's rename() refuses to replace).
 inline bool replaceFile(const std::string& from, const std::string& to) {
 #ifdef _WIN32
-    return MoveFileExA(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+    return MoveFileExW(widen(from).c_str(), widen(to).c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
 #else
     return rename(from.c_str(), to.c_str()) == 0;
 #endif
@@ -55,7 +57,7 @@ inline bool replaceFile(const std::string& from, const std::string& to) {
 inline long long lockOpen(const std::string& path, bool create) {
 #ifdef _WIN32
     // Opened without sharing: while one process has it open, nobody else can, which is the lock itself.
-    HANDLE h = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, create ? OPEN_ALWAYS : OPEN_EXISTING,
+    HANDLE h = CreateFileW(widen(path).c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, create ? OPEN_ALWAYS : OPEN_EXISTING,
                            FILE_ATTRIBUTE_NORMAL, nullptr);
     return h == INVALID_HANDLE_VALUE ? -1 : (long long)(intptr_t)h;
 #else
@@ -81,7 +83,7 @@ inline void lockClose(long long h) {
 // Whether the lock file is there but cannot be opened or taken (someone holds it). False if there is no file.
 inline bool lockBusy(const std::string& path) {
 #ifdef _WIN32
-    HANDLE h = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
+    HANDLE h = CreateFileW(widen(path).c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
                            nullptr);
     if (h != INVALID_HANDLE_VALUE) {
         CloseHandle(h);

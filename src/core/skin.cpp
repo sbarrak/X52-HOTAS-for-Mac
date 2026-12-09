@@ -1,6 +1,6 @@
 #include "skin.h"
 
-#include <dirent.h>
+#include "paths.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -82,17 +82,17 @@ Skin parseSkin(const std::string& folder, const std::string& text) {
 
 std::vector<Skin> listSkins(const std::string& dir) {
     std::vector<Skin> out;
-    if (DIR* d = opendir(dir.c_str())) {
-        while (dirent* e = readdir(d)) {
-            if (e->d_name[0] == '.') continue;
-            std::ifstream f(dir + "/" + e->d_name + "/skin.txt", std::ios::binary);
+    std::vector<std::string> names;
+    if (listDir(dir, names)) {
+        for (const std::string& name : names) {
+            if (name[0] == '.') continue;
+            std::ifstream f(fsPath(dir + "/" + name + "/skin.txt"), std::ios::binary);
             if (!f) continue;
             std::string text(4096, '\0');   // far more than a skin needs; a huge file is not read whole
             f.read(&text[0], (std::streamsize)text.size());
             text.resize((size_t)f.gcount());
-            out.push_back(parseSkin(e->d_name, text));
+            out.push_back(parseSkin(name, text));
         }
-        closedir(d);
     }
     auto classic = std::find_if(out.begin(), out.end(), [](const Skin& s) { return s.folder == "Classic"; });
     if (classic == out.end() || !classic->error.empty() || classic->layout != "classic") {

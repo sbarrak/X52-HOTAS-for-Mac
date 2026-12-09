@@ -1,4 +1,5 @@
 #include "catalog.h"
+#include "paths.h"
 
 #include <algorithm>
 #include <cctype>
@@ -89,13 +90,13 @@ void findAircraft(const std::filesystem::path& dir, int depth, std::vector<Catal
     std::error_code ec;
     fs::path scripts = dir / "plugins" / "xlua" / "scripts";
     if (fs::is_directory(scripts, ec)) {
-        scanScripts(scripts, dir.filename().string(), commands, datarefs, seenCmd, seenRef);
+        scanScripts(scripts, utf8(dir.filename()), commands, datarefs, seenCmd, seenRef);
         return;
     }
     if (depth >= 4) return;
     std::vector<fs::path> subs;
     for (fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec))
-        if (it->is_directory(ec) && it->path().filename().string()[0] != '.') subs.push_back(it->path());
+        if (it->is_directory(ec) && utf8(it->path().filename())[0] != '.') subs.push_back(it->path());
     std::sort(subs.begin(), subs.end());
     for (const fs::path& p : subs) findAircraft(p, depth + 1, commands, datarefs, seenCmd, seenRef);
 }
@@ -103,7 +104,7 @@ void findAircraft(const std::filesystem::path& dir, int depth, std::vector<Catal
 // DataRefTool lists every command and dataref X-Plane had registered when it last ran, one name per line, with
 // no descriptions: it also has what the scripts do not show (compiled plugins, other scripting systems).
 void addLastRun(const std::string& path, const std::string& info, std::vector<CatalogEntry>& out, std::set<std::string>& seen) {
-    std::ifstream f(path);
+    std::ifstream f(fsPath(path));
     std::string line;
     while (std::getline(f, line)) {
         std::string name = trimmed(line);
@@ -125,7 +126,7 @@ void loadAircraftCatalog(const std::string& xplaneDir, std::vector<CatalogEntry>
     for (const CatalogEntry& e : datarefs) seenRef.insert(e.name);
     namespace fs = std::filesystem;
     std::error_code ec;
-    fs::path root = fs::path(xplaneDir) / "Aircraft";
+    fs::path root = fsPath(xplaneDir) / "Aircraft";
     if (!fs::is_directory(root, ec)) {
         addLastRun(xplaneDir + "/Output/preferences/drt_last_run_commandrefs.txt", "seen in X-Plane's last run", commands, seenCmd);
         addLastRun(xplaneDir + "/Output/preferences/drt_last_run_datarefs.txt", "seen in X-Plane's last run", datarefs, seenRef);
@@ -133,7 +134,7 @@ void loadAircraftCatalog(const std::string& xplaneDir, std::vector<CatalogEntry>
     }
     std::vector<fs::path> subs;
     for (fs::directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec))
-        if (it->is_directory(ec) && it->path().filename().string()[0] != '.') subs.push_back(it->path());
+        if (it->is_directory(ec) && utf8(it->path().filename())[0] != '.') subs.push_back(it->path());
     std::sort(subs.begin(), subs.end());
     for (const fs::path& p : subs) findAircraft(p, 1, commands, datarefs, seenCmd, seenRef);
     addLastRun(xplaneDir + "/Output/preferences/drt_last_run_commandrefs.txt", "seen in X-Plane's last run", commands, seenCmd);
@@ -142,7 +143,7 @@ void loadAircraftCatalog(const std::string& xplaneDir, std::vector<CatalogEntry>
 
 std::vector<CatalogEntry> loadCommandCatalog(const std::string& path) {
     std::vector<CatalogEntry> out;
-    std::ifstream f(path);
+    std::ifstream f(fsPath(path));
     std::string line;
     while (std::getline(f, line)) {
         size_t end = line.find_first_of(" \t");
@@ -158,7 +159,7 @@ std::vector<CatalogEntry> loadCommandCatalog(const std::string& path) {
 
 std::vector<CatalogEntry> loadDatarefCatalog(const std::string& path) {
     std::vector<CatalogEntry> out;
-    std::ifstream f(path);
+    std::ifstream f(fsPath(path));
     std::string line;
     while (std::getline(f, line)) {
         std::vector<std::string> col;
