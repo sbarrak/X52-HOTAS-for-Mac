@@ -1,7 +1,12 @@
 // The "Program buttons" window. A small immediate-mode UI drawn with X-Plane's own
 // text and OpenGL rectangles: every frame draws the whole window and records which
 // rectangles are clickable; a mouse click runs the action of the rectangle it lands on.
+#ifdef _WIN32
+#include <windows.h>   // gl.h needs its definitions on Windows
+#include <GL/gl.h>
+#else
 #include <OpenGL/gl.h>
+#endif
 #include "../core/version.h"
 
 #include <algorithm>

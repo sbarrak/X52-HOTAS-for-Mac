@@ -4,6 +4,8 @@
 #   make install-app  put the app in /Applications (it installs the plugin into X-Plane itself)
 #   make install      copy the plugin straight into X-Plane
 #   make release      bin/X52-Pro-<version>.dmg, ready to share (the version is in the VERSION file)
+#   make win          the Windows plugin, bin/win/X52Pro/win_x64/X52Pro.xpl (needs MinGW-w64: brew install mingw-w64;
+#                     part of `make` whenever MinGW-w64 is installed)
 # Built programs land in bin/, intermediate files and test programs in build/.
 
 # X-Plane keeps a list of its installs; use the first one, or set XPLANE="/path/to/X-Plane 12".
@@ -11,6 +13,7 @@ XPLANE ?= $(shell sed -n '1{p;q;}' "$$HOME/Library/Preferences/x-plane_install_1
 SDK     = third_party/XPSDK
 ARCH    = -arch arm64 -mmacosx-version-min=12.0
 CXX     = clang++
+WINCXX  = x86_64-w64-mingw32-g++
 VERSION  = $(shell cat VERSION)
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra $(ARCH) -fvisibility=hidden -DX52_VERSION='"$(VERSION)"'
 
@@ -35,7 +38,7 @@ APP = $(BIN)/X52Pro.app
 APPBIN = $(APP)/Contents/MacOS/X52Pro
 APPSRC = src/app/bridge.cpp $(KEYBOARD) $(AGENT) $(SETUP) $(CORE) $(DOCX) $(MAC)
 
-all: test $(XPL) $(BIN)/x52probe $(BIN)/x52manual app
+all: test $(XPL) $(BIN)/x52probe $(BIN)/x52manual app $(if $(shell command -v $(WINCXX)),win)
 
 build/test_core: tests/test_core.cpp tests/check.h $(CORE) $(HEADERS)
 	@mkdir -p build
@@ -112,6 +115,27 @@ $(XPL): $(PLUGIN) $(CORE) $(MAC) $(HEADERS) VERSION
 	$(CXX) $(CXXFLAGS) $(XPDEFS) $(XPINC) -bundle -o $@ $(PLUGIN) $(CORE) $(MAC) \
 		-F$(SDK)/Libraries/Mac -framework XPLM $(FRAMEWORKS) -framework OpenGL
 	codesign --force --sign - $@
+
+# The Windows plugin (x64), cross-built with MinGW-w64. X-Plane's import library is made from the X-Plane functions
+# the plugin calls, so no Windows SDK download is needed. The C++ runtime is built in: the plugin needs only
+# Windows's own DLLs and X-Plane's XPLM_64.dll.
+WINDIR  = build/win
+WINXPL   = $(BIN)/win/X52Pro/win_x64/X52Pro.xpl
+WINSRC   = $(PLUGIN) $(CORE) src/platform/x52device.cpp src/platform/x52input.cpp \
+           src/win/usb_win.cpp src/win/hid_win.cpp src/win/keysend.cpp
+WINOBJ   = $(addprefix $(WINDIR)/obj/,$(notdir $(WINSRC:.cpp=.o)))
+WINFLAGS = -std=c++17 -O2 -Wall -Wextra -DX52_VERSION='"$(VERSION)"' \
+           $(subst -DAPL=1 -DIBM=0,-DAPL=0 -DIBM=1,$(XPDEFS)) $(XPINC)
+win: $(WINXPL)
+$(WINXPL): $(WINSRC) $(HEADERS) VERSION
+	@mkdir -p $(WINDIR)/obj $(dir $@)
+	@for f in $(WINSRC); do echo "  windows: $$f"; \
+		$(WINCXX) $(WINFLAGS) -c $$f -o $(WINDIR)/obj/$$(basename $$f .cpp).o || exit 1; done
+	x86_64-w64-mingw32-nm -u $(WINOBJ) | grep -oE '__imp_XP[A-Za-z0-9_]+' | sed 's/__imp_//' | sort -u | \
+		{ echo 'LIBRARY XPLM_64.dll'; echo EXPORTS; cat; } > $(WINDIR)/XPLM_64.def
+	x86_64-w64-mingw32-dlltool -d $(WINDIR)/XPLM_64.def -l $(WINDIR)/libXPLM_64.a
+	$(WINCXX) -shared -static -static-libgcc -static-libstdc++ -s -o $@ $(WINOBJ) $(WINDIR)/libXPLM_64.a \
+		-lopengl32 -lhid -lsetupapi
 
 # The menu bar app: C++ compiled to one object, linked with the Swift window code.
 app: bundle
@@ -191,4 +215,4 @@ release: app build/read-me-first.pdf build/x52sign
 clean:
 	rm -rf build $(BIN)
 
-.PHONY: all test install clean app bundle install-app release signing-key signing-key-backup signing-key-restore
+.PHONY: all test install clean app bundle win install-app release signing-key signing-key-backup signing-key-restore

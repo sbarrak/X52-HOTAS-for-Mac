@@ -2,11 +2,10 @@
 #include "../core/mfd.h"
 
 #include <dirent.h>
-#include <fcntl.h>
-#include <sys/file.h>
-#include <sys/stat.h>
 #include <unistd.h>
 #include <cerrno>
+
+#include "../platform/files.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -41,7 +40,7 @@ bool Store::save(const std::string& key, const Profile& p, std::string* error) c
         if (error) *error = "'" + key + "' is a ready-made profile and is never changed: save the change as a new profile";
         return false;
     }
-    mkdir(dir.c_str(), 0755);
+    makeDir(dir);
     Profile copy = p;
     copy.prune();
     // Write to a temporary file first so a crash never leaves a half-written profile.
@@ -58,7 +57,7 @@ bool Store::save(const std::string& key, const Profile& p, std::string* error) c
             return false;
         }
     }
-    if (rename(tmp.c_str(), path.c_str()) != 0) {
+    if (!replaceFile(tmp, path)) {
         if (error) *error = "cannot replace " + path;
         return false;
     }
@@ -79,9 +78,9 @@ std::vector<std::string> Store::list() const {
 }
 
 long long Store::stamp(const std::string& key) const {
-    struct stat st;
-    if (stat(pathFor(key).c_str(), &st) != 0) return 0;
-    return (long long)st.st_mtimespec.tv_sec * 1000000000LL + st.st_mtimespec.tv_nsec + st.st_size + st.st_ino;
+    long long ns, size, ino;
+    if (!fileTimes(pathFor(key), ns, size, ino)) return 0;
+    return ns + size + ino;
 }
 
 std::string calibrationPath(const std::string& dir) { return dir + "/stick-calibration.txt"; }
@@ -99,16 +98,16 @@ bool saveCalibration(const std::string& dir, const std::map<int, AxisCalibration
         ::remove(path.c_str());
         return true;
     }
-    mkdir(dir.c_str(), 0755);
+    makeDir(dir);
     std::ofstream f(path);
     f << serializeCalibration(cal);
     return (bool)f;
 }
 
 long long calibrationStamp(const std::string& dir) {
-    struct stat st;
-    if (stat(calibrationPath(dir).c_str(), &st) != 0) return 0;
-    return (long long)st.st_mtimespec.tv_sec * 1000000000LL + st.st_mtimespec.tv_nsec + st.st_size + st.st_ino;
+    long long ns, size, ino;
+    if (!fileTimes(calibrationPath(dir), ns, size, ino)) return 0;
+    return ns + size + ino;
 }
 
 std::string describeCalibration(const std::map<int, AxisCalibration>& cal) {
@@ -125,11 +124,11 @@ std::string lockPath(const std::string& dir) { return dir + "/.plugin-active"; }
 
 bool StickLock::tryHold(const std::string& dir) {
     if (held()) return true;
-    mkdir(dir.c_str(), 0755);
-    int f = open(lockPath(dir).c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0644);
+    makeDir(dir);
+    long long f = lockOpen(lockPath(dir), true);
     if (f < 0) return false;
-    if (flock(f, LOCK_EX | LOCK_NB) != 0) {
-        close(f);
+    if (!lockTake(f)) {
+        lockClose(f);
         return false;
     }
     fd = f;
@@ -137,16 +136,12 @@ bool StickLock::tryHold(const std::string& dir) {
 }
 
 void StickLock::release() {
-    if (fd >= 0) close(fd);
+    lockClose(fd);
     fd = -1;
 }
 
 bool StickLock::heldByOther(const std::string& dir) {
-    int f = open(lockPath(dir).c_str(), O_RDWR | O_CLOEXEC);
-    if (f < 0) return false;   // no lock file: the plugin has never run here
-    bool busy = flock(f, LOCK_EX | LOCK_NB) != 0;
-    close(f);                  // also gives the lock straight back if we got it
-    return busy;
+    return lockBusy(lockPath(dir));   // no lock file: the plugin has never run here
 }
 
 bool pluginOff(const std::string& dir) { return access((dir + "/plugin-off").c_str(), F_OK) == 0; }
@@ -154,7 +149,7 @@ bool pluginOff(const std::string& dir) { return access((dir + "/plugin-off").c_s
 bool setPluginOff(const std::string& dir, bool off) {
     std::string path = dir + "/plugin-off";
     if (!off) return unlink(path.c_str()) == 0 || errno == ENOENT;
-    mkdir(dir.c_str(), 0755);
+    makeDir(dir);
     std::ofstream f(path);
     f << "The X-Plane plugin is switched off in the X52 Pro app. Switch it on there, or delete this file.\n";
     return (bool)f;
@@ -163,14 +158,14 @@ bool setPluginOff(const std::string& dir, bool off) {
 bool Store::remove(const std::string& key) const { return unlink(pathFor(key).c_str()) == 0; }
 
 bool Store::trash(const std::string& key) const {
-    return rename(pathFor(key).c_str(), (pathFor(key) + ".deleted").c_str()) == 0;
+    return replaceFile(pathFor(key), pathFor(key) + ".deleted");
 }
 
 bool Store::hasTrash(const std::string& key) const { return access((pathFor(key) + ".deleted").c_str(), R_OK) == 0; }
 
 bool Store::restore(const std::string& key) const {
     if (!hasTrash(key) || exists(key)) return false;
-    return rename((pathFor(key) + ".deleted").c_str(), pathFor(key).c_str()) == 0;
+    return replaceFile(pathFor(key) + ".deleted", pathFor(key));
 }
 
 bool Store::isStandard(const std::string& key) const { return isReadyMadeFile(pathFor(key)); }
@@ -190,8 +185,8 @@ bool isReadyMadeFile(const std::string& path) {
 
 const std::map<std::string, std::string>& Store::choices() const {
     std::string path = dir + "/profile-choices.txt";
-    struct stat st;
-    long long s = stat(path.c_str(), &st) == 0 ? (long long)st.st_mtimespec.tv_sec * 1000000000LL + st.st_mtimespec.tv_nsec + st.st_size : 0;
+    long long ns = 0, size = 0, ino = 0;
+    long long s = fileTimes(path, ns, size, ino) ? ns + size : 0;
     if (s == choicesStamp_) return choices_;
     choicesStamp_ = s;
     choices_.clear();
@@ -221,7 +216,7 @@ void Store::setChoice(const std::string& standardKey, const std::string& copyKey
         f << "# Your copy used instead of a ready-made profile: <ready-made profile><TAB><your copy>\n";
         for (const auto& kv : c) f << kv.first << "\t" << kv.second << "\n";
     }
-    rename(tmp.c_str(), path.c_str());
+    replaceFile(tmp, path);
     choicesStamp_ = -1;
 }
 
@@ -243,20 +238,20 @@ std::string Store::inUse() const {
 }
 
 bool Store::setInUse(const std::string& key) const {
-    mkdir(dir.c_str(), 0755);
+    makeDir(dir);
     std::string path = dir + "/in-use.txt", tmp = path + ".tmp";
     {
         std::ofstream f(tmp, std::ios::trunc);
         f << key << "\n";
         if (!f.good()) return false;
     }
-    return rename(tmp.c_str(), path.c_str()) == 0;
+    return replaceFile(tmp, path);
 }
 
 long long Store::inUseStamp() const {
-    struct stat st;
-    if (stat((dir + "/in-use.txt").c_str(), &st) != 0) return 0;
-    return (long long)st.st_mtimespec.tv_sec * 1000000000LL + st.st_mtimespec.tv_nsec + st.st_size + st.st_ino;
+    long long ns, size, ino;
+    if (!fileTimes(dir + "/in-use.txt", ns, size, ino)) return 0;
+    return ns + size + ino;
 }
 
 std::string Store::freeKey(const std::string& wanted) const {

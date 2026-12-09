@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "../core/clocktime.h"
 #include "../core/demo.h"
 
 #include <sys/stat.h>
@@ -593,16 +594,15 @@ void Agent::push(double t) {
         s.blink = false;
     }
     time_t tt = time(nullptr);
-    struct tm g, local;
-    gmtime_r(&tt, &g);
-    localtime_r(&tt, &local);
+    struct tm g;
+    gmtTime(tt, g);
     ClockTime gmt;
     gmt.hour = g.tm_hour;
     gmt.minute = g.tm_min;
     gmt.day = g.tm_mday;
     gmt.month = g.tm_mon + 1;
     gmt.year2 = g.tm_year % 100;
-    int first = clock1FromGmt(profile_, (int)(local.tm_gmtoff / 60), false, 0);   // no simulator time here
+    int first = clock1FromGmt(profile_, (int)(localOffsetSeconds(tt) / 60), false, 0);   // no simulator time here
     ClockTime c1 = shiftClock(gmt, first);
     s.clockValid = true;
     s.hour = c1.hour;

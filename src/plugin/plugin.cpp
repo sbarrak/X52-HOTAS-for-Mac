@@ -21,6 +21,7 @@
 #include "XPLMUtilities.h"
 
 #include "../core/catalog.h"
+#include "../core/clocktime.h"
 #include "../core/keys.h"
 #include "../platform/keysend.h"
 #include "app.h"
@@ -275,12 +276,11 @@ void updateDevice(App& a, double now) {
         gmt.month = refs.month ? geti(refs.month) : 1;
         time_t t = time(nullptr);
         struct tm tmv;
-        gmtime_r(&t, &tmv);
+        gmtTime(t, tmv);
         gmt.year2 = tmv.tm_year % 100;
-        localtime_r(&t, &tmv);
         bool simKnown = refs.localH && refs.localM;
         int simLocal = simKnown ? localMinusGmt(geti(refs.localH), geti(refs.localM), gmt.hour, gmt.minute) : 0;
-        int first = clock1FromGmt(a.profile, (int)(tmv.tm_gmtoff / 60), simKnown, simLocal);
+        int first = clock1FromGmt(a.profile, (int)(localOffsetSeconds(t) / 60), simKnown, simLocal);
         ClockTime c1 = shiftClock(gmt, first);
         s.clockValid = true;
         s.hour = c1.hour;
