@@ -40,5 +40,7 @@ for c in "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/c/Program Files/Inno S
     [ -f "$c" ] && iscc=$c
 done
 [ -n "$iscc" ] || { echo "Inno Setup 6 not found"; exit 1; }
-"$iscc" /Q "/DVersion=$version" "/DSource=$(cygpath -w "$PWD/$pack")" "/DOutDir=$(cygpath -w "$PWD/$out")" installer/X52Pro.iss
+# MSYS2 would turn the /Q and /D switches into paths: leave every argument as written, with Windows paths.
+MSYS2_ARG_CONV_EXCL='*' "$iscc" /Q "/DVersion=$version" "/DSource=$(cygpath -w "$PWD/$pack")" \
+    "/DOutDir=$(cygpath -w "$PWD/$out")" "$(cygpath -w "$PWD/installer/X52Pro.iss")"
 ls -la "$out"
