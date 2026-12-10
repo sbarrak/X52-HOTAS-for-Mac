@@ -4,6 +4,7 @@ import QtQuick
 Item {
     property real x0: -1   // 0..1, negative without a stick
     property real y0: -1
+    property color colour: Look.blue
     readonly property real side: Math.min(width, height)
     readonly property real dot: 14
 
@@ -20,7 +21,7 @@ Item {
             y: y0 * (side - dot)
             size: dot
             halo: 4
-            colour: Look.blue
+            colour: parent.parent.colour
         }
     }
     Accessible.name: "Stick position"

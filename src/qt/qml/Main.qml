@@ -36,6 +36,7 @@ Window {
             switch (App.skin.layout) {
             case "glass": return glass
             case "sidebar": return navigator
+            case "workbench": return hangarWindow
             default: return classic
             }
         }
@@ -43,6 +44,7 @@ Window {
     Component { id: glass; GlassWindow {} }
     Component { id: classic; ClassicWindow {} }
     Component { id: navigator; NavigatorWindow {} }
+    Component { id: hangarWindow; HangarWindow {} }
 
     function bringUp() {
         if (window.visibility === Window.Minimized || !window.visible) window.showNormal()
