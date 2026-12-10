@@ -27,6 +27,11 @@
   for a password manager, and `make signing-key-restore` puts the saved key on another Mac.
 
 ### Fixed
+- **The Windows app never opened (#231).** Symptom: after installing, nothing happened: no window, and no icon in the
+  notification area. Cause: the program looked for Qt's QML modules where MSYS2's Qt keeps them (`share\qt6\qml`),
+  not in the `qml` folder installed beside it, so it could not build its window and quit without a word. Fixed in
+  2.1.0: the app looks in its own `qml` folder, and if its window still cannot be built it says so in a message
+  instead of quitting silently.
 - **Setup overwrote a guide or skin you had edited (#225).** Symptom: changes made to the manual, a button map or a
   shipped skin in `Documents/X52 Pro` were gone after setup ran for a newer version. Cause: setup copied every file it
   ships over whatever was there. Fixed in 2.1.0: setup notes a fingerprint of each file it installs (and knows what

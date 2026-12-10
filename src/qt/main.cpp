@@ -8,6 +8,7 @@
 #include <QIcon>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QMessageBox>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QtQml>
@@ -68,10 +69,29 @@ int main(int argc, char** argv) {
     qmlRegisterSingletonInstance("X52Native", 1, 0, "Updater", &updater);
 
     QQmlApplicationEngine engine;
+    // Qt's QML modules sit in qml\ beside the program (windeployqt puts them there), but MSYS2's Qt looks for them
+    // in share\qt6\qml, which a packed app does not have: without this the window cannot be built.
+    engine.addImportPath(QCoreApplication::applicationDirPath() + "/qml");
+    // What goes wrong while the window is built, kept to tell the person (the program has no console).
+    static QStringList problems;
+    static QtMessageHandler previous = qInstallMessageHandler(
+        [](QtMsgType type, const QMessageLogContext& context, const QString& message) {
+            if (type != QtDebugMsg && type != QtInfoMsg && problems.size() < 12) problems << message;
+            if (previous) previous(type, context, message);
+        });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },
                      Qt::QueuedConnection);
     engine.loadFromModule("X52Pro", "Main");
-    if (engine.rootObjects().isEmpty()) return 1;
+    if (engine.rootObjects().isEmpty()) {
+        qInstallMessageHandler(previous);
+        // Never end without a word: say why it cannot open.
+        QMessageBox::critical(nullptr, "X52 Pro",
+                              "X52 Pro could not open its window. Reinstalling it may help.\n\n" +
+                                  problems.join("\n"));
+        return 1;
+    }
+    qInstallMessageHandler(previous);
+    problems.clear();
     const int code = app.exec();
     x52_stop();
     return code;
