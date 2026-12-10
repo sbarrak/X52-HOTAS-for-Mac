@@ -37,10 +37,53 @@ jobs:
           name: X52Pro-windows-plugin
           path: bin/win/
 
-  # The Qt app (src/qt), built with MSYS2's Qt, then packed with the Windows plugin into the installer
-  # (installer/X52Pro.iss). Built only, not opened: there is no screen to look at here. The installer is signed
-  # on the Mac (make windows-release) before it goes into a release.
+  # The Qt app (src/qt), built with MSYS2's Qt for x64 and for ARM64, each on a machine of its kind, and packed with
+  # the libraries it needs. Built only, not opened: there is no screen to look at here.
   qt-app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+            msystem: MINGW64
+          - arch: arm64
+            runner: windows-11-arm
+            msystem: CLANGARM64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: true
+          pacboy: >-
+            toolchain:p
+            cmake:p
+            ninja:p
+            zlib:p
+            qt6-base:p
+            qt6-declarative:p
+            qt6-svg:p
+            python:p
+      - name: Build the Qt app
+        run: |
+          cmake -S src/qt -B build/qt -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/qt
+      - name: Pack the app
+        run: sh tools/win_package.sh app build/qt build/app-${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: X52Pro-windows-app-${{ matrix.arch }}
+          path: build/app-${{ matrix.arch }}/
+
+  # The installer (installer/X52Pro.iss): both apps and the x64 plugin (X-Plane for Windows is x64 only, also on
+  # ARM). The installer is signed on the Mac (make windows-release) before it goes into a release.
+  installer:
+    needs: qt-app
     runs-on: windows-latest
     defaults:
       run:
@@ -55,25 +98,25 @@ jobs:
             make
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-binutils
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
             mingw-w64-x86_64-zlib
-            mingw-w64-x86_64-qt6-base
-            mingw-w64-x86_64-qt6-declarative
-            mingw-w64-x86_64-qt6-svg
-            mingw-w64-x86_64-python
-      - name: Build the Qt app
-        run: |
-          cmake -S src/qt -B build/qt -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/qt
+      - uses: actions/download-artifact@v4
+        with:
+          name: X52Pro-windows-app-x64
+          path: build/app-x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: X52Pro-windows-app-arm64
+          path: build/app-arm64
       - name: Windows plugin
         run: make win WINCXX=g++ WINNM=nm WINDLLTOOL=dlltool
       - name: Inno Setup
         shell: pwsh
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
-      - name: Pack the app and make the installer
-        run: sh tools/win_package.sh build/qt bin/win/X52Pro/win_x64/X52Pro.xpl build/installer
+      - name: Make the installer
+        run: |
+          sh tools/win_package.sh resources bin/win/X52Pro/win_x64/X52Pro.xpl build/resources
+          sh tools/win_package.sh installer build/app-x64 build/app-arm64 build/resources build/installer
       - uses: actions/upload-artifact@v4
         with:
           name: X52Pro-windows-installer

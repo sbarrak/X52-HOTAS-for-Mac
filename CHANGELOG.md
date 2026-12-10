@@ -3,6 +3,12 @@
 ## 2.1.0
 
 ### Added
+- **The Windows app for ARM (#231).** Windows 11 on ARM PCs (Snapdragon) get an app built for ARM instead of running
+  the x64 app through emulation. It is the same installer,
+  `X52-Pro-2.1.0-Setup.exe`: it holds both apps and installs the one that matches the PC, so downloads and updates
+  work as before. The X-Plane plugin stays x64 on every PC, because X-Plane for Windows is x64 only and runs
+  emulated on ARM. The stick's screen and lights on ARM are not tested yet. Windows 10 on ARM is not supported (it
+  cannot run X-Plane 12).
 - **X52 Pro for Windows (#229).** The same plugin, app, ready-made profiles, guides and eight skins, for Windows 10
   and 11 (64-bit) with X-Plane 12. One installer, `X52-Pro-2.1.0-Setup.exe`, needs no administrator rights; setup
   inside the app installs the plugin, profiles and guides, and **Uninstall X52 Pro...** takes them out again with
@@ -21,6 +27,11 @@
   for a password manager, and `make signing-key-restore` puts the saved key on another Mac.
 
 ### Fixed
+- **The Windows app never opened (#231).** Symptom: after installing, nothing happened: no window, and no icon in the
+  notification area. Cause: the program looked for Qt's QML modules where MSYS2's Qt keeps them (`share\qt6\qml`),
+  not in the `qml` folder installed beside it, so it could not build its window and quit without a word. Fixed in
+  2.1.0: the app looks in its own `qml` folder, and if its window still cannot be built it says so in a message
+  instead of quitting silently.
 - **Setup overwrote a guide or skin you had edited (#225).** Symptom: changes made to the manual, a button map or a
   shipped skin in `Documents/X52 Pro` were gone after setup ran for a newer version. Cause: setup copied every file it
   ships over whatever was there. Fixed in 2.1.0: setup notes a fingerprint of each file it installs (and knows what
