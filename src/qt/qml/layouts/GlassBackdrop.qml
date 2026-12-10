@@ -8,7 +8,7 @@ Item {
     property color tint: Look.accent
     // How much of the ground covers what is behind (1 solid). See-through skins over the system's glass only.
     readonly property real cover: Window.window && Window.window.systemGlass && App.skin.seeThrough !== ""
-                                  ? 1 - X52.see_through(Host.setting("seeThrough", -1)) / 100 : 1
+                                  ? 1 - X52.see_through(Number(Host.setting("seeThrough", -1))) / 100 : 1
     Behavior on tint { enabled: !Host.reduceMotion(); ColorAnimation { duration: 450 } }
     Item {
         anchors.fill: parent

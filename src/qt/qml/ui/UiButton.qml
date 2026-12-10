@@ -37,7 +37,7 @@ AbstractButton {
     }
     opacity: enabled ? 1 : 0.4
     background: Rectangle {
-        radius: b.small ? 5 : 6
+        radius: height / 2
         color: b.prominent ? (b.down ? Qt.darker(Look.accent, 1.15) : Look.accent)
              : b.down ? Look.faint : b.hovered ? Qt.tint(Look.fill, Look.hairline) : Look.fill
         border.color: b.visualFocus ? Look.accent : b.prominent ? "transparent" : Look.hairline

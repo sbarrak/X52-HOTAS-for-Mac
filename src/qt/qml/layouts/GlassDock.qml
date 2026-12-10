@@ -30,7 +30,8 @@ GlassSurface {
     Rectangle {
         id: shade
         property Item target: null
-        x: target ? target.mapToItem(dock, 0, 0).x : 0
+        // target.x and its group's x are read so the shade follows while the tabs open and close
+        x: target ? (target.x, target.parent.x, target.width, row.width, target.mapToItem(dock, 0, 0).x) : 0
         y: 5
         width: target ? target.width : 0
         height: 40

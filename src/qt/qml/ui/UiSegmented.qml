@@ -1,6 +1,7 @@
 // The Mac's segmented picker: one of a few choices, side by side. `titles` the words, `current` the chosen index.
 import QtQuick
 import QtQuick.Controls.Basic
+import X52Native
 
 FocusScope {
     id: seg
@@ -9,8 +10,10 @@ FocusScope {
     property bool small: false
     property var tips: []
     property bool fill: false      // stretch over the width given
+    property real cellWidth: 0     // every choice as wide (the Mac's FixedSegments)
     signal picked(int index)
-    implicitHeight: small ? 20 : 24
+    readonly property bool glass: App.skin.layout !== "classic"
+    implicitHeight: small ? 20 : glass ? 26 : 24
     implicitWidth: row.implicitWidth + 4
     activeFocusOnTab: true
     Keys.onLeftPressed: if (current > 0) picked(current - 1)
@@ -19,7 +22,7 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        radius: 6
+        radius: height / 2
         color: Look.fill
         border.color: seg.activeFocus ? Look.accent : Look.hairline
         border.width: seg.activeFocus ? 2 : 1
@@ -33,16 +36,15 @@ FocusScope {
             Rectangle {
                 id: cell
                 readonly property bool on: index === seg.current
-                width: seg.fill ? (seg.width - 4) / seg.titles.length : label.implicitWidth + (seg.small ? 14 : 20)
+                width: seg.fill ? (seg.width - 4) / seg.titles.length : seg.cellWidth > 0 ? seg.cellWidth : label.implicitWidth + (seg.small ? 14 : 20)
                 height: row.height
-                radius: 5
-                color: on ? (Look.dark ? Qt.rgba(1, 1, 1, 0.22) : "white") : "transparent"
-                border.color: on && !Look.dark ? Look.hairline : "transparent"
+                radius: height / 2
+                color: !on ? "transparent" : seg.glass ? Qt.rgba(Look.accent.r, Look.accent.g, Look.accent.b, 0.2) : Look.accent
                 Text {
                     id: label
                     anchors.centerIn: parent
                     text: modelData
-                    color: Look.text
+                    color: !cell.on ? Look.text : seg.glass ? Look.accent : Look.onAccent
                     font.pixelSize: seg.small ? Look.small : Look.body
                     font.weight: cell.on ? Font.DemiBold : Font.Normal
                 }

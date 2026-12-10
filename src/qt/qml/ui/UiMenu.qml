@@ -27,7 +27,7 @@ ComboBox {
         font.pixelSize: 12
     }
     background: Rectangle {
-        radius: 6
+        radius: height / 2
         color: c.down ? Look.faint : Look.fill
         border.color: c.visualFocus ? Look.accent : Look.hairline
         border.width: c.visualFocus ? 2 : 1

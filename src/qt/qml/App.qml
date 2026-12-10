@@ -68,6 +68,13 @@ QtObject {
     property var alarmChecked: []
     property string alarmNotice: ""
     property string importNote: ""
+    property bool importOpen: false      // the import panel is showing
+    property string importFrom: ""       // the X-Plane joystick profile chosen to import from
+    property string importName: ""       // name for the new profile
+    property int side: 0                 // the photo shown: 0 stick, 1 throttle, 2 throttle top
+    property bool pictureView: Host.flag("pictureView", true)
+    onPictureViewChanged: Host.setSetting("pictureView", pictureView)
+    onTabChanged: clearOpen = false
     property bool clearOpen: false
     property var testLines: ["", "", ""]
     property string pageSel: ""
@@ -77,6 +84,7 @@ QtObject {
     property int calStep: 0
     property bool calTwistSkipped: false
     property string calProblem: ""
+    property int slowTick: 0   // goes up every 2 s: for what can change outside the profile (X-Plane's files)
     property bool windowVisible: true   // set by the window: shown and not minimised
 
     // ---- Skins
@@ -261,6 +269,7 @@ QtObject {
         const now = Host.uptime()
         if (now - listDone >= 2) {
             listDone = now
+            slowTick++
             put("profiles", X52.profiles().split("\n").filter(s => s !== ""))
             put("standardKeys", profiles.filter(k => X52.profile_standard(k) !== 0))
             put("key", X52.key())

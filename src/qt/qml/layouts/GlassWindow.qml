@@ -79,7 +79,7 @@ Item {
                     text: "Calibrate stick..."; iconName: "scope"
                     onClicked: App.ui.openCalibration()
                 }
-                ProfileControls { pickerWidth: 210 }
+                ProfileControls { pickerWidth: 240 }
             }
             StatusStrip { visible: !parent.home; Layout.fillWidth: true; pluginNote: true }
         }

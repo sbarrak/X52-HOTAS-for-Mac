@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 #include <QVariant>
 
 class QWindow;
@@ -37,6 +38,7 @@ public:
     Q_INVOKABLE QVariant setting(const QString& key, const QVariant& fallback = QVariant()) const;
     Q_INVOKABLE void setSetting(const QString& key, const QVariant& value);
     Q_INVOKABLE void removeSetting(const QString& key);
+    Q_INVOKABLE bool flag(const QString& key, bool fallback) const;   // a yes/no setting, whatever the store keeps it as
 
     Q_INVOKABLE bool exists(const QString& path) const;
     Q_INVOKABLE bool makeDir(const QString& path) const;
@@ -44,6 +46,7 @@ public:
     Q_INVOKABLE bool openFolder(const QString& path) const;
     Q_INVOKABLE bool showFile(const QString& path) const;    // the folder, with the file selected
     Q_INVOKABLE bool openUrl(const QString& url) const;
+    Q_INVOKABLE QUrl fileUrl(const QString& path) const;   // a file as a URL for an Image (spaces, # and drive letters kept)
     Q_INVOKABLE QString urlToPath(const QUrl& url) const;    // from a file dialog
     Q_INVOKABLE QString readText(const QString& path) const;
 
@@ -56,6 +59,11 @@ public:
     Q_INVOKABLE bool reduceMotion() const;
 
     // Seconds since the app started, for the paces of the timer (as the Mac's systemUptime).
+    // Where the numbers of a stick picture go, beside the device (x52_callouts): anchors are [x, y, x, y, ...].
+    Q_INVOKABLE QVariantList callouts(const QVariantList& anchors, double left, double right, double split,
+                                      double height, double radius) const;
+    // The size of a picture file, {width, height} (0 when it cannot be read).
+    Q_INVOKABLE QVariantMap imageSize(const QString& path) const;
     Q_INVOKABLE double uptime() const;
     Q_INVOKABLE double now() const;   // seconds since 1970
 

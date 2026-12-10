@@ -30,7 +30,6 @@ GlassSurface {
         }
         UiSwitch {
             small: true
-            onColour: Look.green
             checked: App.pluginEnabled
             onToggled: { X52.set_plugin_enabled(checked ? 1 : 0); App.tick() }
             anchors.verticalCenter: parent.verticalCenter

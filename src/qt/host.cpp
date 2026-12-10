@@ -1,5 +1,7 @@
 #include "host.h"
 
+#include <vector>
+
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -7,6 +9,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QOperatingSystemVersion>
 #include <QProcess>
 #include <QSettings>
@@ -96,6 +99,10 @@ QString Host::systemVersion() const { return QSysInfo::prettyProductName(); }
 QVariant Host::setting(const QString& key, const QVariant& fallback) const { return store().value(key, fallback); }
 void Host::setSetting(const QString& key, const QVariant& value) { store().setValue(key, value); }
 void Host::removeSetting(const QString& key) { store().remove(key); }
+bool Host::flag(const QString& key, bool fallback) const {
+    const QVariant v = store().value(key);
+    return v.isValid() ? v.toBool() : fallback;
+}
 
 bool Host::exists(const QString& path) const { return !path.isEmpty() && QFileInfo::exists(path); }
 bool Host::makeDir(const QString& path) const { return QDir().mkpath(path); }
@@ -168,3 +175,23 @@ bool Host::reduceMotion() const {
 
 double Host::uptime() const { return sinceStart().elapsed() / 1000.0; }
 double Host::now() const { return QDateTime::currentMSecsSinceEpoch() / 1000.0; }
+
+QVariantList Host::callouts(const QVariantList& anchors, double left, double right, double split, double height,
+                            double radius) const {
+    std::vector<double> in, out(anchors.size());
+    in.reserve(anchors.size());
+    for (const QVariant& v : anchors) in.push_back(v.toDouble());
+    QVariantList result;
+    if (in.size() < 2) return result;
+    x52_callouts(in.data(), int(in.size() / 2), left, right, split, height, radius, out.data());
+    for (double d : out) result.append(d);
+    return result;
+}
+
+QVariantMap Host::imageSize(const QString& path) const {
+    QImageReader r(path);
+    const QSize s = r.size();
+    return {{"width", s.isValid() ? s.width() : 0}, {"height", s.isValid() ? s.height() : 0}};
+}
+
+QUrl Host::fileUrl(const QString& path) const { return path.isEmpty() ? QUrl() : QUrl::fromLocalFile(path); }

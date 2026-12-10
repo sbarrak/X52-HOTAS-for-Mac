@@ -12,7 +12,7 @@ Window {
     minimumWidth: App.skin.minWidth
     minimumHeight: App.skin.minHeight
     visible: true
-    title: "X52 Pro"
+    title: "X52 Pro " + Host.version + " - " + App.skin.name
     color: systemGlass && App.skin.seeThrough !== "" ? "transparent" : Look.ground
 
     onVisibilityChanged: { App.windowVisible = visible && visibility !== Window.Minimized; App.sightChanged() }
