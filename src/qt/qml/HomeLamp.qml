@@ -9,6 +9,7 @@ Item {
     property string name
     property int mode: Math.max(1, Math.min(3, App.mode))
     property int pressedNow: App.connected ? App.pressed : 0
+    property color ink: Look.text   // the name's colour and the ring (white on a dark display)
     readonly property int colours: App.revision >= 0 ? X52.led_colours(lamp.mode, led, App.shift ? 1 : 0) : 0
     readonly property bool here: lamp.pressedNow > 0 && X52.button_led(lamp.pressedNow) === led
     readonly property int now: Math.max(0, Math.min(3, led < App.ledsNow.length ? App.ledsNow[led] : 0))
@@ -17,8 +18,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 8
-        color: here ? (Look.dark ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(0, 0, 0, 0.1)) : "transparent"
-        border.color: Look.text
+        color: here ? Qt.rgba(lamp.ink.r, lamp.ink.g, lamp.ink.b, 0.1) : "transparent"
+        border.color: lamp.ink
         border.width: here ? 1.5 : 0
     }
     Column {
@@ -36,7 +37,7 @@ Item {
             // A toggle's way ("T4") flashes for a moment after the push, then the pair's name comes back.
             readonly property bool fresh: way !== "" && flash.running
             text: fresh ? way : name
-            color: fresh ? Look.blue : Look.text
+            color: fresh ? Look.blue : lamp.ink
             font.pixelSize: 11
             font.weight: fresh ? Font.Bold : Font.Normal
             opacity: fresh && flash.dim ? 0.15 : 1

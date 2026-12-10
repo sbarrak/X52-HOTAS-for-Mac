@@ -39,6 +39,8 @@ Item {
             active: slider.above !== null
             sourceComponent: slider.above
             property int page: slider.shown
+            // Bound, not left to the Loader: one whose item is 0 high falls back to its old height.
+            Layout.preferredHeight: item ? item.implicitHeight : 0
             z: 1
         }
         PageContent {
