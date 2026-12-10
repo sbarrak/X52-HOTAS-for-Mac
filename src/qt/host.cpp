@@ -14,7 +14,9 @@
 #include <QProcess>
 #include <QSettings>
 #include <QSysInfo>
+#include <QTemporaryDir>
 #include <QUrl>
+#include <QUuid>
 #include <QWindow>
 
 #include "backdrop.h"
@@ -22,6 +24,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <tlhelp32.h>
 #endif
 
 namespace {
@@ -195,3 +198,67 @@ QVariantMap Host::imageSize(const QString& path) const {
 }
 
 QUrl Host::fileUrl(const QString& path) const { return path.isEmpty() ? QUrl() : QUrl::fromLocalFile(path); }
+
+bool Host::xplaneRunning() const {
+#ifdef _WIN32
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return false;
+    PROCESSENTRY32W e;
+    e.dwSize = sizeof(e);
+    bool found = false;
+    for (BOOL ok = Process32FirstW(snap, &e); ok && !found; ok = Process32NextW(snap, &e))
+        found = QString::fromWCharArray(e.szExeFile).startsWith("X-Plane", Qt::CaseInsensitive);
+    CloseHandle(snap);
+    return found;
+#else
+    QProcess p;
+    p.start("/usr/bin/pgrep", {"-f", "X-Plane.app/Contents/MacOS"});
+    return p.waitForFinished(2000) && p.exitCode() == 0;
+#endif
+}
+
+QString Host::moveToTrash(const QString& path) const {
+    if (!QFileInfo::exists(path)) return QString();
+    if (sandbox_.isEmpty()) {
+        QFile f(path);
+        return f.moveToTrash() ? QString() : path + ": could not be moved to the Recycle Bin";
+    }
+    const QString tmp = forward(QDir::tempPath());
+    if (!path.startsWith(sandbox_ + "/") && !path.startsWith(tmp + "/")) return path + ": outside the sandbox";
+    const QString bin = sandbox_ + "/trash";
+    QDir().mkpath(bin);
+    const QString to = bin + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces) + " " + QFileInfo(path).fileName();
+    return QDir().rename(path, to) ? QString() : path + ": could not be moved";
+}
+
+QString Host::forgetSettings() const {
+    QSettings& s = store();
+    const QString copy = forward(QDir::tempPath()) + "/X52 Pro settings.ini";
+    QFile::remove(copy);
+    {
+        QSettings out(copy, QSettings::IniFormat);
+        for (const QString& k : s.allKeys()) out.setValue(k, s.value(k));
+        out.sync();
+    }
+    QString problem = moveToTrash(copy);
+    s.clear();
+    s.sync();
+    return problem.isEmpty() ? QString() : "Settings: " + problem;
+}
+
+QString Host::uninstaller() const {
+#ifdef _WIN32
+    if (!sandbox_.isEmpty()) return QString();
+    const QString path = forward(QCoreApplication::applicationDirPath()) + "/unins000.exe";
+    return QFileInfo::exists(path) ? path : QString();
+#else
+    return QString();
+#endif
+}
+
+bool Host::runUninstaller() const {
+    const QString path = uninstaller();
+    if (path.isEmpty()) return false;
+    // It waits for this app to quit (the installer closes it otherwise); /SILENT: the questions were asked already.
+    return QProcess::startDetached(QDir::toNativeSeparators(path), {"/SILENT"});
+}

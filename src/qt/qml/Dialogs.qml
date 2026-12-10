@@ -9,7 +9,10 @@ import X52Native
 Item {
     id: dialogs
     anchors.fill: parent
+    // A question is up: the update offer waits rather than cover it.
+    readonly property bool busy: nameBox.visible || confirmBox.visible || tellBox.visible
     signal openSetup()
+    signal openUninstall()
     signal openSkins()
     signal openCalibration()
     signal openPagesEditor()

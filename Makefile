@@ -93,9 +93,14 @@ signing-key-backup: build/x52sign
 signing-key-restore: build/x52sign
 	@./build/x52sign restore $(PUBKEY)
 
-test: build/test_signature build/x52sign build/test_setup build/test_core build/test_plugin build/test_agent build/test_xplane build/test_simlink build/test_manual build/test_keyboard
+build/test_ed25519: tests/test_ed25519.cpp tests/check.h src/platform/ed25519.cpp src/platform/ed25519.h
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -o $@ tests/test_ed25519.cpp src/platform/ed25519.cpp
+
+test: build/test_signature build/test_ed25519 build/x52sign build/test_setup build/test_core build/test_plugin build/test_agent build/test_xplane build/test_simlink build/test_manual build/test_keyboard
 	./build/test_signature
-	sh tests/test_x52sign.sh ./build/x52sign
+	./build/test_ed25519
+	sh tests/test_x52sign.sh ./build/x52sign ./build/test_ed25519
 	./build/test_simlink
 	./build/test_xplane
 	./build/test_keyboard

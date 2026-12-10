@@ -54,6 +54,18 @@ public:
     Q_INVOKABLE bool loginItem() const;
     Q_INVOKABLE bool setLoginItem(bool on);
 
+    // X-Plane is running (setup asks for a restart; uninstall waits for it to quit).
+    Q_INVOKABLE bool xplaneRunning() const;
+    // To the Recycle Bin (the Trash); in a sandbox, into its "trash" folder, and nothing outside the sandbox.
+    // "" when done, else why not.
+    Q_INVOKABLE QString moveToTrash(const QString& path) const;
+    // Removes the app's settings; a copy of them goes to the Recycle Bin first. "" when done, else why not.
+    Q_INVOKABLE QString forgetSettings() const;
+    // The installer's uninstaller beside the program ("" when there is none, as in a build or on the Mac), and
+    // starting it once the app has quit.
+    Q_INVOKABLE QString uninstaller() const;
+    Q_INVOKABLE bool runUninstaller() const;
+
     // The system's glass behind a window (Windows 11's Acrylic); false where there is none.
     Q_INVOKABLE bool applyGlass(QObject* window) const;
     Q_INVOKABLE bool reduceMotion() const;

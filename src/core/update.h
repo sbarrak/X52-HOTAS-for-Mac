@@ -25,6 +25,6 @@ bool acceptableUpdate(const std::string& current, const std::string& tag, const 
 
 // The address that opens a new issue on GitHub, for a bug report or feedback, with the two versions written in and
 // nothing else about the person or the Mac. Nothing is sent until the person submits the page.
-std::string feedbackUrl(const std::string& app, const std::string& macos);
+std::string feedbackUrl(const std::string& app, const std::string& macos);   // a system name starting "Windows" is given as it is
 
 }  // namespace x52

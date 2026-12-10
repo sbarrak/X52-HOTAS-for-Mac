@@ -10,6 +10,8 @@
 #include <QtQml>
 
 #include "host.h"
+#include "tray.h"
+#include "updater.h"
 #include "x52bridge.h"
 
 int main(int argc, char** argv) {
@@ -17,6 +19,7 @@ int main(int argc, char** argv) {
     QApplication::setOrganizationName("serbar");
     QApplication::setApplicationName("X52Pro");
     QApplication::setApplicationDisplayName("X52 Pro");
+    QApplication::setApplicationVersion(X52_VERSION);
     QApplication::setWindowIcon(QIcon(":/qt/qml/X52Pro/icons/app.png"));
     QApplication::setQuitOnLastWindowClosed(false);   // closing the window leaves the app in the tray, as on the Mac
 
@@ -24,6 +27,10 @@ int main(int argc, char** argv) {
     static Host host;
     qmlRegisterSingletonInstance("X52Native", 1, 0, "X52", &bridge);
     qmlRegisterSingletonInstance("X52Native", 1, 0, "Host", &host);
+    Tray tray;   // not static: its menu is a widget, gone before the application is
+    qmlRegisterSingletonInstance("X52Native", 1, 0, "Tray", &tray);
+    Updater updater;   // not static: its network work ends with the app
+    qmlRegisterSingletonInstance("X52Native", 1, 0, "Updater", &updater);
 
     QQmlApplicationEngine engine;
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },

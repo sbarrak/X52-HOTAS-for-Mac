@@ -1725,6 +1725,8 @@ TEST(the_feedback_address_carries_only_the_versions) {
     CHECK(url.find("public") != std::string::npos);          // the person is told the page is public
     CHECK(url.find_first_of(" \n#&", start.size()) == std::string::npos);   // one body, nothing else added
     CHECK(feedbackUrl("a&title=x", "1 #2").find_first_of(" #&", start.size()) == std::string::npos);
+    // The Windows app passes the system's own name, so "macOS" is not put before it.
+    CHECK(feedbackUrl("2.1.0", "Windows 11 (10.0)").find("on%20Windows%2011") != std::string::npos);
 }
 
 TEST(a_new_user_starts_with_glass_cockpit) {
