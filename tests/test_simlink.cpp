@@ -1,7 +1,6 @@
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
-#define close closesocket
 typedef int socklen_t;
 #else
 #include <arpa/inet.h>
@@ -94,7 +93,11 @@ TEST(link_subscribes_and_reads_the_answer_then_goes_quiet) {
     CHECK(got == 1.0);
     CHECK(!link.value("sim/brake", 103.0, got));   // silent for 3 s: X-Plane is gone
     CHECK(!link.value("sim/other", 100.0, got));
+#ifdef _WIN32
+    closesocket(srv);
+#else
     close(srv);
+#endif
 }
 
 int main() { return runAllTests(); }
