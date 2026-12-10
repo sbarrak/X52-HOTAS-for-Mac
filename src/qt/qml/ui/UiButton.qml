@@ -12,7 +12,8 @@ AbstractButton {
     property string iconName: ""        // one of src/qt/icons, before the words
     property string tip: ""
     implicitHeight: small ? 20 : 24
-    implicitWidth: Math.max(small ? 40 : 60, row.implicitWidth + (small ? 14 : 20))
+    // A button with only an icon is square-ish; with words it is at least 60 wide, as the Mac's.
+    implicitWidth: text === "" ? (small ? 24 : 30) : Math.max(small ? 40 : 60, row.implicitWidth + (small ? 14 : 20))
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
     contentItem: Item {
@@ -29,6 +30,7 @@ AbstractButton {
             }
             Text {
                 id: label
+                visible: b.text !== ""
                 text: b.text
                 color: b.prominent ? Look.onAccent : b.destructive ? Look.red : Look.text
                 font.pixelSize: b.small ? Look.small : Look.body

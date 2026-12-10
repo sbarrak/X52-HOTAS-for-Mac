@@ -59,6 +59,9 @@ foreach(file ${QML})
     endif()
 endforeach()
 file(GLOB ICONS CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} icons/*)
+# Bytecode only: compiled to C++, a binding drops reads it does not use, so `(App.revision, X52.call())` would no
+# longer follow the revision (the core's calls are not reactive; that read is what makes the binding run again).
+set_target_properties(X52Pro PROPERTIES QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode")
 qt_add_qml_module(X52Pro
     URI X52Pro
     QML_FILES ${QML}
