@@ -3,6 +3,14 @@
 ## 2.1.0
 
 ### Added
+- **X52 Pro for Windows (#229).** The same plugin, app, ready-made profiles, guides and eight skins, for Windows 10
+  and 11 (64-bit) with X-Plane 12. One installer, `X52-Pro-2.1.0-Setup.exe`, needs no administrator rights; setup
+  inside the app installs the plugin, profiles and guides, and **Uninstall X52 Pro...** takes them out again with
+  the program. The app lives in the taskbar's notification area and can start with Windows. The see-through skins use
+  Windows's own glass. The stick's screen and lights need libusb-win32's filter driver on the X52 (see the README);
+  without it everything else works. The installer is signed with the project's key like the disk image, so updates
+  work the same way. Same version number as the Mac app, so Mac users are not asked to update.
+- **Check a download yourself:** `SECURITY.md` gives the public signing key and the `x52sign verify` command.
 - **Update from inside the app, with one click (#225).** The new-version window has **Update and restart** and
   **Later**. The app downloads the release, checks that it is signed with the project's own key and holds this app at
   the newer version, replaces itself and opens again; setup then updates the plugin, ready-made profiles, guides and
