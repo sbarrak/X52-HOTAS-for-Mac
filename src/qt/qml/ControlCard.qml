@@ -6,6 +6,8 @@ Rectangle {
     property string title
     property string icon
     property string note
+    property bool tinted: false             // Frost: a badge of the page's colour (`tint`); Crystal: a quiet one
+    property color tint: Look.accent
     default property alias content: body.data
     signal openPage()
 
@@ -25,10 +27,12 @@ Rectangle {
             spacing: 7
             height: parent.height
             Rectangle {
+                visible: !card.tinted
                 width: 22; height: 22; radius: 7
                 color: Look.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.06)
                 Icon { anchors.centerIn: parent; name: card.icon; size: 14 }
             }
+            PageBadge { visible: card.tinted; symbol: card.icon; size: 22; colour: card.tint }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: card.title
