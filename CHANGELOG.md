@@ -3,6 +3,12 @@
 ## 2.1.0
 
 ### Added
+- **The Windows app for ARM (#231).** Windows 11 on ARM PCs (Snapdragon) get an app built for ARM instead of running
+  the x64 app through emulation. It is the same installer,
+  `X52-Pro-2.1.0-Setup.exe`: it holds both apps and installs the one that matches the PC, so downloads and updates
+  work as before. The X-Plane plugin stays x64 on every PC, because X-Plane for Windows is x64 only and runs
+  emulated on ARM. The stick's screen and lights on ARM are not tested yet. Windows 10 on ARM is not supported (it
+  cannot run X-Plane 12).
 - **X52 Pro for Windows (#229).** The same plugin, app, ready-made profiles, guides and eight skins, for Windows 10
   and 11 (64-bit) with X-Plane 12. One installer, `X52-Pro-2.1.0-Setup.exe`, needs no administrator rights; setup
   inside the app installs the plugin, profiles and guides, and **Uninstall X52 Pro...** takes them out again with

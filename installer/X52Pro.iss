@@ -1,5 +1,8 @@
-; The Windows installer (Inno Setup 6). Built by tools/win_package.sh in the Windows CI:
-;   ISCC /DVersion=2.1.0 /DSource=<packed app folder> /DOutDir=<folder> installer\X52Pro.iss
+; The Windows installer (Inno Setup 6.3 or later). Built by tools/win_package.sh in the Windows CI:
+;   ISCC /DVersion=2.1.0 /DSourceX64=<x64 app> /DSourceArm64=<ARM64 app> /DResources=<resources> /DOutDir=<folder>
+;        installer\X52Pro.iss
+; It holds the app built for x64 and for ARM64 and installs the one that matches the PC (Windows 11 on ARM gets the
+; ARM64 one). The resources, the X-Plane plugin among them, are the same for both: X-Plane for Windows is x64 only.
 ; It puts the app in the person's own Programs folder (no administrator needed, so the app's updater can run it
 ; quietly), adds it to the Start menu and opens it when done. Setup inside the app then installs the X-Plane
 ; plugin, profiles and guides; Uninstall inside the app takes those out again and ends by running this
@@ -8,8 +11,14 @@
 #ifndef Version
   #error Give the version: /DVersion=x.y.z
 #endif
-#ifndef Source
-  #error Give the packed app folder: /DSource=...
+#ifndef SourceX64
+  #error Give the packed x64 app folder: /DSourceX64=...
+#endif
+#ifndef SourceArm64
+  #error Give the packed ARM64 app folder: /DSourceArm64=...
+#endif
+#ifndef Resources
+  #error Give the resources folder: /DResources=...
 #endif
 #ifndef OutDir
   #define OutDir "."
@@ -33,6 +42,7 @@ DefaultDirName={localappdata}\Programs\X52 Pro
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 UsePreviousAppDir=yes
+; x64 Windows, and Windows 11 on ARM (which runs the x64 X-Plane). Not Windows 10 on ARM: it cannot run X-Plane.
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -52,12 +62,24 @@ LicenseFile=..\LICENSE
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "{#Source}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceX64}\*"; DestDir: "{app}"; Check: not IsArm64; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceArm64}\*"; DestDir: "{app}"; Check: IsArm64; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Resources}\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [InstallDelete]
 ; What an older version had and this one does not (Qt's files change between versions).
 Type: filesandordirs; Name: "{app}\qml"
 Type: filesandordirs; Name: "{app}\resources"
+; The libraries and Qt's plugin folders too, so an ARM64 PC that had the x64 app keeps none of its libraries.
+Type: files; Name: "{app}\*.dll"
+Type: filesandordirs; Name: "{app}\generic"
+Type: filesandordirs; Name: "{app}\iconengines"
+Type: filesandordirs; Name: "{app}\imageformats"
+Type: filesandordirs; Name: "{app}\networkinformation"
+Type: filesandordirs; Name: "{app}\platforms"
+Type: filesandordirs; Name: "{app}\styles"
+Type: filesandordirs; Name: "{app}\tls"
+Type: filesandordirs; Name: "{app}\qmltooling"
 
 [Icons]
 Name: "{autoprograms}\X52 Pro"; Filename: "{app}\X52Pro.exe"
