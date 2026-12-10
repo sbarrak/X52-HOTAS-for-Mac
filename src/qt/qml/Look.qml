@@ -18,6 +18,15 @@ QtObject {
     // How much the window's paper covers what is behind it (1 solid): set by the window when the system draws glass.
     property real cover: 1
 
+    // ---- The Military skin's head-up display (HUD in military.swift)
+    readonly property color hudGreen: Qt.rgba(0.49, 0.97, 0.48, 1)
+    readonly property color hudAmber: Qt.rgba(1.0, 0.72, 0.25, 1)
+    readonly property color hudRed: Qt.rgba(1.0, 0.36, 0.3, 1)
+    readonly property color hudPanel: Qt.rgba(0.035, 0.065, 0.04, 1)
+    // How solid a dark panel is at what the see-through setting leaves (`cover`, 1 to 0.3). Towards the clear end it
+    // thins more slowly, to 0.55 at the most see-through, so grey words stay readable over the camouflage's beige.
+    function hudOpacity(c) { return c >= 0.7 ? c : 0.55 + Math.max(0, c - 0.3) * 0.375 }
+
     function pick(light, darkColour) { return dark ? darkColour : light }
 
     // Apple's system colours
@@ -85,6 +94,7 @@ QtObject {
 
     // Each page's colour in the glass skins (pageTint), and on the sidebar's icons.
     function pageTint(tab) {
+        if (military) return tab === 2 ? hudAmber : hudGreen
         switch (tab) {
         case -1: return cyan
         case 6: return blue

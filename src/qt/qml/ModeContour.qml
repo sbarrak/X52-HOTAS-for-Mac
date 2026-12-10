@@ -10,6 +10,7 @@ Item {
     property real gap: 2
     property color accent: Look.accent
     property color words: "white"
+    property bool hud: false   // the Military skin's display: "MODE 1" in its lettering
     implicitWidth: 3 * cell + 2 * gap
     implicitHeight: 24
     Accessible.role: Accessible.StaticText
@@ -31,11 +32,12 @@ Item {
             Text {
                 width: contour.cell; height: contour.height
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                text: "Mode " + (index + 1)
+                text: (contour.hud ? "MODE " : "Mode ") + (index + 1)
                 color: contour.words
                 opacity: index === contour.selected ? 1 : 0.6
-                font.pixelSize: Look.callout
-                font.weight: index === contour.selected ? Font.DemiBold : Font.Normal
+                font.pixelSize: contour.hud ? 11 : Look.callout
+                font.family: contour.hud ? Look.mono : Qt.application.font.family
+                font.weight: index === contour.selected ? (contour.hud ? Font.Bold : Font.DemiBold) : Font.Normal
             }
         }
     }

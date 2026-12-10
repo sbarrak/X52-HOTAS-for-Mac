@@ -12,19 +12,30 @@ Item {
     // ---- The ground: a quiet colour with a glow of the page's colour rising from behind the dock
     GlassBackdrop { anchors.fill: parent; tint: Look.pageTint(App.shownPage) }
 
+    // The Military skin: the header on a strip of the head-up display's dark.
+    Rectangle {
+        visible: Look.military
+        width: parent.width
+        height: header.height + 18
+        color: Qt.rgba(Look.hudPanel.r, Look.hudPanel.g, Look.hudPanel.b, Look.hudOpacity(Look.cover))
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
         // ---- Header
         RowLayout {
+            id: header
             Layout.fillWidth: true
             Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.topMargin: 9; Layout.bottomMargin: 9
             spacing: 12
             ColumnLayout {
                 spacing: 1
                 Layout.minimumWidth: App.liveHome ? 0 : 150
-                Text { text: App.pageTitle(App.shownPage); color: Look.text; font.pixelSize: 14; font.weight: Font.DemiBold
+                Text { text: Look.military ? App.pageTitle(App.shownPage).toUpperCase() : App.pageTitle(App.shownPage)
+                       color: Look.text; font.pixelSize: 14; font.weight: Font.DemiBold
+                       font.family: Look.military ? Look.mono : Qt.application.font.family
                        Accessible.role: Accessible.Heading }
                 Text { visible: !App.liveHome; text: App.profileTitle(App.key); color: Look.secondary; font.pixelSize: Look.small
                        elide: Text.ElideRight; Layout.maximumWidth: 220 }
@@ -40,11 +51,18 @@ Item {
         Rectangle { Layout.fillWidth: true; height: 1; color: Look.hairline }
 
         // ---- The page
-        SlidingPage {
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.topMargin: 10
-            above: pageTop
+            // The Military skin: a page lies on a panel of the head-up display (Home has its own panels); the margin
+            // stays on Home too, so the page keeps its size when the panel comes or goes.
+            HudSurface { anchors.fill: parent; visible: Look.military && !App.liveHome }
+            SlidingPage {
+                anchors.fill: parent
+                anchors.margins: Look.military ? 10 : 0
+                above: pageTop
+            }
         }
 
         // ---- The bar below: status, the pages, the mode

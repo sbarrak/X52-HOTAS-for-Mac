@@ -16,7 +16,6 @@ Flickable {
     readonly property real row: Math.max(180, Math.min(240, Math.floor((height - banner - 2 * gap) / 2)))
     readonly property real column: Math.floor((Math.min(1100, width) - 3 * gap) / 4)
     readonly property int mode: Math.max(1, Math.min(3, App.mode))
-    readonly property int pressedNow: App.connected ? App.pressed : 0
     // The two directions' colours, a pair that stays apart with colour-blindness, in light and in dark.
     readonly property color rollColour: Look.dark ? "#3987e5" : "#2a78d6"
     readonly property color pitchColour: Look.dark ? "#d95926" : "#eb6834"
@@ -112,110 +111,11 @@ Flickable {
             Layout.preferredHeight: home.row
             spacing: home.gap
 
-            // How many of the 51 buttons are programmed in each mode; the stick's mode stands out.
-            ControlCard {
-                Layout.preferredWidth: home.column; Layout.fillHeight: true
-                title: "Buttons"; icon: Look.pageIcon(6); tinted: true; tint: Look.pageTint(6); note: "of 51"
-                onOpenPage: App.open(6)
-                Column {
-                    anchors.fill: parent
-                    Repeater {
-                        model: 3
-                        Item {
-                            id: countRow
-                            readonly property int m: index + 1
-                            readonly property int count: (App.revision, Math.max(0, X52.button_count(m, 0)))
-                            readonly property int pinkie: (App.revision, X52.button_count(m, 1))
-                            readonly property bool here: m === home.mode
-                            width: parent.width
-                            height: parent.height / 3
-                            Text { id: modeName; anchors.verticalCenter: parent.verticalCenter; width: 26; text: "M" + countRow.m
-                                   color: Look.text; font.pixelSize: Look.callout; font.bold: countRow.here }
-                            Rectangle {
-                                anchors.left: modeName.right; anchors.leftMargin: 8
-                                anchors.right: figure.left; anchors.rightMargin: 8
-                                anchors.verticalCenter: parent.verticalCenter
-                                height: 7; radius: 3.5
-                                color: Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.1)
-                                Rectangle { height: parent.height; radius: 3.5; width: parent.width * Math.min(1, countRow.count / 51)
-                                            color: Qt.rgba(Look.accent.r, Look.accent.g, Look.accent.b, countRow.here ? 1 : 0.5) }
-                            }
-                            Text { id: figure; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                                   width: 28; horizontalAlignment: Text.AlignRight; text: countRow.count; color: Look.text
-                                   font.pixelSize: 19; font.bold: countRow.here; font.features: { "tnum": 1 } }
-                            HoverHandler { id: countHover }
-                            ToolTip.visible: countHover.hovered; ToolTip.delay: 800
-                            ToolTip.text: "Mode " + m + ": " + count + " programmed" + (pinkie < 0 ? "" : ", " + pinkie + " with the pinkie")
-                            Accessible.role: Accessible.StaticText
-                            Accessible.name: "Mode " + m + (here ? ", the stick's mode" : "") + ": " + count + " of 51 programmed"
-                                             + (pinkie < 0 ? "" : ", " + pinkie + " with the pinkie")
-                        }
-                    }
-                }
-            }
+            HomeCountsCard { Layout.preferredWidth: home.column; Layout.fillHeight: true }
 
-            // The eleven lights in one grid; they behave as on Crystal's Lights card.
-            ControlCard {
-                Layout.preferredWidth: home.column; Layout.fillHeight: true
-                title: "Lights / M" + home.mode + (App.shift ? " + Pinkie" : "")
-                icon: Look.pageIcon(0); tinted: true; tint: Look.pageTint(0)
-                note: home.pressedNow > 0 ? (App.toggleName(home.pressedNow) || X52.button_name(home.pressedNow)) + " pressed" : ""
-                onOpenPage: App.open(0)
-                Grid {
-                    id: lamps
-                    readonly property var spots: [[0, "Fire"], [1, "A"], [2, "B"], [8, "POV"], [5, "T1/T2"], [6, "T3/T4"],
-                                                  [7, "T5/T6"], [3, "D"], [4, "E"], [9, "Clutch"], [10, "Lever"]]
-                    anchors.fill: parent
-                    columns: 4
-                    columnSpacing: 3
-                    Repeater {
-                        model: lamps.spots
-                        HomeLamp { width: (lamps.width - 9) / 4; height: lamps.height / 3; led: modelData[0]; name: modelData[1] }
-                    }
-                }
-            }
+            HomeLampsCard { Layout.preferredWidth: home.column; Layout.fillHeight: true }
 
-            // The alarms, as on Crystal's card.
-            ControlCard {
-                id: alarms
-                Layout.preferredWidth: home.column; Layout.fillHeight: true
-                readonly property int count: (App.revision, X52.alarm_count())
-                readonly property var on: { const a = []; for (let i = 0; i < count; ++i) if (App.alarmStates[i] === 1) a.push(i); return a }
-                readonly property bool unknown: count > 0 && !App.alarmStates.some(s => s >= 0)
-                title: "Alarms"; icon: Look.pageIcon(2); tinted: true; tint: Look.pageTint(2)
-                note: on.length > 0 ? on.length + " active" : unknown ? "Waiting for X-Plane" : ""
-                onOpenPage: App.open(2)
-                Item {
-                    anchors.fill: parent
-                    Text { visible: alarms.count === 0; text: "No alarms yet"; color: Look.secondary; font.pixelSize: 12 }
-                    Column {
-                        id: alarmList
-                        visible: alarms.count > 0
-                        width: parent.width
-                        readonly property int fit: Math.max(1, Math.floor(parent.height / 20))
-                        // When they do not all fit, the active ones come first, so none is on out of sight.
-                        readonly property var all: {
-                            const every = [...Array(alarms.count).keys()]
-                            return alarms.count <= fit ? every : alarms.on.concat(every.filter(i => alarms.on.indexOf(i) < 0))
-                        }
-                        readonly property var shown: all.slice(0, alarms.count <= fit ? alarms.count : fit - 1)
-                        Repeater {
-                            model: alarmList.shown
-                            HomeAlarmLamp { width: alarmList.width; height: 20; index: modelData }
-                        }
-                        Text {
-                            visible: alarmList.shown.length < alarms.count
-                            height: 20
-                            leftPadding: 5
-                            verticalAlignment: Text.AlignVCenter
-                            text: (alarms.count - alarmList.shown.length) + " more"
-                            color: Look.secondary
-                            font.pixelSize: 12
-                            MouseArea { anchors.fill: parent; onClicked: App.open(2) }
-                        }
-                    }
-                }
-            }
+            HomeAlarmsCard { Layout.preferredWidth: home.column; Layout.fillHeight: true }
 
             // The time at Greenwich and the screen's brightness. (The screen itself is in the banner.)
             ControlCard {
@@ -298,25 +198,7 @@ Flickable {
                 }
             }
 
-            ControlCard {
-                Layout.preferredWidth: home.column; Layout.fillHeight: true
-                title: "Test"; icon: Look.pageIcon(4); tinted: true; tint: Look.pageTint(4)
-                note: App.connected ? "" : "No stick"
-                onOpenPage: App.open(4)
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 4
-                    Text { text: "Held now"; color: Look.secondary; font.pixelSize: Look.callout }
-                    Text { Layout.fillWidth: true; text: !App.connected || App.held === "" ? "Nothing" : App.held; color: Look.text
-                           font.pixelSize: 19; font.weight: Font.DemiBold; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-                           fontSizeMode: Text.HorizontalFit; minimumPixelSize: 13 }
-                    Item { Layout.fillHeight: true }
-                    Text { Layout.fillWidth: true; text: !App.connected || App.moved === "" ? "Nothing moved yet" : "Last moved: " + App.moved
-                           color: Look.secondary; font.pixelSize: Look.callout; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; text: "Write on the screen, try alarms"; color: Look.secondary; font.pixelSize: Look.small
-                           elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9 }
-                }
-            }
+            HomeHeldCard { Layout.preferredWidth: home.column; Layout.fillHeight: true }
 
             ControlCard {
                 id: calibrate

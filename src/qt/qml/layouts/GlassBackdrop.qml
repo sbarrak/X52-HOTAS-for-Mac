@@ -7,13 +7,26 @@ Item {
     id: backdrop
     property color tint: Look.accent
     // How much of the ground covers what is behind (1 solid). See-through skins over the system's glass only.
-    readonly property real cover: Window.window && Window.window.systemGlass && App.skin.seeThrough !== ""
+    // The Military skin's window stays opaque: its panels let the camouflage through, as much as the setting says.
+    readonly property real cover: App.skin.military ? 1 - App.seeThrough / 100
+                                  : Window.window && Window.window.systemGlass && App.skin.seeThrough !== ""
                                   ? 1 - App.seeThrough / 100 : 1
     onCoverChanged: Look.cover = cover
     Component.onCompleted: Look.cover = cover
     Behavior on tint { enabled: !Host.reduceMotion(); ColorAnimation { duration: 450 } }
+    // The Military skin: the camouflage behind every page, under a light dark wash; plain dark green without the picture.
+    Rectangle {
+        anchors.fill: parent
+        visible: App.skin.military
+        color: Qt.rgba(0.14, 0.18, 0.09, 1)
+        clip: true
+        Image { anchors.fill: parent; source: parent.visible ? "qrc:/art/military-camouflage-background.png" : ""
+                fillMode: Image.PreserveAspectCrop; asynchronous: true }
+        Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.14) }
+    }
     Item {
         anchors.fill: parent
+        visible: !App.skin.military
         opacity: backdrop.cover
         Rectangle { anchors.fill: parent; color: Look.ground }
         Rectangle {   // the glow from below the dock

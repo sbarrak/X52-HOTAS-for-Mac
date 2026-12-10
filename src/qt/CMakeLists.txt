@@ -79,6 +79,11 @@ qt_add_qml_module(X52Pro
     RESOURCES ${ICONS}
 )
 
+# The Military skin's camouflage and weapons (the same pictures the Mac app carries), at qrc:/art/.
+qt_add_resources(X52Pro "art" PREFIX "/art" BASE ${ROOT}/assets FILES
+    ${ROOT}/assets/military-camouflage-background.png
+    ${ROOT}/assets/weapons/missile.png ${ROOT}/assets/weapons/cannon.png ${ROOT}/assets/weapons/bomb.png)
+
 target_link_libraries(X52Pro PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Widgets Qt6::Network)
 find_package(ZLIB REQUIRED)
 target_link_libraries(X52Pro PRIVATE ZLIB::ZLIB)

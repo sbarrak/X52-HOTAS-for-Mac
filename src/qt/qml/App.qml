@@ -39,6 +39,10 @@ QtObject {
     property double pressedAt: 0        // when (uptime), so a repeated press shows again
     property var alarmStates: []
     property var ledsNow: []
+    // The Military Home's armament display: missile, gun, bomb ({buttons, names, action, hold, layer, down, presses})
+    property var weapons: []
+    property var weaponOrders: []
+    property var weaponsAsked: [-1]
     property var axes: []               // {name, percent, text, raw, moving, usage}, while Axes or a live Home shows
     property var calibration: []
     property bool calibrating: false
@@ -212,6 +216,37 @@ QtObject {
     }
 
     function same(a, b) { return JSON.stringify(a) === JSON.stringify(b) }
+    // The weapons (ArmamentReader in armament.swift). Which buttons fire them and what they do can only change with the
+    // profile, the stick's mode or the pinkie, so that is looked up then; every other refresh reads the buttons alone.
+    function readWeapons() {
+        const now = [revision, mode, shift ? 1 : 0]
+        if (!same(now, weaponsAsked)) {
+            weaponsAsked = now
+            weaponOrders = [0, 1, 2].map(w => lookUpWeapon(w))
+        }
+        return weaponOrders.map(w => Object.assign({}, w, {
+            down: w.buttons.some(b => X52.button_down(b) !== 0),
+            presses: w.buttons.reduce((n, b) => n + X52.button_presses(b), 0) }))
+    }
+    function lookUpWeapon(weapon) {
+        const found = { buttons: [], names: "", action: "", hold: "", layer: 1, down: false, presses: 0 }
+        found.buttons = X52.weapon_buttons(weapon).split(" ").filter(s => s !== "").map(Number)
+        found.names = found.buttons.map(b => X52.button_name(b)).join(" · ")
+        if (found.buttons.length === 0) return found
+        const m = Math.max(1, Math.min(3, mode))
+        // With the pinkie held, a mode without a pinkie shift still does its plain action.
+        const wanted = shift && X52.button_count(m, 1) >= 0 ? m + 3 : m
+        const b = found.buttons[0]
+        const layer = X52.bind_layer(b, wanted)
+        found.layer = layer >= 0 ? layer : wanted
+        if (layer < 0) return found
+        found.action = X52.bind_summary(b, layer)
+        if (X52.step_count(b, layer, 1) > 0) {
+            const held = X52.bind_label(b, layer, 1)
+            found.hold = "Hold: " + (held === "" ? "an action" : held)
+        }
+        return found
+    }
     function put(name, value) { if (!same(app[name], value)) app[name] = value }
 
     // Reads what the window shows. Only what changed is set, so the pages are not redrawn ten times a second.
@@ -246,6 +281,7 @@ QtObject {
             for (let l = 0; l < 11; ++l) leds.push(X52.led_now(l))
             put("ledsNow", leds)
         }
+        put("weapons", liveHome && skin.military ? readWeapons() : [])
         if (tab === 7 || calibrationOpen) {
             put("calibration", X52.calibration().split("\n").filter(s => s !== ""))
             put("calibrating", X52.calibrating() !== 0)

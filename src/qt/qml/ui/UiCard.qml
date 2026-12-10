@@ -13,10 +13,11 @@ ColumnLayout {
     spacing: 6
     Text {
         visible: card.title !== "" && card.carded
-        text: card.title
+        text: Look.military ? card.title.toUpperCase() : card.title
         color: Look.text
-        font.pixelSize: Look.body
+        font.pixelSize: Look.military ? 13 : Look.body
         font.weight: Font.DemiBold
+        font.family: Look.military ? Look.mono : Qt.application.font.family
         leftPadding: 4
         Accessible.role: Accessible.Heading
     }
@@ -26,9 +27,11 @@ ColumnLayout {
         implicitWidth: inner.implicitWidth + (card.carded ? 28 : 0)
         implicitHeight: inner.implicitHeight + (card.carded ? 28 : 0)
         radius: 12
-        color: !card.carded ? "transparent" : Look.flatPanels ? Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.04)
+        readonly property bool hud: card.carded && Look.military
+        color: !card.carded || hud ? "transparent" : Look.flatPanels ? Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.04)
              : Qt.rgba(Look.card.r, Look.card.g, Look.card.b, 0.72 * Look.cover)
-        border.color: card.carded ? Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.09) : "transparent"
+        border.color: card.carded && !hud ? Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.09) : "transparent"
+        HudSurface { anchors.fill: parent; visible: parent.hud }
         ColumnLayout {
             id: inner
             x: card.carded ? 14 : 0

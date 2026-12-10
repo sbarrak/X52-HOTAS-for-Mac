@@ -12,9 +12,11 @@ Rectangle {
     signal openPage()
 
     radius: Look.cardRadius
-    color: Look.homeCard
-    border.color: Look.cardEdge
+    // The Military skin: a panel of the head-up display, headed in its capitals without a badge.
+    color: Look.military ? "transparent" : Look.homeCard
+    border.color: Look.military ? "transparent" : Look.cardEdge
     border.width: 1
+    HudSurface { anchors.fill: parent; visible: Look.military }
 
     Item {
         id: heading
@@ -27,18 +29,19 @@ Rectangle {
             spacing: 7
             height: parent.height
             Rectangle {
-                visible: !card.tinted
+                visible: !card.tinted && !Look.military
                 width: 22; height: 22; radius: 7
                 color: Look.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.06)
                 Icon { anchors.centerIn: parent; name: card.icon; size: 14 }
             }
-            PageBadge { visible: card.tinted; symbol: card.icon; size: 22; colour: card.tint }
+            PageBadge { visible: card.tinted && !Look.military; symbol: card.icon; size: 22; colour: card.tint }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: card.title
+                text: Look.military ? card.title.toUpperCase() : card.title
                 color: Look.text
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
+                font.family: Look.military ? Look.mono : Qt.application.font.family
             }
             Icon {
                 anchors.verticalCenter: parent.verticalCenter

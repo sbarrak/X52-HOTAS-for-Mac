@@ -94,9 +94,11 @@ GlassSurface {
                                 }
                                 Text {
                                     visible: item.on
-                                    text: App.pageTitle(item.page)
+                                    // In the Military skin: the head-up display's capitals.
+                                    text: Look.military ? App.pageTitle(item.page).toUpperCase() : App.pageTitle(item.page)
                                     color: Look.text
-                                    font.pixelSize: 13
+                                    font.pixelSize: Look.military ? 12 : 13
+                                    font.family: Look.military ? Look.mono : Qt.application.font.family
                                     font.weight: Font.DemiBold
                                     anchors.verticalCenter: parent.verticalCenter
                                     opacity: item.on ? 1 : 0
