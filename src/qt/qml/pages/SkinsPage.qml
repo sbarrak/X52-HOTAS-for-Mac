@@ -1,4 +1,4 @@
-// Placeholder while the page is ported from the Mac app.
+// The Skins page: the same as the Skins window, inside the main window.
 import QtQuick
 
-Item { UiNote { anchors.centerIn: parent; text: "SkinsPage: being ported" } }
+SkinsPanel {}

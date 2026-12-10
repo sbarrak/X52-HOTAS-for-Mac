@@ -43,6 +43,12 @@ QtObject {
 
     // The skin's colour: its accent, else the system's blue. A pale one (Hangar's amber) is deepened when light.
     function hexColour(h) { return /^#[0-9a-fA-F]{6}$/.test(h) ? Qt.color(h) : null }
+    // Black or white, whichever reads on a colour given as #rrggbb (white when it is not one).
+    function readsOn(h) {
+        const c = hexColour(h)
+        if (!c) return "white"
+        return 0.299 * c.r * 255 + 0.587 * c.g * 255 + 0.114 * c.b * 255 > 150 ? "black" : "white"
+    }
     function isPale(h) {
         const c = hexColour(h)
         return c ? 0.299 * c.r * 255 + 0.587 * c.g * 255 + 0.114 * c.b * 255 > 150 : false

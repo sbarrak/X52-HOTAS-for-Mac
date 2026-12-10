@@ -37,7 +37,7 @@ Window {
 
     Dialogs {
         id: dialogs
-        onOpenSkins: skinsWindow.show()
+        onOpenSkins: skinsWindow.open()
         onOpenCalibration: calibrationWindow.open()
         onOpenPagesEditor: pagesWindow.open()
     }

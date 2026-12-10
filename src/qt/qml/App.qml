@@ -510,6 +510,14 @@ QtObject {
         if (overview && !skin.hasHome) overview = false
     }
     function chooseLook(value) { look = value; Host.setSetting("look", value) }
+    // How see-through the see-through skins are, in percent (one setting for all of them).
+    property int seeThrough: X52.see_through(Number(Host.setting("seeThrough", -1)))
+    function chooseSeeThrough(value) {
+        const to = X52.see_through(value)
+        if (to === seeThrough) return
+        seeThrough = to
+        Host.setSetting("seeThrough", to)
+    }
 
     function position(n) { return tabList.findIndex(t => t[0] === n) }
     // Opens a page. Skins has a window of its own.
