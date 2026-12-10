@@ -252,7 +252,21 @@ release: app build/read-me-first.pdf build/x52sign
 	./build/x52sign sign $(DMG)
 	@echo "Made $(DMG) and $(DMG).sig: attach both to the release"
 
+# The Windows installer, made by the Windows CI (installer/X52Pro.iss), fetched from a run and signed here with the
+# same key as the disk image, so the Windows app's updater accepts it: make windows-release RUN=<run id>
+WINSETUP = $(BIN)/X52-Pro-$(VERSION)-Setup.exe
+windows-release: build/x52sign
+	@test -n "$(RUN)" || { echo 'Give the Windows CI run that built this version: make windows-release RUN=<run id>'; exit 1; }
+	@test -f $(PUBKEY) || { echo 'No signing key yet: run make signing-key first.'; exit 1; }
+	rm -rf build/wininstaller $(WINSETUP) $(WINSETUP).sig && mkdir -p build/wininstaller $(BIN)
+	gh run download $(RUN) -n X52Pro-windows-installer -D build/wininstaller
+	@test -f "build/wininstaller/X52-Pro-$(VERSION)-Setup.exe" || { echo 'That run did not make the $(VERSION) installer.'; exit 1; }
+	cp "build/wininstaller/X52-Pro-$(VERSION)-Setup.exe" $(WINSETUP)
+	./build/x52sign sign $(WINSETUP)
+	./build/x52sign verify $(PUBKEY) $(WINSETUP)
+	@echo "Made $(WINSETUP) and $(WINSETUP).sig: attach both to the release"
+
 clean:
 	rm -rf build $(BIN)
 
-.PHONY: all test install clean app bundle win wintest install-app release signing-key signing-key-backup signing-key-restore
+.PHONY: all test install clean app bundle win wintest install-app release windows-release signing-key signing-key-backup signing-key-restore

@@ -40,7 +40,18 @@ add_custom_command(OUTPUT ${BRIDGE_QML}
     DEPENDS ${ROOT}/tools/gen_qt_bridge.py ${ROOT}/src/app/bridge.h
     COMMENT "Making the QML bridge from bridge.h")
 
-qt_add_executable(X52Pro main.cpp host.cpp host.h tray.cpp tray.h updater.cpp updater.h backdrop.cpp backdrop.h ${BRIDGE_QML} ${SHARED})
+# Windows: the program's icon and version, from the VERSION file.
+set(WINRC "")
+if(WIN32)
+    string(REPLACE "." ";" X52_PARTS ${X52_VERSION})
+    list(GET X52_PARTS 0 X52_V1)
+    list(GET X52_PARTS 1 X52_V2)
+    list(GET X52_PARTS 2 X52_V3)
+    configure_file(app.rc.in ${CMAKE_CURRENT_BINARY_DIR}/app.rc @ONLY)
+    set(WINRC ${CMAKE_CURRENT_BINARY_DIR}/app.rc)
+endif()
+
+qt_add_executable(X52Pro main.cpp host.cpp host.h tray.cpp tray.h updater.cpp updater.h backdrop.cpp backdrop.h ${BRIDGE_QML} ${SHARED} ${WINRC})
 target_include_directories(X52Pro PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${ROOT}/src/app)
 target_compile_definitions(X52Pro PRIVATE X52_VERSION="${X52_VERSION}")
 # On the Mac it is an app of its own (not the Swift app's identifier, so the two never share settings).

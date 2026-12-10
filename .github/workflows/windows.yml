@@ -37,7 +37,9 @@ jobs:
           name: X52Pro-windows-plugin
           path: bin/win/
 
-  # The Qt app (src/qt), built with MSYS2's Qt. It is built only, not opened: there is no screen to look at here.
+  # The Qt app (src/qt), built with MSYS2's Qt, then packed with the Windows plugin into the installer
+  # (installer/X52Pro.iss). Built only, not opened: there is no screen to look at here. The installer is signed
+  # on the Mac (make windows-release) before it goes into a release.
   qt-app:
     runs-on: windows-latest
     defaults:
@@ -50,19 +52,30 @@ jobs:
           msystem: MINGW64
           update: true
           install: >-
+            make
             mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-binutils
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ninja
             mingw-w64-x86_64-zlib
             mingw-w64-x86_64-qt6-base
             mingw-w64-x86_64-qt6-declarative
             mingw-w64-x86_64-qt6-svg
+            mingw-w64-x86_64-qt6-tools
             mingw-w64-x86_64-python
       - name: Build the Qt app
         run: |
           cmake -S src/qt -B build/qt -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build/qt
+      - name: Windows plugin
+        run: make win WINCXX=g++ WINNM=nm WINDLLTOOL=dlltool
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Pack the app and make the installer
+        run: sh tools/win_package.sh build/qt bin/win/X52Pro/win_x64/X52Pro.xpl build/installer
       - uses: actions/upload-artifact@v4
         with:
-          name: X52Pro-windows-qt-app
-          path: build/qt/X52Pro.exe
+          name: X52Pro-windows-installer
+          path: build/installer/*.exe
