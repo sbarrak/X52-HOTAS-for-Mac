@@ -12,9 +12,11 @@ FocusScope {
     property bool fill: false      // stretch over the width given
     property real cellWidth: 0     // every choice as wide (the Mac's FixedSegments)
     signal picked(int index)
-    readonly property bool glass: App.skin.layout !== "classic"
-    property bool fixed: false      // the Mac's FixedSegments: a plain strip, the chosen one filled
-    readonly property bool tinted: glass && !fixed
+    // The glass layout tints the chosen one (the Mac's SqueezePicker, there for FixedSegments too). Elsewhere the
+    // chosen one is filled, and `fixed` (the Mac's FixedSegments) is a plain strip.
+    readonly property bool tinted: App.skin.layout === "glass"
+    property bool fixed: false
+    readonly property bool strip: fixed && !tinted
     implicitHeight: small ? 20 : tinted ? 26 : 24
     implicitWidth: row.implicitWidth + 4
     activeFocusOnTab: true
@@ -24,15 +26,15 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        radius: seg.fixed ? 6 : height / 2
-        color: seg.fixed ? Qt.rgba(Look.gray.r, Look.gray.g, Look.gray.b, 0.15) : Look.fill
+        radius: seg.strip ? 6 : height / 2
+        color: seg.strip ? Qt.rgba(Look.gray.r, Look.gray.g, Look.gray.b, 0.15) : Look.fill
         border.color: seg.activeFocus ? Look.accent : Look.hairline
         border.width: seg.activeFocus ? 2 : 1
     }
     Row {
         id: row
-        x: seg.fixed ? 0 : 2; y: seg.fixed ? 0 : 2
-        height: parent.height - (seg.fixed ? 0 : 4)
+        x: seg.strip ? 0 : 2; y: seg.strip ? 0 : 2
+        height: parent.height - (seg.strip ? 0 : 4)
         Repeater {
             model: seg.titles
             Rectangle {
@@ -40,7 +42,7 @@ FocusScope {
                 readonly property bool on: index === seg.current
                 width: seg.fill ? (seg.width - 4) / seg.titles.length : seg.cellWidth > 0 ? seg.cellWidth : label.implicitWidth + (seg.small ? 14 : 20)
                 height: row.height
-                radius: seg.fixed ? (index === 0 || index === seg.titles.length - 1 ? 6 : 0) : height / 2
+                radius: seg.strip ? (index === 0 || index === seg.titles.length - 1 ? 6 : 0) : height / 2
                 border.color: on && seg.tinted ? Look.accent : "transparent"
                 border.width: 1.5
                 color: !on ? "transparent" : seg.tinted ? Qt.rgba(Look.accent.r, Look.accent.g, Look.accent.b, 0.2) : Look.accent

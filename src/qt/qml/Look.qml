@@ -133,6 +133,8 @@ QtObject {
     readonly property color lcd: "#1a260f"
     readonly property color lcdText: Qt.rgba(0.74, 0.95, 0.48, 1)
 
+    // What the computer is called in the app's words: the Mac's text says "Mac" where Windows says "PC".
+    readonly property string computer: Qt.platform.os === "osx" ? "Mac" : "PC"
     readonly property string mono: Qt.platform.os === "windows" ? "Cascadia Mono" : "Menlo"
     readonly property int body: 13      // the Mac's body text
     readonly property int small: 11     // .caption
