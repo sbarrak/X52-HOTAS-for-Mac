@@ -90,7 +90,7 @@ Item {
                 width: grid.cell; height: home.rowHeight
                 title: "Lights / M" + home.mode + (App.shift ? " + Pinkie" : "")
                 icon: "lights"
-                note: home.pressedNow > 0 ? (toggleName(home.pressedNow) || X52.button_name(home.pressedNow)) + " pressed"
+                note: home.pressedNow > 0 ? (App.toggleName(home.pressedNow) || X52.button_name(home.pressedNow)) + " pressed"
                                           : "Press a button"
                 onOpenPage: home.openPage(0)
                 Column {
@@ -117,7 +117,7 @@ Item {
                                     Item {
                                         width: (parent.width - 9) / 4
                                         height: 38
-                                        Lamp {
+                                        HomeLamp {
                                             anchors.fill: parent
                                             visible: index < group.spots.length
                                             led: index < group.spots.length ? group.spots[index][0] : 0
@@ -228,7 +228,7 @@ Item {
                         Timer { interval: 1000; running: true; repeat: true; onTriggered: clock.now = new Date() }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: gmt(clock.now, "HH:mm")
+                            text: App.gmt(clock.now, "HH:mm")
                             color: Look.text
                             font.pixelSize: 28
                             font.weight: Font.DemiBold
@@ -236,7 +236,7 @@ Item {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "GMT · " + gmt(clock.now, ["dd-MM-yy", "MM-dd-yy", "yy-MM-dd"][Math.max(0, Math.min(2, App.revision >= 0 ? X52.get("date_format") : 0))])
+                            text: "GMT · " + App.gmt(clock.now, ["dd-MM-yy", "MM-dd-yy", "yy-MM-dd"][Math.max(0, Math.min(2, App.revision >= 0 ? X52.get("date_format") : 0))])
                             color: Look.secondary
                             font.pixelSize: 12
                         }
@@ -275,7 +275,7 @@ Item {
                         readonly property var shown: all.slice(0, alarms.count <= fit ? alarms.count : fit - 1)
                         Repeater {
                             model: alarmList.shown
-                            AlarmLamp { width: alarmList.width; height: 20; index: modelData }
+                            HomeAlarmLamp { width: alarmList.width; height: 20; index: modelData }
                         }
                         Text {
                             visible: alarmList.shown.length < alarms.count
@@ -293,16 +293,6 @@ Item {
         }
     }
 
-    // Buttons 9 to 14 are the base toggles' two ways each: T1 to T6.
-    function toggleName(button) { return button >= 9 && button <= 14 ? "T" + (button - 8) : "" }
-
-    // The time or date at Greenwich, as the stick's clock shows it.
-    function gmt(date, format) {
-        const two = n => String(n).padStart(2, "0")
-        const parts = { "HH": two(date.getUTCHours()), "mm": two(date.getUTCMinutes()), "dd": two(date.getUTCDate()),
-                        "MM": two(date.getUTCMonth() + 1), "yy": two(date.getUTCFullYear() % 100) }
-        return format.replace(/HH|mm|dd|MM|yy/g, k => parts[k])
-    }
 
     // ---- Parts of the cards
 
@@ -338,93 +328,6 @@ Item {
             }
         }
         Accessible.name: heading ? "" : "Mode " + name.slice(1) + (here ? ", the stick's mode" : "") + ": " + values[0] + " standard, " + values[1] + " with the pinkie"
-    }
-
-    // One light with its name: the colours it has in this mode, or, just pressed, its colour now with a ring.
-    component Lamp: Item {
-        id: lamp
-        property int led
-        property string name
-        readonly property int colours: App.revision >= 0 ? X52.led_colours(home.mode, led, App.shift ? 1 : 0) : 0
-        readonly property bool here: home.pressedNow > 0 && X52.button_led(home.pressedNow) === led
-        readonly property int now: Math.max(0, Math.min(3, led < App.ledsNow.length ? App.ledsNow[led] : 0))
-        readonly property string way: here ? home.toggleName(home.pressedNow) : ""
-
-        Rectangle {
-            anchors.fill: parent
-            radius: 8
-            color: here ? (Look.dark ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(0, 0, 0, 0.1)) : "transparent"
-            border.color: Look.text
-            border.width: here ? 1.5 : 0
-        }
-        Column {
-            anchors.centerIn: parent
-            spacing: 3
-            Item {
-                width: 14; height: 14
-                anchors.horizontalCenter: parent.horizontalCenter
-                Bead { anchors.centerIn: parent; visible: here; size: 13; halo: 7; colour: now === 0 ? undefined : Look.swatch[now] }
-                ColourDisc { anchors.centerIn: parent; visible: !here; colours: lamp.colours }
-            }
-            Text {
-                id: label
-                anchors.horizontalCenter: parent.horizontalCenter
-                // A toggle's way ("T4") flashes for a moment after the push, then the pair's name comes back.
-                readonly property bool fresh: way !== "" && flash.running
-                text: fresh ? way : name
-                color: fresh ? Look.blue : Look.text
-                font.pixelSize: 11
-                font.weight: fresh ? Font.Bold : Font.Normal
-                opacity: fresh && flash.dim ? 0.15 : 1
-            }
-        }
-        Timer {
-            id: flash
-            property int beats: 0
-            property bool dim: false
-            interval: 300; repeat: true
-            running: false
-            onTriggered: { dim = !dim; if (++beats >= 8) { running = false; dim = false } }
-        }
-        property real pressedAt: App.pressedAt
-        onPressedAtChanged: if (way !== "") { flash.beats = 0; flash.dim = false; flash.restart() }
-        Accessible.name: name
-    }
-
-    // One alarm's lamp and name. A click tries it on the stick, or opens Alarms when it cannot be tried.
-    component AlarmLamp: Item {
-        id: alarmLamp
-        property int index
-        readonly property bool on: index < App.alarmStates.length && App.alarmStates[index] === 1
-        readonly property color colour: Look.swatch[Math.max(1, Math.min(3, X52.alarm_color(index)))]
-        readonly property bool canTry: !App.pluginActive && App.connected
-        Rectangle { anchors.fill: parent; radius: 6; color: colour; opacity: on ? 0.18 : 0 }
-        Row {
-            x: 5
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
-            Bead {
-                anchors.verticalCenter: parent.verticalCenter
-                size: 11
-                property bool bright: true
-                colour: on ? Qt.rgba(alarmLamp.colour.r, alarmLamp.colour.g, alarmLamp.colour.b, bright ? 1 : 0.35) : undefined
-                halo: on && bright ? 6 : 0
-                Timer { interval: 500; repeat: true; running: on; onTriggered: parent.bright = !parent.bright }
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: X52.alarm_name(index)
-                color: Look.text
-                font.pixelSize: 12
-                font.weight: on ? Font.DemiBold : Font.Normal
-            }
-        }
-        MouseArea {
-            anchors.fill: parent
-            onClicked: canTry ? X52.alarm_try(index) : home.openPage(2)
-        }
-        Accessible.name: X52.alarm_name(index)
-        Accessible.description: on ? "Active" : "Not active"
     }
 
     component SmallButton: AbstractButton {

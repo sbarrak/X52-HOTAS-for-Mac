@@ -13,7 +13,8 @@ pack=build/winpack
 rm -rf "$pack" && mkdir -p "$pack/resources/profiles" "$pack/resources/guides" "$out"
 
 cp "$build/X52Pro.exe" "$pack/"
-deploy=$(command -v windeployqt6 || command -v windeployqt-qt6 || command -v windeployqt)
+deploy=$(command -v windeployqt6 || command -v windeployqt-qt6 || command -v windeployqt || true)
+[ -n "$deploy" ] || { echo "windeployqt was not found (it comes with Qt 6.5 or later's qtbase)" >&2; exit 1; }
 "$deploy" --release --qmldir src/qt/qml --no-translations --no-system-d3d-compiler --no-opengl-sw "$pack/X52Pro.exe"
 # The MinGW runtime and the other libraries the program and Qt's plugins load, taken from MSYS2.
 for f in $(find "$pack" -name '*.exe' -o -name '*.dll'); do

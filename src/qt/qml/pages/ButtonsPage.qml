@@ -10,7 +10,11 @@ import X52Native
 Item {
     id: page
     readonly property bool glass: App.skin.layout === "glass" || App.skin.layout === "home"
-    readonly property bool pictures: App.skin.pictures
+    // How the parts are laid out: on glass, in Navigator's columns, beside Hangar's stage, or Classic's plain page.
+    readonly property string mode: glass ? "stage" : App.skin.layout === "sidebar" ? "columns"
+        : App.skin.layout === "workbench" ? "bench" : "plain"
+    // Hangar has the picture on its stage, so its page is the list.
+    readonly property bool pictures: App.skin.pictures && mode !== "bench"
     readonly property string numbersHelp: "The numbers are the usual X52 button numbers (JOY1 to JOY39 in Windows lists): 9 and 10 are toggle 1 up and down, 11 and 12 toggle 2, 13 and 14 toggle 3, 15 the trigger's second stage, 16 the mouse button, 17 to 19 the scroll wheel, 20 to 23 the stick's hat, 24 to 27 the throttle's hat, 40 to 43 the stick's main hat (POV 1, which the stick reports as a hat switch, not as buttons: a diagonal holds two), 44 to 47 the throttle's mouse nub (arrows), 48 to 51 the nub pushed all the way (Shift + arrows, a faster pan), 28 to 30 the mode dial, 31 the clutch."
 
     // The side shown follows the chosen button (from the list, search or the stick).
@@ -169,7 +173,7 @@ Item {
         readonly property bool reserved: X52.button_reserved(b) !== 0
         spacing: 14
         ColumnLayout {
-            visible: page.glass
+            visible: page.mode !== "plain"   // the big name everywhere but Classic
             spacing: 2
             RowLayout {
                 spacing: 8
@@ -179,7 +183,7 @@ Item {
             }
             UiLabel { text: "Button " + editor.b + " · " + X52.layer_name(editor.l); color: Look.secondary }
         }
-        UiHeading { visible: !page.glass; text: editor.b + "  " + X52.button_name(editor.b) + "  -  " + X52.layer_name(editor.l) }
+        UiHeading { visible: page.mode === "plain"; text: editor.b + "  " + X52.button_name(editor.b) + "  -  " + X52.layer_name(editor.l) }
         UiLabel {
             visible: editor.reserved
             Layout.fillWidth: true
@@ -221,22 +225,205 @@ Item {
     }
 
     // ---- Glass: the picture or list on the left, the editor on glass on the right
-    RowLayout {
-        visible: page.glass
-        anchors.fill: parent
-        anchors.bottomMargin: 4
-        spacing: 16
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: 8
-            RowLayout {
-                visible: page.pictures
-                spacing: 10
-                ShowPicker {}
-                SidePicker { visible: App.pictureView && !App.clearOpen }
-                Item { Layout.fillWidth: true }
+    Component {
+        id: stageLayout
+        RowLayout {
+            spacing: 16
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 8
+                RowLayout {
+                    visible: page.pictures
+                    spacing: 10
+                    ShowPicker {}
+                    SidePicker { visible: App.pictureView && !App.clearOpen }
+                    Item { Layout.fillWidth: true }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    LayerPicker {}
+                    Item { Layout.fillWidth: true }
+                    ImportButton { visible: !App.importOpen }
+                }
+                UiCard { visible: App.importOpen; Layout.fillWidth: true; ImportPanel {} }
+                UiNote { visible: !App.importOpen && App.importNote !== ""; Layout.fillWidth: true; text: App.importNote }
+                Warning {}
+                Item {
+                    visible: !App.clearOpen
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    PicturePane { anchors.fill: parent; visible: page.pictures && App.pictureView }
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !(page.pictures && App.pictureView)
+                        radius: 16
+                        color: "transparent"
+                        border.color: Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.09)
+                        ButtonList { anchors.fill: parent; anchors.margins: 1; radius: 16 }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: App.clearOpen
+                    ClearList { Layout.fillWidth: true; Layout.fillHeight: true; Layout.alignment: Qt.AlignTop }
+                    InfoButton { visible: App.advanced && !App.clearOpen; topic: "button numbers"; info: page.numbersHelp; Layout.alignment: Qt.AlignTop }
+                }
             }
+            Item {
+                Layout.preferredWidth: 420
+                Layout.fillHeight: true
+                RectangularShadow {
+                    anchors.fill: editorGlass
+                    radius: 24
+                    blur: 36
+                    offset.y: 8
+                    color: Qt.rgba(0, 0, 0, 0.12)
+                }
+                GlassSurface {
+                    id: editorGlass
+                    anchors.fill: parent
+                    cornerRadius: 24
+                    clip: true
+                    ScrollView {
+                        anchors.fill: parent
+                        contentWidth: availableWidth
+                        Editor { x: 18; y: 18; width: parent.width - 36 }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- Classic: the controls above, the list or picture beside the editor
+    Component {
+        id: plainLayout
+        ColumnLayout {
+            spacing: 10
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: plainTop.implicitHeight + 16
+                radius: 6
+                color: Qt.rgba(Look.gray.r, Look.gray.g, Look.gray.b, 0.1)
+                ColumnLayout {
+                    id: plainTop
+                    x: 8; y: 8
+                    width: parent.width - 16
+                    spacing: 6
+                    Warning {}
+                    ImportPanel { visible: App.importOpen }
+                    ImportButton { visible: !App.importOpen }
+                    UiNote { visible: App.importNote !== ""; Layout.fillWidth: true; text: App.importNote }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                LayerPicker {}
+                Item { Layout.fillWidth: true }
+                ShowPicker { visible: page.pictures }
+            }
+            RowLayout {
+                visible: !App.clearOpen
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 14
+                ColumnLayout {
+                    visible: page.pictures && App.pictureView
+                    Layout.minimumWidth: 320
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    SidePicker { Layout.alignment: Qt.AlignHCenter }
+                    PicturePane { Layout.fillWidth: true; Layout.fillHeight: true }
+                }
+                Rectangle {
+                    visible: !(page.pictures && App.pictureView)
+                    Layout.preferredWidth: 275
+                    Layout.fillHeight: true
+                    radius: 6
+                    color: "transparent"
+                    border.color: Qt.rgba(Look.gray.r, Look.gray.g, Look.gray.b, 0.25)
+                    ButtonList { anchors.fill: parent; anchors.margins: 1 }
+                }
+                ScrollView {
+                    Layout.minimumWidth: page.pictures ? 420 : 330
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: availableWidth
+                    Editor { width: parent.width - 8 }
+                }
+            }
+            ClearList { Layout.fillWidth: true; Layout.fillHeight: App.clearOpen }
+            HelpLine { visible: App.advanced; topic: "button numbers"; short: "Button numbers"; info: page.numbersHelp }
+        }
+    }
+
+    // ---- Navigator: the picture or list with its controls above, the editor in a column down the window's side
+    Component {
+        id: columnsLayout
+        RowLayout {
+            spacing: 0
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.rightMargin: 14
+                Layout.bottomMargin: 12
+                spacing: 8
+                RowLayout {
+                    visible: page.pictures
+                    spacing: 10
+                    ShowPicker {}
+                    SidePicker { visible: App.pictureView && !App.clearOpen }
+                    Item { Layout.fillWidth: true }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    LayerPicker {}
+                    Item { Layout.fillWidth: true }
+                    ImportButton { visible: !App.importOpen }
+                }
+                ImportPanel { visible: App.importOpen; Layout.fillWidth: true }
+                UiNote { visible: !App.importOpen && App.importNote !== ""; Layout.fillWidth: true; text: App.importNote }
+                Item {
+                    visible: !App.clearOpen
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    PicturePane { anchors.fill: parent; visible: page.pictures && App.pictureView }
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !(page.pictures && App.pictureView)
+                        radius: 10
+                        color: "transparent"
+                        border.color: Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.12)
+                        ButtonList { anchors.fill: parent; anchors.margins: 1; radius: 10 }
+                    }
+                }
+                Warning {}
+                ClearList { Layout.fillWidth: true; Layout.fillHeight: App.clearOpen }
+                HelpLine { visible: App.advanced; topic: "button numbers"; short: "Button numbers"; info: page.numbersHelp }
+            }
+            Rectangle { visible: !App.inspectorHidden; Layout.preferredWidth: 1; Layout.fillHeight: true; color: Look.hairline }
+            Rectangle {
+                visible: !App.inspectorHidden
+                Layout.preferredWidth: 388
+                Layout.fillHeight: true
+                color: Qt.rgba(Look.card.r, Look.card.g, Look.card.b, 0.5)
+                ScrollView {
+                    anchors.fill: parent
+                    contentWidth: availableWidth
+                    Editor { x: 13; y: 13; width: parent.width - 26 }
+                }
+            }
+        }
+    }
+
+    // ---- Hangar: the picture is on the window's stage, so the page is the list and the chosen button's editor
+    Component {
+        id: benchLayout
+        ColumnLayout {
+            spacing: 10
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -244,113 +431,37 @@ Item {
                 Item { Layout.fillWidth: true }
                 ImportButton { visible: !App.importOpen }
             }
-            UiCard { visible: App.importOpen; Layout.fillWidth: true; ImportPanel {} }
+            ImportPanel { visible: App.importOpen; Layout.fillWidth: true }
             UiNote { visible: !App.importOpen && App.importNote !== ""; Layout.fillWidth: true; text: App.importNote }
-            Warning {}
-            Item {
+            RowLayout {
                 visible: !App.clearOpen
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                PicturePane { anchors.fill: parent; visible: page.pictures && App.pictureView }
+                spacing: 12
+                ButtonList { Layout.preferredWidth: 260; Layout.fillHeight: true; radius: 10 }
                 Rectangle {
-                    anchors.fill: parent
-                    visible: !(page.pictures && App.pictureView)
-                    radius: 16
-                    color: "transparent"
-                    border.color: Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.09)
-                    ButtonList { anchors.fill: parent; anchors.margins: 1; radius: 16 }
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 10
+                    color: Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.045)
+                    clip: true
+                    ScrollView {
+                        anchors.fill: parent
+                        contentWidth: availableWidth
+                        Editor { x: 14; y: 14; width: parent.width - 28 }
+                    }
                 }
             }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: App.clearOpen
-                ClearList { Layout.fillWidth: true; Layout.fillHeight: true; Layout.alignment: Qt.AlignTop }
-                InfoButton { visible: App.advanced && !App.clearOpen; topic: "button numbers"; info: page.numbersHelp; Layout.alignment: Qt.AlignTop }
-            }
-        }
-        Item {
-            Layout.preferredWidth: 420
-            Layout.fillHeight: true
-            RectangularShadow {
-                anchors.fill: editorGlass
-                radius: 24
-                blur: 36
-                offset.y: 8
-                color: Qt.rgba(0, 0, 0, 0.12)
-            }
-            GlassSurface {
-                id: editorGlass
-                anchors.fill: parent
-                cornerRadius: 24
-                clip: true
-                ScrollView {
-                    anchors.fill: parent
-                    contentWidth: availableWidth
-                    Editor { x: 18; y: 18; width: parent.width - 36 }
-                }
-            }
+            Warning {}
+            ClearList { Layout.fillWidth: true; Layout.fillHeight: App.clearOpen }
+            HelpLine { visible: App.advanced; topic: "button numbers"; short: "Button numbers"; info: page.numbersHelp }
         }
     }
 
-    // ---- Classic: the controls above, the list or picture beside the editor
-    ColumnLayout {
-        visible: !page.glass
+    Loader {
         anchors.fill: parent
-        spacing: 10
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: plainTop.implicitHeight + 16
-            radius: 6
-            color: Qt.rgba(Look.gray.r, Look.gray.g, Look.gray.b, 0.1)
-            ColumnLayout {
-                id: plainTop
-                x: 8; y: 8
-                width: parent.width - 16
-                spacing: 6
-                Warning {}
-                ImportPanel { visible: App.importOpen }
-                ImportButton { visible: !App.importOpen }
-                UiNote { visible: App.importNote !== ""; Layout.fillWidth: true; text: App.importNote }
-            }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            LayerPicker {}
-            Item { Layout.fillWidth: true }
-            ShowPicker { visible: page.pictures }
-        }
-        RowLayout {
-            visible: !App.clearOpen
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: 14
-            ColumnLayout {
-                visible: page.pictures && App.pictureView
-                Layout.minimumWidth: 320
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                SidePicker { Layout.alignment: Qt.AlignHCenter }
-                PicturePane { Layout.fillWidth: true; Layout.fillHeight: true }
-            }
-            Rectangle {
-                visible: !(page.pictures && App.pictureView)
-                Layout.preferredWidth: 275
-                Layout.fillHeight: true
-                radius: 6
-                color: "transparent"
-                border.color: Qt.rgba(Look.gray.r, Look.gray.g, Look.gray.b, 0.25)
-                ButtonList { anchors.fill: parent; anchors.margins: 1 }
-            }
-            ScrollView {
-                Layout.minimumWidth: page.pictures ? 420 : 330
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                contentWidth: availableWidth
-                Editor { width: parent.width - 8 }
-            }
-        }
-        ClearList { Layout.fillWidth: true; Layout.fillHeight: App.clearOpen }
-        HelpLine { visible: App.advanced; topic: "button numbers"; short: "Button numbers"; info: page.numbersHelp }
+        anchors.bottomMargin: page.mode === "stage" ? 4 : 0
+        sourceComponent: page.mode === "stage" ? stageLayout : page.mode === "columns" ? columnsLayout
+            : page.mode === "bench" ? benchLayout : plainLayout
     }
 }

@@ -2,6 +2,7 @@
 import QtQuick
 
 Loader {
-    sourceComponent: crystal
-    Component { id: crystal; CrystalHome {} }
+    sourceComponent: App.skin.layout === "sidebar" ? navigator : crystal
+    Component { id: crystal; CrystalHome { onOpenPage: page => App.open(page) } }
+    Component { id: navigator; NavigatorHome {} }
 }

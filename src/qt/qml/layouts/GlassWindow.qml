@@ -85,12 +85,5 @@ Item {
         }
     }
 
-    // ---- Page keys: Ctrl+1..9 and Ctrl+0 for the pages shown, Ctrl+[ for Home.
-    Repeater {
-        model: App.visibleTabs(App.advanced)
-        Item {
-            Shortcut { sequence: "Ctrl+" + ((index + 1) % 10); enabled: index < 10; onActivated: App.open(modelData[0]) }
-        }
-    }
-    Shortcut { sequence: "Ctrl+["; onActivated: App.showOverview() }
+    PageKeys {}
 }

@@ -76,6 +76,7 @@ QtObject {
     onPictureViewChanged: Host.setSetting("pictureView", pictureView)
     onTabChanged: clearOpen = false
     property bool clearOpen: false
+    property bool inspectorHidden: false   // Navigator: the Buttons page's editor column hidden
     property var testLines: ["", "", ""]
     property string pageSel: ""
     property int wheelMode: 0
@@ -540,5 +541,15 @@ QtObject {
     function setAdvanced(on) {
         advanced = on
         if (!visibleTabs(on).some(t => t[0] === tab)) tab = 6
+    }
+
+    // Buttons 9 to 14 are the base toggles' two ways each: T1 to T6.
+    function toggleName(button) { return button >= 9 && button <= 14 ? "T" + (button - 8) : "" }
+    // The time or date at Greenwich, as the stick's clock shows it.
+    function gmt(date, format) {
+        const two = n => String(n).padStart(2, "0")
+        const parts = { "HH": two(date.getUTCHours()), "mm": two(date.getUTCMinutes()), "dd": two(date.getUTCDate()),
+                        "MM": two(date.getUTCMonth() + 1), "yy": two(date.getUTCFullYear() % 100) }
+        return format.replace(/HH|mm|dd|MM|yy/g, k => parts[k])
     }
 }

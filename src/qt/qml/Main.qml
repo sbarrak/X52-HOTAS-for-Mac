@@ -34,11 +34,15 @@ Window {
         anchors.fill: parent
         sourceComponent: {
             switch (App.skin.layout) {
-            default: return glass
+            case "glass": return glass
+            case "sidebar": return navigator
+            default: return classic
             }
         }
     }
     Component { id: glass; GlassWindow {} }
+    Component { id: classic; ClassicWindow {} }
+    Component { id: navigator; NavigatorWindow {} }
 
     function bringUp() {
         if (window.visibility === Window.Minimized || !window.visible) window.showNormal()
