@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Widgets)
 qt_standard_project_setup(REQUIRES 6.5)
 
 set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
@@ -31,32 +31,40 @@ elseif(WIN32)
          ${ROOT}/src/win/xplane.cpp)
 endif()
 
-qt_add_executable(X52Pro main.cpp stickmodel.cpp stickmodel.h backdrop.cpp backdrop.h ${SHARED})
+# The QML's doorway to the C bridge, made from bridge.h at build time (tools/gen_qt_bridge.py), so it always offers
+# every x52_ call the Mac app has.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(BRIDGE_QML ${CMAKE_CURRENT_BINARY_DIR}/x52bridge.h)
+add_custom_command(OUTPUT ${BRIDGE_QML}
+    COMMAND Python3::Interpreter ${ROOT}/tools/gen_qt_bridge.py ${ROOT}/src/app/bridge.h ${BRIDGE_QML}
+    DEPENDS ${ROOT}/tools/gen_qt_bridge.py ${ROOT}/src/app/bridge.h
+    COMMENT "Making the QML bridge from bridge.h")
+
+qt_add_executable(X52Pro main.cpp host.cpp host.h backdrop.cpp backdrop.h ${BRIDGE_QML} ${SHARED})
+target_include_directories(X52Pro PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${ROOT}/src/app)
 target_compile_definitions(X52Pro PRIVATE X52_VERSION="${X52_VERSION}")
 # On the Mac it is an app of its own (not the Swift app's identifier, so the two never share settings).
 set_target_properties(X52Pro PROPERTIES MACOSX_BUNDLE ON MACOSX_BUNDLE_GUI_IDENTIFIER serbar.x52pro.qt
                       MACOSX_BUNDLE_BUNDLE_NAME "X52 Pro (Qt)" MACOSX_BUNDLE_SHORT_VERSION_STRING ${X52_VERSION})
 
-set(QML Main TopBar Dock CrystalHome ControlCard Bead ColourDisc AxisBar StickPad Icon Look)
-list(TRANSFORM QML PREPEND qml/)
-list(TRANSFORM QML APPEND .qml)
-# Served at the module's root, not under qml/: there the folder's own implicit import would see Look as a plain type
-# and hide the module's singleton.
+# Every QML file under qml/, served at the module's root whatever folder it is in: there the folder's own implicit
+# import would see a singleton as a plain type and hide the module's. So their names must differ.
+file(GLOB_RECURSE QML CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} qml/*.qml)
 foreach(file ${QML})
     get_filename_component(name ${file} NAME)
     set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${name})
+    if(name MATCHES "^(App|Look)\\.qml$")
+        set_source_files_properties(${file} PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+    endif()
 endforeach()
-set_source_files_properties(qml/Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+file(GLOB ICONS CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} icons/*)
 qt_add_qml_module(X52Pro
     URI X52Pro
     QML_FILES ${QML}
-    RESOURCES
-        icons/axes.svg icons/buttons.svg icons/lights.svg icons/alarms.svg icons/clock.svg icons/test.svg
-        icons/skins.svg icons/home.svg icons/chevron.svg icons/search.svg icons/undo.svg icons/redo.svg
-        icons/play.svg icons/more.svg
+    RESOURCES ${ICONS}
 )
 
-target_link_libraries(X52Pro PRIVATE Qt6::Quick)
+target_link_libraries(X52Pro PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Widgets)
 find_package(ZLIB REQUIRED)
 target_link_libraries(X52Pro PRIVATE ZLIB::ZLIB)
 if(APPLE)

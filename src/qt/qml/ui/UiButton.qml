@@ -1,0 +1,53 @@
+// A push button as the Mac draws one: a quiet rounded ground, the skin's colour when it is the main action
+// (`prominent`), red words for one that deletes (`destructive`). `small` is the Mac's .controlSize(.small).
+import QtQuick
+import QtQuick.Controls.Basic
+
+AbstractButton {
+    id: b
+    property bool prominent: false
+    property bool destructive: false
+    property bool small: false
+    property string iconName: ""        // one of src/qt/icons, before the words
+    property string tip: ""
+    implicitHeight: small ? 20 : 24
+    implicitWidth: Math.max(small ? 40 : 60, row.implicitWidth + (small ? 14 : 20))
+    focusPolicy: Qt.StrongFocus
+    hoverEnabled: true
+    contentItem: Item {
+        Row {
+            id: row
+            anchors.centerIn: parent
+            spacing: 5
+            Icon {
+                visible: b.iconName !== ""
+                name: b.iconName
+                size: b.small ? 11 : 13
+                colour: label.color
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Text {
+                id: label
+                text: b.text
+                color: b.prominent ? Look.onAccent : b.destructive ? Look.red : Look.text
+                font.pixelSize: b.small ? Look.small : Look.body
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+    opacity: enabled ? 1 : 0.4
+    background: Rectangle {
+        radius: b.small ? 5 : 6
+        color: b.prominent ? (b.down ? Qt.darker(Look.accent, 1.15) : Look.accent)
+             : b.down ? Look.faint : b.hovered ? Qt.tint(Look.fill, Look.hairline) : Look.fill
+        border.color: b.visualFocus ? Look.accent : b.prominent ? "transparent" : Look.hairline
+        border.width: b.visualFocus ? 2 : 1
+    }
+    ToolTip.visible: tip !== "" && hovered
+    ToolTip.delay: 800
+    ToolTip.text: tip
+    Accessible.role: Accessible.Button
+    Accessible.name: text
+    Keys.onReturnPressed: clicked()
+    Keys.onEnterPressed: clicked()
+}

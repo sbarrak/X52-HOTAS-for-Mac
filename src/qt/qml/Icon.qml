@@ -12,7 +12,7 @@ Item {
     Image {
         id: picture
         anchors.fill: parent
-        source: "qrc:/qt/qml/X52Pro/icons/" + parent.name + ".svg"
+        source: parent.name !== "" ? "qrc:/qt/qml/X52Pro/icons/" + parent.name + ".svg" : ""
         sourceSize: Qt.size(parent.size * 2, parent.size * 2)
         visible: false
     }

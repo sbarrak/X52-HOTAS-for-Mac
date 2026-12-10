@@ -1,0 +1,65 @@
+// What the QML pages need from the system rather than from the stick: folders, saved settings, opening a folder or a web
+// page, starting with Windows, the window's glass. The stick, the profiles and X-Plane go through `x52` (the C bridge,
+// tools/gen_qt_bridge.py), as the Mac app's Swift does.
+#pragma once
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QVariant>
+
+class QWindow;
+
+class Host : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString home READ home CONSTANT)              // the user's folder (the sandbox's "home" in a sandbox)
+    Q_PROPERTY(QString resources READ resources CONSTANT)    // what the app carries: X52Pro.xpl, profiles/, guides/, skins/
+    Q_PROPERTY(QString supportDir READ supportDir CONSTANT)  // where profiles go when there is no X-Plane
+    Q_PROPERTY(QString sandbox READ sandbox CONSTANT)        // X52_SANDBOX, "" normally
+    Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(QString platform READ platform CONSTANT)      // "windows" or "mac"
+    Q_PROPERTY(QString systemVersion READ systemVersion CONSTANT)
+    Q_PROPERTY(bool usedBefore READ usedBefore CONSTANT)
+    Q_PROPERTY(bool glassAvailable READ glassAvailable CONSTANT)   // the system can draw glass behind a window
+public:
+    explicit Host(QObject* parent = nullptr);
+
+    QString home() const { return home_; }
+    QString resources() const { return resources_; }
+    QString supportDir() const;
+    QString sandbox() const { return sandbox_; }
+    QString version() const;
+    QString platform() const;
+    QString systemVersion() const;
+    bool usedBefore() const { return usedBefore_; }
+    bool glassAvailable() const;
+
+    // Saved settings (the registry on Windows). In a sandbox they are kept in a file inside it.
+    Q_INVOKABLE QVariant setting(const QString& key, const QVariant& fallback = QVariant()) const;
+    Q_INVOKABLE void setSetting(const QString& key, const QVariant& value);
+    Q_INVOKABLE void removeSetting(const QString& key);
+
+    Q_INVOKABLE bool exists(const QString& path) const;
+    Q_INVOKABLE bool makeDir(const QString& path) const;
+    Q_INVOKABLE bool copyFile(const QString& from, const QString& to) const;   // replaces `to`
+    Q_INVOKABLE bool openFolder(const QString& path) const;
+    Q_INVOKABLE bool showFile(const QString& path) const;    // the folder, with the file selected
+    Q_INVOKABLE bool openUrl(const QString& url) const;
+    Q_INVOKABLE QString urlToPath(const QUrl& url) const;    // from a file dialog
+    Q_INVOKABLE QString readText(const QString& path) const;
+
+    // Start with Windows (the Run key); the Mac's start at login belongs to the Swift app.
+    Q_INVOKABLE bool loginItem() const;
+    Q_INVOKABLE bool setLoginItem(bool on);
+
+    // The system's glass behind a window (Windows 11's Acrylic); false where there is none.
+    Q_INVOKABLE bool applyGlass(QObject* window) const;
+    Q_INVOKABLE bool reduceMotion() const;
+
+    // Seconds since the app started, for the paces of the timer (as the Mac's systemUptime).
+    Q_INVOKABLE double uptime() const;
+    Q_INVOKABLE double now() const;   // seconds since 1970
+
+private:
+    QString home_, resources_, sandbox_;
+    bool usedBefore_ = false;
+};

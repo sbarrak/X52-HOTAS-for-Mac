@@ -2,6 +2,7 @@
 // Test; Buttons over Screen & clock; Lights over Alarms. Colour is kept for live values and states. A card's title
 // opens its page. (The same page as src/app/crystalhome.swift.)
 import QtQuick
+import X52Native
 import QtQuick.Controls.Basic
 
 Item {
@@ -11,8 +12,8 @@ Item {
     readonly property real gap: 12
     // Both rows share the height there is, within what reads well; a larger window gets wider margins.
     readonly property real rowHeight: Math.max(214, Math.min(275, Math.floor((height - gap) / 2)))
-    readonly property int mode: Math.max(1, Math.min(3, stick.mode))
-    readonly property int pressedNow: stick.connected ? stick.pressed : 0
+    readonly property int mode: Math.max(1, Math.min(3, App.mode))
+    readonly property int pressedNow: App.connected ? App.pressed : 0
 
     Flickable {
         anchors.fill: parent
@@ -33,7 +34,7 @@ Item {
             ControlCard {
                 width: grid.cell; height: home.rowHeight
                 title: "Axes"; icon: "axes"
-                note: stick.connected ? "" : "No stick"
+                note: App.connected ? "" : "No stick"
                 onOpenPage: home.openPage(7)
                 Column {
                     anchors.fill: parent
@@ -41,8 +42,8 @@ Item {
                     StickPad {
                         width: parent.width
                         height: parent.height - bars.height - 8
-                        x0: stick.revision >= 0 ? stick.axisPercent(0x30) : -1
-                        y0: stick.revision >= 0 ? stick.axisPercent(0x31) : -1
+                        x0: App.revision >= 0 ? App.axisPercent(0x30) : -1
+                        y0: App.revision >= 0 ? App.axisPercent(0x31) : -1
                     }
                     Column {
                         id: bars
@@ -53,7 +54,7 @@ Item {
                             AxisBar {
                                 width: bars.width
                                 name: modelData[0]
-                                value: stick.revision >= 0 ? stick.axisPercent(modelData[1]) : -1
+                                value: App.revision >= 0 ? App.axisPercent(modelData[1]) : -1
                             }
                         }
                     }
@@ -73,7 +74,7 @@ Item {
                         model: 3
                         ButtonRow {
                             readonly property int m: index + 1
-                            readonly property var counts: stick.revision >= 0 ? [stick.buttonCount(m, 0), stick.buttonCount(m, 1)] : [0, 0]
+                            readonly property var counts: App.revision >= 0 ? [X52.button_count(m, 0), X52.button_count(m, 1)] : [0, 0]
                             width: parent.width
                             height: (parent.height - 18 - 3 * 3) / 3
                             name: "M" + m
@@ -87,9 +88,9 @@ Item {
             // ---- Lights
             ControlCard {
                 width: grid.cell; height: home.rowHeight
-                title: "Lights / M" + home.mode + (stick.shift ? " + Pinkie" : "")
+                title: "Lights / M" + home.mode + (App.shift ? " + Pinkie" : "")
                 icon: "lights"
-                note: home.pressedNow > 0 ? (toggleName(home.pressedNow) || stick.buttonName(home.pressedNow)) + " pressed"
+                note: home.pressedNow > 0 ? (toggleName(home.pressedNow) || X52.button_name(home.pressedNow)) + " pressed"
                                           : "Press a button"
                 onOpenPage: home.openPage(0)
                 Column {
@@ -134,9 +135,9 @@ Item {
             ControlCard {
                 id: testCard
                 width: grid.cell; height: home.rowHeight
-                readonly property bool blocked: stick.pluginActive || !stick.connected
+                readonly property bool blocked: App.pluginActive || !App.connected
                 title: "Test"; icon: "test"
-                note: stick.pluginActive ? "X-Plane drives" : stick.connected ? "" : "No stick"
+                note: App.pluginActive ? "X-Plane drives" : App.connected ? "" : "No stick"
                 onOpenPage: home.openPage(4)
                 Column {
                     id: test
@@ -170,18 +171,18 @@ Item {
                         SmallButton {
                             text: "Show on stick"
                             enabled: !testCard.blocked
-                            onClicked: stick.showText(lines.itemAt(0).text, lines.itemAt(1).text, lines.itemAt(2).text)
+                            onClicked: X52.text(lines.itemAt(0).text, lines.itemAt(1).text, lines.itemAt(2).text)
                         }
                         SmallButton {
                             text: "Back to normal"
                             enabled: !testCard.blocked
-                            onClicked: stick.clearText()
+                            onClicked: X52.clear_text()
                         }
                     }
                     Item { width: 1; height: Math.max(0, test.height - 3 * 29 - 22 - 6 - 18) }
                     Text {
                         width: test.width
-                        text: !stick.connected || stick.moved === "" ? "Nothing moved yet" : "Last moved: " + stick.moved
+                        text: !App.connected || App.moved === "" ? "Nothing moved yet" : "Last moved: " + App.moved
                         color: Look.secondary
                         font.pixelSize: 12
                         elide: Text.ElideMiddle
@@ -192,7 +193,7 @@ Item {
             // ---- Screen & clock
             ControlCard {
                 width: grid.cell; height: home.rowHeight
-                readonly property int brightness: Math.max(0, Math.min(127, stick.revision >= 0 ? stick.setting("mfd_brightness") : 0))
+                readonly property int brightness: Math.max(0, Math.min(127, App.revision >= 0 ? X52.get("mfd_brightness") : 0))
                 title: "Screen & clock"; icon: "clock"
                 note: Math.floor(brightness * 100 / 127) + " %"
                 onOpenPage: home.openPage(3)
@@ -210,14 +211,14 @@ Item {
                             id: screenText
                             anchors.centerIn: parent
                             // Padded to the screen's 16 characters, so the glass keeps its width whatever it says.
-                            text: [0, 1, 2].map(i => (stick.screen[i] || "").padEnd(16, " ")).join("\n")
+                            text: [0, 1, 2].map(i => (App.screen[i] || "").padEnd(16, " ")).join("\n")
                             color: Look.lcdText
                             font.family: Look.mono
                             font.pixelSize: 15
                             font.weight: Font.Medium
                             lineHeight: 1.12
                         }
-                        Accessible.name: "On the stick's screen: " + stick.screen.join(", ")
+                        Accessible.name: "On the stick's screen: " + App.screen.join(", ")
                     }
                     Column {
                         id: clock
@@ -235,7 +236,7 @@ Item {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "GMT · " + gmt(clock.now, ["dd-MM-yy", "MM-dd-yy", "yy-MM-dd"][Math.max(0, Math.min(2, stick.revision >= 0 ? stick.setting("date_format") : 0))])
+                            text: "GMT · " + gmt(clock.now, ["dd-MM-yy", "MM-dd-yy", "yy-MM-dd"][Math.max(0, Math.min(2, App.revision >= 0 ? X52.get("date_format") : 0))])
                             color: Look.secondary
                             font.pixelSize: 12
                         }
@@ -247,9 +248,9 @@ Item {
             ControlCard {
                 id: alarms
                 width: grid.cell; height: home.rowHeight
-                readonly property int count: stick.revision >= 0 ? stick.alarmCount() : 0
-                readonly property var on: { const a = []; for (let i = 0; i < count; ++i) if (stick.alarmStates[i] === 1) a.push(i); return a }
-                readonly property bool unknown: count > 0 && !stick.alarmStates.some(s => s >= 0)
+                readonly property int count: App.revision >= 0 ? X52.alarm_count() : 0
+                readonly property var on: { const a = []; for (let i = 0; i < count; ++i) if (App.alarmStates[i] === 1) a.push(i); return a }
+                readonly property bool unknown: count > 0 && !App.alarmStates.some(s => s >= 0)
                 title: "Alarms"; icon: "alarms"
                 note: on.length > 0 ? on.length + " active" : unknown ? "Waiting for X-Plane" : ""
                 onOpenPage: home.openPage(2)
@@ -344,9 +345,9 @@ Item {
         id: lamp
         property int led
         property string name
-        readonly property int colours: stick.revision >= 0 ? stick.ledColours(home.mode, led, stick.shift ? 1 : 0) : 0
-        readonly property bool here: home.pressedNow > 0 && stick.buttonLed(home.pressedNow) === led
-        readonly property int now: Math.max(0, Math.min(3, led < stick.ledsNow.length ? stick.ledsNow[led] : 0))
+        readonly property int colours: App.revision >= 0 ? X52.led_colours(home.mode, led, App.shift ? 1 : 0) : 0
+        readonly property bool here: home.pressedNow > 0 && X52.button_led(home.pressedNow) === led
+        readonly property int now: Math.max(0, Math.min(3, led < App.ledsNow.length ? App.ledsNow[led] : 0))
         readonly property string way: here ? home.toggleName(home.pressedNow) : ""
 
         Rectangle {
@@ -385,7 +386,7 @@ Item {
             running: false
             onTriggered: { dim = !dim; if (++beats >= 8) { running = false; dim = false } }
         }
-        property real pressedAt: stick.pressedAt
+        property real pressedAt: App.pressedAt
         onPressedAtChanged: if (way !== "") { flash.beats = 0; flash.dim = false; flash.restart() }
         Accessible.name: name
     }
@@ -394,9 +395,9 @@ Item {
     component AlarmLamp: Item {
         id: alarmLamp
         property int index
-        readonly property bool on: index < stick.alarmStates.length && stick.alarmStates[index] === 1
-        readonly property color colour: Look.swatch[Math.max(1, Math.min(3, stick.alarmColour(index)))]
-        readonly property bool canTry: !stick.pluginActive && stick.connected
+        readonly property bool on: index < App.alarmStates.length && App.alarmStates[index] === 1
+        readonly property color colour: Look.swatch[Math.max(1, Math.min(3, X52.alarm_color(index)))]
+        readonly property bool canTry: !App.pluginActive && App.connected
         Rectangle { anchors.fill: parent; radius: 6; color: colour; opacity: on ? 0.18 : 0 }
         Row {
             x: 5
@@ -412,7 +413,7 @@ Item {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: stick.alarmName(index)
+                text: X52.alarm_name(index)
                 color: Look.text
                 font.pixelSize: 12
                 font.weight: on ? Font.DemiBold : Font.Normal
@@ -420,9 +421,9 @@ Item {
         }
         MouseArea {
             anchors.fill: parent
-            onClicked: canTry ? stick.tryAlarm(index) : home.openPage(2)
+            onClicked: canTry ? X52.alarm_try(index) : home.openPage(2)
         }
-        Accessible.name: stick.alarmName(index)
+        Accessible.name: X52.alarm_name(index)
         Accessible.description: on ? "Active" : "Not active"
     }
 

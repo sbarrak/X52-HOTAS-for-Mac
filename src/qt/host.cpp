@@ -1,0 +1,170 @@
+#include "host.h"
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDesktopServices>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QOperatingSystemVersion>
+#include <QProcess>
+#include <QSettings>
+#include <QSysInfo>
+#include <QUrl>
+#include <QWindow>
+
+#include "backdrop.h"
+#include "bridge.h"
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+namespace {
+
+QElapsedTimer& sinceStart() {
+    static QElapsedTimer t;
+    if (!t.isValid()) t.start();
+    return t;
+}
+
+// The settings: the system's place normally, a file in the sandbox when trying the app out.
+QSettings& store() {
+    static QSettings* s = [] {
+        QByteArray box = qgetenv("X52_SANDBOX");
+        if (!box.isEmpty()) return new QSettings(QString::fromUtf8(box) + "/settings.ini", QSettings::IniFormat);
+        return new QSettings();
+    }();
+    return *s;
+}
+
+QString forward(QString p) { return QDir::fromNativeSeparators(p); }
+
+}  // namespace
+
+Host::Host(QObject* parent) : QObject(parent) {
+    sinceStart();
+    sandbox_ = forward(QString::fromUtf8(qgetenv("X52_SANDBOX")));
+    home_ = sandbox_.isEmpty() ? forward(QDir::homePath()) : sandbox_ + "/home";
+    // X52_RESOURCES names them while developing; otherwise they sit beside the program (Windows) or in the bundle (Mac).
+    QString given = forward(QString::fromUtf8(qgetenv("X52_RESOURCES")));
+    if (!given.isEmpty()) {
+        resources_ = given;
+    } else {
+        QString dir = forward(QCoreApplication::applicationDirPath());
+#ifdef __APPLE__
+        resources_ = QDir(dir + "/../Resources").absolutePath();
+#else
+        resources_ = dir + "/resources";
+#endif
+    }
+    // Asked once, before anything is saved (as the Mac app does).
+    const bool prefs = store().contains("profileKey") || store().contains("xplaneFolder") || store().contains("skin");
+    usedBefore_ = x52_used_before(home_.toUtf8().constData(), prefs ? 1 : 0) != 0;
+}
+
+QString Host::supportDir() const {
+#ifdef _WIN32
+    return home_ + "/AppData/Roaming/X52Pro";   // as setup's supportDir() (src/platform/setup.cpp)
+#else
+    return home_ + "/Library/Application Support/X52Pro";
+#endif
+}
+
+QString Host::version() const { return QStringLiteral(X52_VERSION); }
+
+QString Host::platform() const {
+#ifdef _WIN32
+    return "windows";
+#else
+    return "mac";
+#endif
+}
+
+// Windows 11 22H2 and newer draw Acrylic behind a window (backdrop.cpp); the Mac build is for designing the pages.
+bool Host::glassAvailable() const {
+#ifdef _WIN32
+    return QOperatingSystemVersion::current() >= QOperatingSystemVersion::Windows11_22H2;
+#else
+    return true;
+#endif
+}
+
+QString Host::systemVersion() const { return QSysInfo::prettyProductName(); }
+
+QVariant Host::setting(const QString& key, const QVariant& fallback) const { return store().value(key, fallback); }
+void Host::setSetting(const QString& key, const QVariant& value) { store().setValue(key, value); }
+void Host::removeSetting(const QString& key) { store().remove(key); }
+
+bool Host::exists(const QString& path) const { return !path.isEmpty() && QFileInfo::exists(path); }
+bool Host::makeDir(const QString& path) const { return QDir().mkpath(path); }
+
+bool Host::copyFile(const QString& from, const QString& to) const {
+    if (QFileInfo::exists(to) && !QFile::remove(to)) return false;
+    return QFile::copy(from, to);
+}
+
+bool Host::openFolder(const QString& path) const { return QDesktopServices::openUrl(QUrl::fromLocalFile(path)); }
+
+bool Host::showFile(const QString& path) const {
+#ifdef _WIN32
+    return QProcess::startDetached("explorer.exe", {"/select,", QDir::toNativeSeparators(path)});
+#else
+    return QProcess::startDetached("open", {"-R", path});
+#endif
+}
+
+bool Host::openUrl(const QString& url) const { return QDesktopServices::openUrl(QUrl(url)); }
+
+QString Host::urlToPath(const QUrl& url) const { return forward(url.toLocalFile()); }
+
+QString Host::readText(const QString& path) const {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return QString();
+    return QString::fromUtf8(f.readAll());
+}
+
+bool Host::loginItem() const {
+#ifdef _WIN32
+    if (!sandbox_.isEmpty()) return store().value("sandboxLoginItem", false).toBool();
+    QSettings run("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
+    return run.contains("X52 Pro");
+#else
+    return false;
+#endif
+}
+
+bool Host::setLoginItem(bool on) {
+#ifdef _WIN32
+    if (!sandbox_.isEmpty()) {   // a trial never changes what Windows starts
+        store().setValue("sandboxLoginItem", on);
+        return true;
+    }
+    QSettings run("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
+    if (on)
+        run.setValue("X52 Pro", "\"" + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --hidden");
+    else
+        run.remove("X52 Pro");
+    run.sync();
+    return run.status() == QSettings::NoError;
+#else
+    (void)on;
+    return false;
+#endif
+}
+
+bool Host::applyGlass(QObject* window) const { return applyGlassBackdrop(qobject_cast<QWindow*>(window)); }
+
+bool Host::reduceMotion() const {
+#ifdef _WIN32
+    BOOL animate = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0);
+    return !animate;
+#else
+    return false;
+#endif
+}
+
+double Host::uptime() const { return sinceStart().elapsed() / 1000.0; }
+double Host::now() const { return QDateTime::currentMSecsSinceEpoch() / 1000.0; }

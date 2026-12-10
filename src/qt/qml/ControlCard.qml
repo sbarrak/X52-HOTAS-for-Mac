@@ -10,7 +10,7 @@ Rectangle {
     signal openPage()
 
     radius: Look.cardRadius
-    color: Look.card
+    color: Look.homeCard
     border.color: Look.cardEdge
     border.width: 1
 
