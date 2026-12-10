@@ -5,10 +5,10 @@
 
 #include "../core/clocktime.h"
 #include "../core/demo.h"
-
-#include <sys/stat.h>
+#include "../core/paths.h"
 
 #include <chrono>
+#include <filesystem>
 #include <ctime>
 
 namespace x52 {
@@ -22,9 +22,9 @@ double Agent::now() const {
 }
 
 std::string Agent::chooseDir(const std::string& xplaneDir, const std::string& fallbackDir) {
-    struct stat st;
     std::string prefs = xplaneDir + "/Output/preferences";
-    if (!xplaneDir.empty() && stat(prefs.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) return prefs + "/X52Pro";
+    std::error_code ec;
+    if (!xplaneDir.empty() && std::filesystem::is_directory(fsPath(prefs), ec)) return prefs + "/X52Pro";
     return fallbackDir;
 }
 

@@ -1,12 +1,32 @@
+// X-Plane's UDP datarefs, the same on the Mac and Windows; only the socket calls differ (Winsock on Windows).
 #include "../platform/simlink.h"
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#endif
 
+#include <cstdint>
 #include <cstring>
+
+#ifdef _WIN32
+namespace {
+// Winsock must be started once before any socket; it stays up for the life of the program.
+bool startSockets() {
+    static const bool started = [] {
+        WSADATA data;
+        return WSAStartup(MAKEWORD(2, 2), &data) == 0;
+    }();
+    return started;
+}
+}  // namespace
+#endif
 
 namespace x52 {
 
@@ -33,13 +53,27 @@ bool parseRref(const char* data, int size, std::vector<std::pair<int, float>>& o
 }
 
 SimLink::SimLink(int port) : port_(port) {
-    fd_ = socket(AF_INET, SOCK_DGRAM, 0);
-    if (fd_ >= 0) fcntl(fd_, F_SETFL, fcntl(fd_, F_GETFL, 0) | O_NONBLOCK);
+#ifdef _WIN32
+    if (!startSockets()) return;
+    SOCKET s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s == INVALID_SOCKET) return;
+    u_long nonBlocking = 1;
+    ioctlsocket(s, FIONBIO, &nonBlocking);
+    fd_ = (long long)s;
+#else
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s >= 0) fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O_NONBLOCK);
+    fd_ = s;
+#endif
 }
 
 SimLink::~SimLink() {
     stop();
-    if (fd_ >= 0) close(fd_);
+#ifdef _WIN32
+    if (fd_ >= 0) closesocket((SOCKET)fd_);
+#else
+    if (fd_ >= 0) close((int)fd_);
+#endif
 }
 
 void SimLink::send(int hz, int id, const std::string& ref) {
@@ -50,7 +84,11 @@ void SimLink::send(int hz, int id, const std::string& ref) {
     to.sin_port = htons((uint16_t)port_);
     inet_pton(AF_INET, "127.0.0.1", &to.sin_addr);
     std::string p = buildRref(hz, id, ref);
-    sendto(fd_, p.data(), p.size(), 0, (sockaddr*)&to, sizeof to);
+#ifdef _WIN32
+    sendto((SOCKET)fd_, p.data(), (int)p.size(), 0, (sockaddr*)&to, sizeof to);
+#else
+    sendto((int)fd_, p.data(), p.size(), 0, (sockaddr*)&to, sizeof to);
+#endif
 }
 
 void SimLink::want(const std::vector<std::string>& refs, double now) {
@@ -83,7 +121,11 @@ void SimLink::poll(double now) {
     char buf[2048];
     std::vector<std::pair<int, float>> got;
     for (;;) {
-        ssize_t n = recv(fd_, buf, sizeof buf, 0);
+#ifdef _WIN32
+        int n = recv((SOCKET)fd_, buf, sizeof buf, 0);
+#else
+        int n = (int)recv((int)fd_, buf, sizeof buf, 0);
+#endif
         if (n <= 0) break;
         if (!parseRref(buf, (int)n, got)) continue;
         for (auto& g : got)

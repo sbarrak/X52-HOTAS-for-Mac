@@ -1,5 +1,5 @@
 // Reads datarefs from a running X-Plane over its built-in UDP interface (RREF), so the
-// menu bar app can drive live lights without the plugin. Plain POSIX sockets, no X-Plane code.
+// app can drive live lights without the plugin. POSIX sockets on the Mac, Winsock on Windows; no X-Plane code.
 #pragma once
 #include <map>
 #include <string>
@@ -35,7 +35,7 @@ private:
         double heard = -1e9;
     };
     void send(int hz, int id, const std::string& ref);
-    int fd_ = -1;
+    long long fd_ = -1;   // a socket (a SOCKET handle on Windows, which is 64-bit)
     int port_;
     int nextId_ = 1;
     double lastRequest_ = -1e9;

@@ -1,7 +1,9 @@
 // The few file operations that differ between macOS and Windows, so the code that stores profiles stays the same
 // on both. On the Mac each one is exactly the POSIX call it replaces.
 #pragma once
+#include <cerrno>
 #include <string>
+#include <system_error>
 
 #include "../core/paths.h"
 
@@ -22,6 +24,24 @@ inline bool makeDir(const std::string& path) {
     return CreateDirectoryW(widen(path).c_str(), nullptr) || GetLastError() == ERROR_ALREADY_EXISTS;
 #else
     return mkdir(path.c_str(), 0755) == 0;
+#endif
+}
+
+// Removes a folder only when it is empty, as rmdir() does.
+inline bool removeDir(const std::string& path) {
+#ifdef _WIN32
+    return RemoveDirectoryW(widen(path).c_str()) != 0;
+#else
+    return rmdir(path.c_str()) == 0;
+#endif
+}
+
+// The last system error as a sentence (errno on the Mac, GetLastError() on Windows).
+inline std::string lastErrorText() {
+#ifdef _WIN32
+    return std::system_category().message((int)GetLastError());
+#else
+    return std::generic_category().message(errno);
 #endif
 }
 

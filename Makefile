@@ -22,10 +22,10 @@ CXXFLAGS = -std=c++17 -O2 -Wall -Wextra $(ARCH) -fvisibility=hidden -DX52_VERSIO
 
 CORE   = src/core/weapons.cpp src/core/profile.cpp src/core/mfd.cpp src/core/pages.cpp src/core/sidepages.cpp src/core/keys.cpp src/core/engine.cpp src/core/catalog.cpp src/core/xpjoy.cpp src/core/pagetree.cpp src/core/pageview.cpp src/core/axes.cpp src/core/update.cpp src/core/manual.cpp src/core/demo.cpp src/core/search.cpp src/core/skin.cpp src/core/refresh.cpp src/core/callouts.cpp src/core/squeeze.cpp
 DOCX   = src/core/zipfile.cpp src/core/docxfill.cpp
-MAC    = src/platform/x52device.cpp src/mac/usb_mac.cpp src/platform/x52input.cpp src/mac/hid_mac.cpp src/mac/keysend.cpp src/mac/xplane.cpp src/mac/simlink.cpp
+MAC    = src/platform/x52device.cpp src/mac/usb_mac.cpp src/platform/x52input.cpp src/mac/hid_mac.cpp src/mac/keysend.cpp src/mac/xplane.cpp src/platform/simlink.cpp
 PLUGIN = src/plugin/plugin.cpp src/plugin/ui.cpp src/plugin/store.cpp
 AGENT  = src/app/agent.cpp src/plugin/store.cpp
-SETUP  = src/mac/setup.cpp
+SETUP  = src/platform/setup.cpp
 KEYBOARD = src/app/keyboard.cpp
 HEADERS = $(wildcard src/core/*.h src/platform/*.h src/plugin/*.h src/app/*.h)
 
@@ -64,9 +64,9 @@ build/test_xplane: tests/test_xplane.cpp tests/check.h src/mac/xplane.cpp src/pl
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -o $@ tests/test_xplane.cpp src/mac/xplane.cpp
 
-build/test_simlink: tests/test_simlink.cpp tests/check.h src/mac/simlink.cpp src/platform/simlink.h
+build/test_simlink: tests/test_simlink.cpp tests/check.h src/platform/simlink.cpp src/platform/simlink.h
 	@mkdir -p build
-	$(CXX) $(CXXFLAGS) -o $@ tests/test_simlink.cpp src/mac/simlink.cpp
+	$(CXX) $(CXXFLAGS) -o $@ tests/test_simlink.cpp src/platform/simlink.cpp
 
 build/test_keyboard: tests/test_keyboard.cpp tests/check.h $(KEYBOARD) src/app/bridge.h
 	@mkdir -p build
@@ -149,7 +149,8 @@ $(WINXPL): $(WINSRC) $(HEADERS) VERSION
 # The unit tests that run on Windows, built and run there (GitHub Actions, MSYS2):
 #   make wintest WINCXX=g++ WINNM=nm WINDLLTOOL=dlltool
 # On the Mac they can be built but not run. XPLM makes the test's own fake X-Plane functions local, not imported.
-WINTESTS  = $(WINDIR)/test_core.exe $(WINDIR)/test_plugin.exe $(WINDIR)/test_manual.exe
+WINTESTS  = $(WINDIR)/test_core.exe $(WINDIR)/test_plugin.exe $(WINDIR)/test_manual.exe $(WINDIR)/test_simlink.exe \
+            $(WINDIR)/test_winsetup.exe
 WINTFLAGS = -std=c++17 -O1 -DX52_VERSION='"$(VERSION)"' -static
 WINPLAT   = src/platform/x52device.cpp src/platform/x52input.cpp src/win/usb_win.cpp src/win/hid_win.cpp src/win/keysend.cpp
 $(WINDIR)/test_core.exe: tests/test_core.cpp tests/check.h $(CORE) $(HEADERS)
@@ -162,6 +163,12 @@ $(WINDIR)/test_plugin.exe: tests/test_plugin.cpp tests/fake_xplm.cpp tests/fake_
 	@mkdir -p $(WINDIR)
 	$(WINCXX) $(WINTFLAGS) $(subst -DAPL=1 -DIBM=0,-DAPL=0 -DIBM=1,$(XPDEFS)) $(XPINC) -DXPLM -DX52_NO_GL -DX52_NO_HID \
 		-o $@ tests/test_plugin.cpp tests/fake_xplm.cpp $(PLUGIN) $(CORE) $(WINPLAT) -lhid -lsetupapi
+$(WINDIR)/test_simlink.exe: tests/test_simlink.cpp tests/check.h src/platform/simlink.cpp src/platform/simlink.h
+	@mkdir -p $(WINDIR)
+	$(WINCXX) $(WINTFLAGS) -o $@ tests/test_simlink.cpp src/platform/simlink.cpp -lws2_32
+$(WINDIR)/test_winsetup.exe: tests/test_winsetup.cpp tests/check.h $(SETUP) src/win/xplane.cpp src/plugin/store.cpp $(CORE) $(HEADERS)
+	@mkdir -p $(WINDIR)
+	$(WINCXX) $(WINTFLAGS) -o $@ tests/test_winsetup.cpp $(SETUP) src/win/xplane.cpp src/plugin/store.cpp $(CORE)
 wintest: $(WINTESTS)
 	@for t in $(WINTESTS); do echo "== $$t"; ./$$t || exit 1; done
 

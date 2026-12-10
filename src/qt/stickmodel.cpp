@@ -11,11 +11,11 @@ namespace {
 
 QString str(const char* s) { return QString::fromUtf8(s ? s : ""); }
 
-// Where the app keeps its own files when there is no X-Plane: the same folder as the Mac app, and the usual
-// per-user folder on Windows (%APPDATA%\X52Pro).
+// Where the app keeps its own files when there is no X-Plane: the same folder as setup's supportDir()
+// (src/platform/setup.cpp): <home>/AppData/Roaming/X52Pro on Windows, as on the Mac app there.
 QString supportDir() {
 #ifdef _WIN32
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/X52Pro";
+    return QDir::homePath() + "/AppData/Roaming/X52Pro";
 #else
     return QDir::homePath() + "/Library/Application Support/X52Pro";
 #endif

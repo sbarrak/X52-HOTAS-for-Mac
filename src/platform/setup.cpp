@@ -1,19 +1,24 @@
+// Installing and taking out what the app carries. The same on the Mac and Windows: the few file calls that differ
+// go through paths.h and files.h, and only the folders' names depend on the system (supportDir, the caches).
 #include "../platform/setup.h"
 
-#include <CommonCrypto/CommonDigest.h>
-#include <dirent.h>
-#include <sys/stat.h>
+#ifndef _WIN32
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <set>
 
+#include "../core/paths.h"
+#include "../core/sha256.h"
 #include "../plugin/store.h"
+#include "../platform/files.h"
 #include "../platform/xplane.h"
 
 namespace x52 {
@@ -32,55 +37,53 @@ bool endsWith(const std::string& s, const std::string& end) {
 // The names in a folder, sorted, without "." and "..". `opened` says whether the folder could be listed.
 std::vector<std::string> namesIn(const std::string& dir, bool* opened = nullptr) {
     std::vector<std::string> out;
-    DIR* d = opendir(dir.c_str());
-    if (opened) *opened = d != nullptr;
-    if (d) {
-        while (dirent* e = readdir(d))
-            if (strcmp(e->d_name, ".") != 0 && strcmp(e->d_name, "..") != 0) out.push_back(e->d_name);
-        closedir(d);
-    }
+    const bool ok = listDir(dir, out);
+    if (opened) *opened = ok;
     std::sort(out.begin(), out.end());
     return out;
 }
 
 bool isFile(const std::string& path) {
-    struct stat st;
-    return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+    std::error_code ec;
+    return std::filesystem::is_regular_file(fsPath(path), ec);
 }
 
 bool readFile(const std::string& path, std::string& out) {
-    std::ifstream f(path, std::ios::binary);
+    std::ifstream f(fsPath(path), std::ios::binary);
     if (!f) return false;
     out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
     return true;
 }
 
-bool makeDirs(const std::string& path) {
+bool makeDirs(const std::string& path, std::string* why) {
     for (size_t i = 1; i <= path.size(); ++i)
         if (i == path.size() || path[i] == '/') {
             std::string part = path.substr(0, i);
-            struct stat st;
-            if (stat(part.c_str(), &st) != 0 && mkdir(part.c_str(), 0755) != 0 && errno != EEXIST) return false;
+            if (part.size() == 2 && part[1] == ':') continue;   // a Windows drive ("C:") is there already
+            if (!fileExists(part) && !makeDir(part) && !fileExists(part)) {
+                *why = lastErrorText();
+                return false;
+            }
         }
     return true;
 }
 
 // Writes next to the target and swaps it in, so a half-written file is never left under its name.
 bool writeFile(const std::string& path, const std::string& bytes, std::string* error) {
-    std::string dir = path.substr(0, path.rfind('/')), tmp = path + ".new";
-    auto fail = [&] {
-        if (error) *error = path + ": " + strerror(errno);
-        unlink(tmp.c_str());
+    std::string dir = path.substr(0, path.rfind('/')), tmp = path + ".new", why;
+    auto fail = [&](const std::string& reason) {
+        if (error) *error = path + ": " + reason;
+        removeFile(tmp);
         return false;
     };
-    if (!makeDirs(dir)) return fail();
+    if (!makeDirs(dir, &why)) return fail(why);
     {
-        std::ofstream o(tmp, std::ios::binary | std::ios::trunc);
+        std::ofstream o(fsPath(tmp), std::ios::binary | std::ios::trunc);
         o.write(bytes.data(), (std::streamsize)bytes.size());
         o.flush();
-        if (!o) return fail();
+        if (!o) return fail(strerror(errno));
     }
-    if (rename(tmp.c_str(), path.c_str()) != 0) return fail();
+    if (!replaceFile(tmp, path)) return fail(lastErrorText());
     return true;
 }
 
@@ -118,35 +121,38 @@ std::vector<Doc> bundledDocs(const SetupPaths& p) {
     return out;
 }
 
+enum class Kind { Missing, File, Folder, Other };
+// What is at `path` itself: a symbolic link is Other, whatever it points to.
+Kind kindOf(const std::string& path) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::file_status s = fs::symlink_status(fsPath(path), ec);
+    if (ec || !fs::exists(s)) return Kind::Missing;
+    return fs::is_regular_file(s) ? Kind::File : fs::is_directory(s) ? Kind::Folder : Kind::Other;
+}
+
 // ---- telling a file the user edited from one the app shipped
 
 std::string sumOfFile(const std::string& path) {   // SHA-256 in hex; "" when it cannot be read
     std::string bytes;
     if (!readFile(path, bytes)) return "";
-    unsigned char d[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256(bytes.data(), (CC_LONG)bytes.size(), d);
-    std::string out;
-    char hex[3];
-    for (unsigned char c : d) {
-        std::snprintf(hex, sizeof hex, "%02x", c);
-        out += hex;
-    }
-    return out;
+    return sha256Hex(bytes);
 }
 
 // What releases up to 2.0.3 shipped into Documents (they noted no fingerprints). See tools/shipped_hashes.py.
 std::set<std::string> shippedBefore(const SetupPaths& p) {
     std::set<std::string> out;
-    std::ifstream f(p.resources + "/shipped-files.txt");
-    for (std::string line; std::getline(f, line);)
-        if (line.size() == 2 * CC_SHA256_DIGEST_LENGTH) out.insert(line);
+    std::ifstream f(fsPath(p.resources + "/shipped-files.txt"));
+    for (std::string line; std::getline(f, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.size() == 64) out.insert(line);
+    }
     return out;
 }
 
 // True when the file at `path` is exactly something the app put there. A link or anything odd is the user's.
 bool asShipped(const std::string& path, const InstallRecord& rec, const std::set<std::string>& before) {
-    struct stat st;
-    if (lstat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
+    if (kindOf(path) != Kind::File) return false;
     // Made anew at every build, so it never matches by content: the app's own.
     if (endsWith(path, "/Uninstall by hand.pdf")) return true;
     const std::string sum = sumOfFile(path);
@@ -196,14 +202,6 @@ bool sameBytes(const std::string& a, const std::string& b) {
     return readFile(a, x) && readFile(b, y) && x == y;
 }
 
-enum class Kind { Missing, File, Folder, Other };
-// What is at `path` itself: a symbolic link is Other, whatever it points to.
-Kind kindOf(const std::string& path) {
-    struct stat st;
-    if (lstat(path.c_str(), &st) != 0) return Kind::Missing;
-    return S_ISREG(st.st_mode) ? Kind::File : S_ISDIR(st.st_mode) ? Kind::Folder : Kind::Other;
-}
-
 // The names in one of our folders. A folder that is not there, is a link, or cannot be read gives nothing
 // (the last two are noted in the plan). A folder that can be looked into is pruned afterwards.
 std::vector<std::string> openOurFolder(const std::string& dir, UninstallPlan& plan) {
@@ -216,7 +214,12 @@ std::vector<std::string> openOurFolder(const std::string& dir, UninstallPlan& pl
     // Opening it is the only sure test: macOS can refuse (Documents) a folder whose permissions allow it.
     bool opened = false;
     std::vector<std::string> names = namesIn(dir, &opened);
-    if (!opened || access(dir.c_str(), X_OK) != 0) {
+#ifdef _WIN32
+    const bool enterable = true;
+#else
+    const bool enterable = access(dir.c_str(), X_OK) == 0;
+#endif
+    if (!opened || !enterable) {
         addOnce(plan.unreadable, dir);
         return {};
     }
@@ -228,9 +231,11 @@ void planPlugin(const std::string& xp, UninstallPlan& plan) {
     const std::string dir = xp + "/Resources/plugins/X52Pro";
     for (const std::string& n : openOurFolder(dir, plan)) {
         const std::string path = dir + "/" + n;
-        if (n == "mac_x64" && kindOf(path) == Kind::Folder) {
+        if (n == kPluginArch && kindOf(path) == Kind::Folder) {
             for (const std::string& m : openOurFolder(path, plan)) {
-                bool ours = (m == "X52Pro.xpl" || m == "X52Pro.xpl.new" || m == ".DS_Store") && kindOf(path + "/" + m) == Kind::File;
+                // .old: the copy a running X-Plane still had loaded when Windows's installer swapped in a new one.
+                bool ours = (m == "X52Pro.xpl" || m == "X52Pro.xpl.new" || m == "X52Pro.xpl.old" || m == ".DS_Store") &&
+                            kindOf(path + "/" + m) == Kind::File;
                 addOnce(ours ? plan.remove : plan.unknown, path + "/" + m);
             }
         } else {
@@ -304,16 +309,20 @@ void planCache(const std::string& path, UninstallPlan& plan) {
 
 // The same folder under another name (a link, an alias, another spelling of an accent) counts once.
 void addFolderOnce(std::vector<std::string>& v, const std::string& dir) {
-    struct stat a, b;
-    if (stat(dir.c_str(), &a) == 0)
-        for (const std::string& other : v)
-            if (stat(other.c_str(), &b) == 0 && a.st_dev == b.st_dev && a.st_ino == b.st_ino) return;
+    for (const std::string& other : v) {
+        std::error_code ec;
+        if (std::filesystem::equivalent(fsPath(dir), fsPath(other), ec) && !ec) return;
+    }
     addOnce(v, dir);
 }
 
 }  // namespace
 
+#ifdef _WIN32
+std::string supportDir(const SetupPaths& p) { return p.home + "/AppData/Roaming/X52Pro"; }
+#else
 std::string supportDir(const SetupPaths& p) { return p.home + "/Library/Application Support/X52Pro"; }
+#endif
 std::string guidesDir(const SetupPaths& p) { return p.home + "/Documents/X52 Pro"; }
 std::string profilesDir(const SetupPaths& p, const std::string& xplaneDir) {
     return xplaneDir.empty() ? supportDir(p) : withoutSlash(xplaneDir) + "/Output/preferences/X52Pro";
@@ -322,10 +331,11 @@ std::string profilesDir(const SetupPaths& p, const std::string& xplaneDir) {
 int bundledProfileCount(const SetupPaths& p) { return (int)bundledProfiles(p).size(); }
 
 bool readRecord(const SetupPaths& p, InstallRecord& out) {
-    std::ifstream f(recordPath(p));
+    std::ifstream f(fsPath(recordPath(p)));
     if (!f) return false;
     out = InstallRecord{};
     for (std::string line; std::getline(f, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
         size_t tab = line.find('\t');
         if (tab == std::string::npos) continue;
         std::string key = line.substr(0, tab), value = line.substr(tab + 1);
@@ -352,7 +362,7 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
         if (!haveXPlane)
             r.failed.push_back("Plugin: no X-Plane 12 folder.");
         else if (installPlugin(xp, p.resources + "/X52Pro.xpl", &error))
-            r.done.push_back(xp + "/Resources/plugins/X52Pro/mac_x64/X52Pro.xpl");
+            r.done.push_back(xp + "/Resources/plugins/X52Pro/" + kPluginArch + "/X52Pro.xpl");
         else
             r.failed.push_back("Plugin: " + error);
     }
@@ -362,9 +372,9 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
         else
             for (const std::string& n : bundledProfiles(p)) {
                 std::string to = profilesDir(p, xp) + "/" + n;
-                struct stat st;
+                const Kind kind = kindOf(to);
                 // Anything there that is not a ready-made file of its own (a link too) is the user's.
-                if (lstat(to.c_str(), &st) == 0 && (!S_ISREG(st.st_mode) || !isReadyMadeFile(to)))
+                if (kind != Kind::Missing && (kind != Kind::File || !isReadyMadeFile(to)))
                     r.kept.push_back(to);
                 else
                     copyInto(p.resources + "/profiles/" + n, to, r);
@@ -413,7 +423,7 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
                     rec.sums.erase(f);
                     return true;
                 }
-                if (unlink(f.c_str()) != 0 && errno != ENOENT) return false;
+                if (removeFile(f) != 0 && errno != ENOENT) return false;
             }
             rec.sums.erase(f);
             return true;
@@ -424,7 +434,7 @@ Report install(const SetupPaths& p, const std::string& xplaneDir, const InstallC
                                                std::any_of(docs.begin(), docs.end(), [&](const Doc& d) { return d.to == f; }))
                                                return false;
                                            if (!retire(f)) return false;
-                                           rmdir(f.substr(0, f.rfind('/')).c_str());
+                                           removeDir(f.substr(0, f.rfind('/')));
                                            return true;
                                        }),
                         rec.files.end());
@@ -465,9 +475,9 @@ bool setupNeeded(const SetupPaths& p, const std::string& xplaneDir) {
         if (rec.chosen.profiles)
             for (const std::string& n : bundledProfiles(p)) {
                 std::string to = profilesDir(p, xp) + "/" + n;
-                struct stat st;
-                if (lstat(to.c_str(), &st) != 0) return true;
-                if (S_ISREG(st.st_mode) && isReadyMadeFile(to) && !sameBytes(p.resources + "/profiles/" + n, to)) return true;
+                const Kind kind = kindOf(to);
+                if (kind == Kind::Missing) return true;
+                if (kind == Kind::File && isReadyMadeFile(to) && !sameBytes(p.resources + "/profiles/" + n, to)) return true;
             }
         if (rec.chosen.profiles)
             for (const std::string& n : bundledXPlaneProfiles(p))
@@ -511,11 +521,13 @@ UninstallPlan planUninstall(const SetupPaths& p, const std::vector<std::string>&
     }
     planProfiles(supportDir(p), plan);
     planGuides(p, rec, plan);
+#ifndef _WIN32   // the Mac app's own caches (on Windows the installer takes the app's folders out)
     const std::string library = p.home + "/Library";
     planCache(library + "/Caches/serbar.x52pro.app", plan);
     for (const std::string& n : namesIn(library + "/HTTPStorages"))
         if (n.compare(0, 17, "serbar.x52pro.app") == 0) planCache(library + "/HTTPStorages/" + n, plan);
     planCache(library + "/Saved Application State/serbar.x52pro.app.savedState", plan);
+#endif
     // A folder inside another is longer, so longest first empties them from the inside.
     std::stable_sort(plan.folders.begin(), plan.folders.end(),
                      [](const std::string& a, const std::string& b) { return a.size() > b.size(); });
@@ -525,7 +537,7 @@ UninstallPlan planUninstall(const SetupPaths& p, const std::vector<std::string>&
 Report removeFiles(const UninstallPlan& plan) {
     Report r;
     for (const std::string& f : plan.remove)
-        if (unlink(f.c_str()) == 0 || errno == ENOENT)
+        if (removeFile(f) == 0 || errno == ENOENT)
             r.done.push_back(f);
         else
             r.failed.push_back(f + ": " + strerror(errno));
@@ -540,7 +552,7 @@ Report removeRecord(const UninstallPlan& plan) {
 }
 
 void pruneFolders(const UninstallPlan& plan) {
-    for (const std::string& d : plan.folders) rmdir(d.c_str());
+    for (const std::string& d : plan.folders) removeDir(d);
 }
 
 }  // namespace x52

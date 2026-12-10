@@ -1,6 +1,5 @@
 # The Qt app (Windows; also built on the Mac to design and check its pages). From the project folder:
 #   cmake -S src/qt -B build/qt -DCMAKE_PREFIX_PATH=$(brew --prefix qtbase) && cmake --build build/qt
-# or simply: make qt
 cmake_minimum_required(VERSION 3.21)
 project(X52ProQt LANGUAGES CXX)
 
@@ -22,12 +21,14 @@ list(TRANSFORM CORE PREPEND ${ROOT}/src/core/)
 list(TRANSFORM CORE APPEND .cpp)
 set(SHARED ${CORE}
     ${ROOT}/src/app/bridge.cpp ${ROOT}/src/app/agent.cpp ${ROOT}/src/plugin/store.cpp
-    ${ROOT}/src/platform/x52device.cpp ${ROOT}/src/platform/x52input.cpp)
+    ${ROOT}/src/platform/x52device.cpp ${ROOT}/src/platform/x52input.cpp ${ROOT}/src/platform/setup.cpp
+    ${ROOT}/src/platform/simlink.cpp)
 if(APPLE)
-    list(APPEND SHARED ${ROOT}/src/app/keyboard.cpp ${ROOT}/src/mac/setup.cpp ${ROOT}/src/mac/usb_mac.cpp
-         ${ROOT}/src/mac/hid_mac.cpp ${ROOT}/src/mac/keysend.cpp ${ROOT}/src/mac/xplane.cpp ${ROOT}/src/mac/simlink.cpp)
+    list(APPEND SHARED ${ROOT}/src/mac/usb_mac.cpp ${ROOT}/src/mac/hid_mac.cpp ${ROOT}/src/mac/keysend.cpp
+         ${ROOT}/src/mac/xplane.cpp)
 elseif(WIN32)
-    message(FATAL_ERROR "The Windows setup, X-Plane lookup and simulator link (src/win) are not written yet")
+    list(APPEND SHARED ${ROOT}/src/win/usb_win.cpp ${ROOT}/src/win/hid_win.cpp ${ROOT}/src/win/keysend.cpp
+         ${ROOT}/src/win/xplane.cpp)
 endif()
 
 qt_add_executable(X52Pro main.cpp stickmodel.cpp stickmodel.h backdrop.cpp backdrop.h ${SHARED})
