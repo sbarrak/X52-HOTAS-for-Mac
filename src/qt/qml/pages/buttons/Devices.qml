@@ -2,6 +2,7 @@
 // X-Plane's pictures (750 x 750, the throttle's top 552 x 617): [button, x, y].
 pragma Singleton
 import QtQuick
+import X52Native
 
 QtObject {
     readonly property var titles: ["Stick", "Throttle", "Throttle, top"]
@@ -22,5 +23,18 @@ QtObject {
     function sideOf(button) {
         for (let s = 0; s < 3; ++s) if (places[s].some(p => p[0] === button)) return s
         return -1
+    }
+
+    // The picture of a side: the skin's own if it has one, else X-Plane's ({path, numbered}, or null). A skin's that
+    // is not X-Plane's size has no numbers.
+    function photo(side) {
+        const own = X52.skins_dir() + "/" + App.skin.folder + "/" + skinFiles[side]
+        if (Host.exists(own)) {
+            const s = Host.imageSize(own), size = sizes[side]
+            return { path: own, numbered: s.width * size[1] === s.height * size[0] }
+        }
+        const x = App.xplane + "/Resources/joystick configs/" + xplaneFiles[side]
+        if (App.xplane !== "" && Host.exists(x)) return { path: x, numbered: true }
+        return null
     }
 }

@@ -37,6 +37,7 @@ Window {
             case "glass": return glass
             case "sidebar": return navigator
             case "workbench": return hangarWindow
+            case "home": return homeWindow
             default: return classic
             }
         }
@@ -45,6 +46,7 @@ Window {
     Component { id: classic; ClassicWindow {} }
     Component { id: navigator; NavigatorWindow {} }
     Component { id: hangarWindow; HangarWindow {} }
+    Component { id: homeWindow; HomeWindow {} }
 
     function bringUp() {
         if (window.visibility === Window.Minimized || !window.visible) window.showNormal()

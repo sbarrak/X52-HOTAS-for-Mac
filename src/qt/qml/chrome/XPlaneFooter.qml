@@ -1,5 +1,6 @@
 // X-Plane: the plugin's state, the messages, the folders and the guides (XPlaneFooter in chrome.swift).
 // `stacked`: one thing under the other, for a narrow column. `line`: one line with the folder paths, across a wide window.
+// `compact`: one line without the folder paths, which are in the tips.
 import QtQuick
 import QtQuick.Layouts
 import X52Native
@@ -8,11 +9,12 @@ ColumnLayout {
     id: footer
     property bool stacked: false
     property bool line: false
+    property bool compact: false
     readonly property bool showFolders: App.advanced || App.xplane === "" || X52.catalog_size(0) === 0
     readonly property string stateText: App.pluginState === 2 ? "Plugin installed" : App.pluginState === 1 ? "Plugin out of date" : "Plugin not installed"
     spacing: stacked ? 6 : 12
     RowLayout {
-        visible: !footer.line
+        visible: !footer.line && !footer.compact
         spacing: 8
         UiNote {
             visible: App.xplane === ""
@@ -42,19 +44,19 @@ ColumnLayout {
         Item { Layout.fillWidth: true; visible: App.xplane !== "" }
     }
     UiNote {
-        visible: footer.stacked && footer.showFolders && App.xplane !== "" && !footer.line
+        visible: footer.stacked && footer.showFolders && App.xplane !== "" && !footer.line && !footer.compact
         text: "X-Plane: " + App.xplane
         elide: Text.ElideLeft
         wrapMode: Text.NoWrap
         Layout.fillWidth: true
     }
     UiNote {
-        visible: App.pluginMessage !== "" && !footer.line
+        visible: App.pluginMessage !== "" && !footer.line && !footer.compact
         text: App.pluginMessage
         Layout.fillWidth: true
     }
     RowLayout {
-        visible: !footer.line
+        visible: !footer.line && !footer.compact
         spacing: 8
         UiNote {
             visible: footer.showFolders && !footer.stacked
@@ -72,11 +74,11 @@ ColumnLayout {
     }
     // ---- One line
     RowLayout {
-        visible: footer.line
+        visible: footer.line || footer.compact
         Layout.fillWidth: true
-        spacing: 10
+        spacing: footer.compact ? 8 : 10
         UiNote {
-            visible: footer.showFolders && App.xplane !== ""
+            visible: footer.line && footer.showFolders && App.xplane !== ""
             text: "X-Plane: " + App.xplane
             elide: Text.ElideLeft
             wrapMode: Text.NoWrap
@@ -85,7 +87,7 @@ ColumnLayout {
             Layout.minimumWidth: 60
         }
         UiNote {
-            text: App.xplane === "" ? "X-Plane 12 was not found. Choose its folder to install the plugin." : footer.stateText
+            text: App.xplane === "" ? (footer.compact ? "X-Plane 12 was not found" : "X-Plane 12 was not found. Choose its folder to install the plugin.") : footer.stateText
             color: App.xplane !== "" && App.pluginState === 2 ? Look.green : Look.orange
             wrapMode: Text.NoWrap
         }
@@ -105,7 +107,7 @@ ColumnLayout {
             Layout.minimumWidth: 60
         }
         UiNote {
-            visible: footer.showFolders
+            visible: footer.line && footer.showFolders
             text: App.folder
             elide: Text.ElideLeft
             wrapMode: Text.NoWrap

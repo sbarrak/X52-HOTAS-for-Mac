@@ -1,5 +1,6 @@
 // A page's symbol on a square of a colour (PageBadge in home.swift).
 import QtQuick
+import X52Native
 
 Rectangle {
     property string symbol

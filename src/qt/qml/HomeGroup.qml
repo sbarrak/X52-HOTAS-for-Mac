@@ -1,6 +1,7 @@
 // A card of rows on a Home page (HomeCard in home.swift): the skin's card colour, a faint edge, a soft shadow. Its
 // rows stand one under the other with a line between them.
 import QtQuick
+import X52Native
 import QtQuick.Effects
 import QtQuick.Layouts
 
@@ -19,7 +20,7 @@ Item {
     }
     ColumnLayout {
         id: column
-        width: parent.width
+        anchors.fill: parent
         spacing: 0
     }
 }

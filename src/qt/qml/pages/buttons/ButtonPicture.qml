@@ -18,16 +18,7 @@ FocusScope {
     Accessible.name: Devices.titles[side] + ". Arrow keys choose a button."
 
     // The picture: the skin's own if it has one, else X-Plane's. A skin's that is not X-Plane's size has no numbers.
-    readonly property var found: {
-        const own = X52.skins_dir() + "/" + App.skin.folder + "/" + Devices.skinFiles[side]
-        if (Host.exists(own)) {
-            const s = Host.imageSize(own), size = Devices.sizes[side]
-            return { path: own, numbered: s.width * size[1] === s.height * size[0] }
-        }
-        const x = App.xplane + "/Resources/joystick configs/" + Devices.xplaneFiles[side]
-        if (App.xplane !== "" && Host.exists(x)) return { path: x, numbered: true }
-        return null
-    }
+    readonly property var found: Devices.photo(side)
 
     readonly property real radius: Math.max(8, Math.min(11, width / 38))
     readonly property real gap: radius * 3.2
