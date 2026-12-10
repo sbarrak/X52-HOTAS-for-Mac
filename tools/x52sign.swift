@@ -3,6 +3,8 @@
 //   x52sign sign <file>                writes <file>.sig
 //   x52sign backup                     shows the private key, for the owner's password manager
 //   x52sign restore <public key file>  puts a saved private key into this Mac's Keychain (typed unseen)
+//   x52sign verify <public key file> <file>   checks <file>.sig, as the app does before it installs an update.
+//                                      Needs no private key: anyone can check a download with the published key.
 // The private key is never written into the project. X52_SIGN_KEY_FILE=<file> uses a throwaway key kept in a file
 // instead of the Keychain (for tests): keygen writes it there, sign reads it.
 import CryptoKit
@@ -106,9 +108,20 @@ case ("restore", 2):
     }
     store(key)
     print("The signing key is back. make release can sign again.")
+case ("verify", 3):
+    guard let pub = try? String(contentsOfFile: args[1], encoding: .utf8),
+          let raw = Data(base64Encoded: pub.trimmingCharacters(in: .whitespacesAndNewlines)),
+          let key = try? Curve25519.Signing.PublicKey(rawRepresentation: raw) else { fail("\(args[1]) is not a public key") }
+    guard let data = try? Data(contentsOf: URL(fileURLWithPath: args[2])) else { fail("cannot read \(args[2])") }
+    guard let sigText = try? String(contentsOfFile: args[2] + ".sig", encoding: .utf8),
+          let sig = Data(base64Encoded: sigText.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+        fail("cannot read the signature \(args[2]).sig")
+    }
+    guard key.isValidSignature(sig, for: data) else { fail("BAD signature: \(args[2]) was not signed with this key, or was changed") }
+    print("Good signature: \(args[2]) was signed with this key")
 case ("backup", 1):
     print("The private signing key. Save it in your password manager, then clear this window. Never share it.")
     print(privateKey().rawRepresentation.base64EncodedString())
 default:
-    fail("usage: x52sign keygen <public key file> | sign <file> | backup | restore <public key file>")
+    fail("usage: x52sign keygen <public key file> | sign <file> | verify <public key file> <file> | backup | restore <public key file>")
 }

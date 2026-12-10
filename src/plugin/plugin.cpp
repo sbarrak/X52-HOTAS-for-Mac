@@ -21,8 +21,10 @@
 #include "XPLMUtilities.h"
 
 #include "../core/catalog.h"
+#include "../core/clocktime.h"
+#include "../core/paths.h"
 #include "../core/keys.h"
-#include "../mac/keysend.h"
+#include "../platform/keysend.h"
 #include "app.h"
 
 namespace x52 {
@@ -275,12 +277,11 @@ void updateDevice(App& a, double now) {
         gmt.month = refs.month ? geti(refs.month) : 1;
         time_t t = time(nullptr);
         struct tm tmv;
-        gmtime_r(&t, &tmv);
+        gmtTime(t, tmv);
         gmt.year2 = tmv.tm_year % 100;
-        localtime_r(&t, &tmv);
         bool simKnown = refs.localH && refs.localM;
         int simLocal = simKnown ? localMinusGmt(geti(refs.localH), geti(refs.localM), gmt.hour, gmt.minute) : 0;
-        int first = clock1FromGmt(a.profile, (int)(tmv.tm_gmtoff / 60), simKnown, simLocal);
+        int first = clock1FromGmt(a.profile, (int)(localOffsetSeconds(t) / 60), simKnown, simLocal);
         ClockTime c1 = shiftClock(gmt, first);
         s.clockValid = true;
         s.hour = c1.hour;
@@ -1059,7 +1060,7 @@ void App::saveAircraftDescription() {
     int n = XPLMGetDatab(ref, buf, 0, (int)sizeof buf - 1);
     buf[n > 0 ? n : 0] = 0;
     std::string d(buf);
-    std::ofstream f(store.dir + "/xplane-aircraft.txt");
+    std::ofstream f(fsPath(store.dir + "/xplane-aircraft.txt"));
     f << d << "\n";
 }
 
@@ -1187,7 +1188,7 @@ void App::undoDropAircraftProfile() {
 
 void App::loadCommandList(const std::string& path, const std::string& xplaneDir) {
     commands.clear();
-    std::ifstream f(path);
+    std::ifstream f(fsPath(path));
     std::string line;
     while (std::getline(f, line)) {
         size_t end = line.find_first_of(" \t");
@@ -1244,14 +1245,14 @@ void App::commandOnce(const std::string& name) {
 }
 
 void App::loadButtonMap() {
-    std::ifstream f(store.dir + "/xplane-map.txt");
+    std::ifstream f(fsPath(store.dir + "/xplane-map.txt"));
     std::stringstream ss;
     ss << f.rdbuf();
     learner.map() = parseButtonMap(ss.str());
 }
 
 void App::saveButtonMap() {
-    std::ofstream f(store.dir + "/xplane-map.txt");
+    std::ofstream f(fsPath(store.dir + "/xplane-map.txt"));
     f << serializeButtonMap(learner.map());
 }
 

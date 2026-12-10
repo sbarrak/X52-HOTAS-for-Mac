@@ -12,9 +12,9 @@
 #include "../core/history.h"
 #include "../core/mfd.h"
 #include "../core/profile.h"
-#include "../mac/x52device.h"
-#include "../mac/simlink.h"
-#include "../mac/x52input.h"
+#include "../platform/x52device.h"
+#include "../platform/simlink.h"
+#include "../platform/x52input.h"
 #include "../plugin/store.h"
 
 namespace x52 {

@@ -1,9 +1,12 @@
 #include <dirent.h>
+#include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <sstream>
 #include "check.h"
 #include <cmath>
+#include "../src/core/sha256.h"
 #include "../src/core/axes.h"
 #include "../src/core/callouts.h"
 #include "../src/core/catalog.h"
@@ -49,6 +52,16 @@ static Action act(const std::string& text) {
 }
 
 // ---------------------------------------------------------------- profile
+
+// Setup's fingerprints of shipped files: the standard's own examples, and a length that needs a second block.
+TEST(sha256_matches_the_standard) {
+    CHECK_EQ(sha256Hex(""), std::string("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
+    CHECK_EQ(sha256Hex("abc"), std::string("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+    CHECK_EQ(sha256Hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+             std::string("248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"));
+    CHECK_EQ(sha256Hex(std::string(1000, 'a')),
+             std::string("41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"));
+}
 
 TEST(action_text_round_trips_commands_keys_and_waits) {
     Action a;
@@ -1712,6 +1725,8 @@ TEST(the_feedback_address_carries_only_the_versions) {
     CHECK(url.find("public") != std::string::npos);          // the person is told the page is public
     CHECK(url.find_first_of(" \n#&", start.size()) == std::string::npos);   // one body, nothing else added
     CHECK(feedbackUrl("a&title=x", "1 #2").find_first_of(" #&", start.size()) == std::string::npos);
+    // The Windows app passes the system's own name, so "macOS" is not put before it.
+    CHECK(feedbackUrl("2.1.0", "Windows 11 (10.0)").find("on%20Windows%2011") != std::string::npos);
 }
 
 TEST(a_new_user_starts_with_glass_cockpit) {
@@ -1726,9 +1741,9 @@ TEST(skins_are_listed_with_classic_last_even_without_files) {
     CHECK_EQ((int)none.size(), 1);
     CHECK_EQ(none[0].folder, std::string("Classic"));
     CHECK_EQ(none[0].layout, std::string("classic"));
-    mkdir("build/skins_test", 0755);
+    std::filesystem::create_directories("build/skins_test");
     auto skin = [](const std::string& folder, const std::string& text) {
-        mkdir(("build/skins_test/" + folder).c_str(), 0755);
+        std::filesystem::create_directories("build/skins_test/" + folder);
         std::ofstream("build/skins_test/" + folder + "/skin.txt") << text;
     };
     skin("Zed", "x52pro-skin 1\nname = Zed\nlayout = home\norder = 0\n");
@@ -2015,10 +2030,10 @@ TEST(a_master_switch_is_off_only_while_its_condition_is_false) {
 }
 
 TEST(x_plane_command_and_dataref_lists_can_be_loaded_and_searched) {
-    const char* tmp = getenv("TMPDIR");
-    std::string dir = std::string(tmp ? tmp : "/tmp") + "/x52catalog";
-    std::string mk = "mkdir -p '" + dir + "'";
-    CHECK(system(mk.c_str()) == 0);
+    std::string dir = (std::filesystem::temp_directory_path() / "x52catalog").string();
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    CHECK(std::filesystem::is_directory(dir));
     {
         std::ofstream c(dir + "/Commands.txt");
         c << "2 1210 Mon Nov  9 16:33:29 2026\n\nsim/flight_controls/landing_gear_toggle   Toggle landing gear\n"
@@ -2064,11 +2079,12 @@ TEST(each_light_belongs_to_its_control) {
 }
 
 TEST(aircraft_commands_and_datarefs_are_read_from_their_xlua_scripts) {
-    const char* tmp = getenv("TMPDIR");
-    std::string xp = std::string(tmp ? tmp : "/tmp") + "/x52aircraft";
-    std::string mk = "rm -rf '" + xp + "' && mkdir -p '" + xp + "/Aircraft/Laminar Research/Grumman F-14 Tomcat/plugins/xlua/scripts/sys' '" + xp +
-                     "/Aircraft/Other/Plain/plugins'";
-    CHECK(system(mk.c_str()) == 0);
+    std::string xp = (std::filesystem::temp_directory_path() / "x52aircraft").string();
+    std::error_code ec;
+    std::filesystem::remove_all(xp, ec);   // the test's own scratch folder, from an earlier run
+    std::filesystem::create_directories(xp + "/Aircraft/Laminar Research/Grumman F-14 Tomcat/plugins/xlua/scripts/sys", ec);
+    std::filesystem::create_directories(xp + "/Aircraft/Other/Plain/plugins", ec);
+    CHECK(std::filesystem::is_directory(xp + "/Aircraft/Other/Plain/plugins"));
     {
         std::ofstream f(xp + "/Aircraft/Laminar Research/Grumman F-14 Tomcat/plugins/xlua/scripts/sys/sys.lua");
         f << "X = create_command(\"laminar/f14/fltc/cs_wpn_select_switch1\", \"Weapon Select Switch 1\", handler)\n"
@@ -2092,7 +2108,8 @@ TEST(aircraft_commands_and_datarefs_are_read_from_their_xlua_scripts) {
     found = searchCatalog(cmds, "f-14", 10);                  // the aircraft's name is searchable
     CHECK_EQ(found.size(), (size_t)2);
     // DataRefTool's lists of the last run add what the scripts do not show, once per name.
-    CHECK(system(("mkdir -p '" + xp + "/Output/preferences'").c_str()) == 0);
+    std::filesystem::create_directories(xp + "/Output/preferences", ec);
+    CHECK(std::filesystem::is_directory(xp + "/Output/preferences"));
     {
         std::ofstream c(xp + "/Output/preferences/drt_last_run_commandrefs.txt");
         c << "laminar/f14/fltc/cs_wpn_select_switch1\nsome/plugin/compiled_command\n\nnot a name\n";

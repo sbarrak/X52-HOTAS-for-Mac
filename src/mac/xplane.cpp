@@ -1,4 +1,4 @@
-#include "xplane.h"
+#include "../platform/xplane.h"
 
 #include <dirent.h>
 #include <sys/stat.h>

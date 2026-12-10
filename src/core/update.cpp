@@ -1,4 +1,5 @@
 #include "update.h"
+#include "clocktime.h"
 
 #include <cstdio>
 #include <cctype>
@@ -48,14 +49,14 @@ bool acceptableUpdate(const std::string& current, const std::string& tag, const 
 bool onNewDay(std::time_t last, std::time_t now) {
     if (last == 0) return true;
     std::tm a{}, b{};
-    if (!localtime_r(&last, &a) || !localtime_r(&now, &b)) return true;
+    if (!localTime(last, a) || !localTime(now, b)) return true;
     return a.tm_year != b.tm_year || a.tm_yday != b.tm_yday;
 }
 
 std::string feedbackUrl(const std::string& app, const std::string& macos) {
     const std::string body = "What happened, or what would you like to see?\n\n\n\n"
                              "(This page is public: leave out personal information.)\n\n"
-                             "X52 Pro " + app + " on macOS " + macos + "\n";
+                             "X52 Pro " + app + " on " + (macos.rfind("Windows", 0) == 0 ? "" : "macOS ") + macos + "\n";
     std::string out = "https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/new?body=";
     for (unsigned char c : body) {
         if (std::isalnum(c) || c == '-' || c == '.' || c == '_' || c == '~') {

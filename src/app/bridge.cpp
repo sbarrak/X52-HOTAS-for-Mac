@@ -3,6 +3,7 @@
 #include "bridge.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <string>
 
 #include <cstdlib>
@@ -23,11 +24,13 @@
 #include "../core/catalog.h"
 #include "../core/docxfill.h"
 #include "../core/manual.h"
+#include "../core/paths.h"
 #include "../core/pageview.h"
 #include "../core/update.h"
 #include "../core/xpjoy.h"
-#include "../mac/setup.h"
-#include "../mac/xplane.h"
+#include "../platform/files.h"
+#include "../platform/setup.h"
+#include "../platform/xplane.h"
 #include "agent.h"
 
 using namespace x52;
@@ -61,8 +64,14 @@ SearchRoots searchRoots() {
         return {d + "/home", d + "/apps", d + "/disks"};
     }
     SearchRoots roots;
+#ifdef _WIN32
+    const wchar_t* home = _wgetenv(L"USERPROFILE");   // wide: a name such as Sérgio would not survive the code page
+    roots.home = home ? narrowUtf8(home) : "";
+    std::replace(roots.home.begin(), roots.home.end(), '\\', '/');
+#else
     const char* home = getenv("HOME");
     roots.home = home ? home : "";
+#endif
     return roots;
 }
 
@@ -187,9 +196,8 @@ const char* x52_skins(int glass_available) {
     static std::string s;
     std::vector<std::string> lines;
     // Before setup has made the folder (a first start), the app's own skins are offered.
-    struct stat st;
     std::string dir = guidesDir(setupPaths) + "/Skins";
-    if (stat(dir.c_str(), &st) != 0 && !setupPaths.resources.empty()) dir = setupPaths.resources + "/skins";
+    if (!fileExists(dir) && !setupPaths.resources.empty()) dir = setupPaths.resources + "/skins";
     for (const Skin& k : offeredSkins(listSkins(dir), glass_available != 0))
         lines.push_back(k.folder + "\t" + k.name + "\t" + k.layout + "\t" + k.appearance + "\t" + k.accent + "\t" + k.error +
                         "\t" + k.seeThrough + "\t" + k.theme);
@@ -790,13 +798,13 @@ struct FileCache {
     long long stamp = -1;
     std::string text;
     const std::string& get(const std::string& p) {
-        struct stat st;
-        long long s = stat(p.c_str(), &st) == 0 ? (long long)st.st_mtime * 1000003LL + (long long)st.st_size : -2;
+        long long ns, size, ino;
+        long long s = fileTimes(p, ns, size, ino) ? ns * 1000003LL + size : -2;
         if (p != path || s != stamp) {
             path = p;
             stamp = s;
             text.clear();
-            std::ifstream f(p);
+            std::ifstream f(fsPath(p));
             std::stringstream ss;
             ss << f.rdbuf();
             text = ss.str();
@@ -816,8 +824,7 @@ static std::string assignmentFile() {
     std::string name = controlProfileFor(miscFile.get(prefs + "/Miscellaneous.prf"), desc);
     if (!name.empty()) {
         std::string path = prefs + "/control profiles/" + name + " - Joysticks.prf";
-        struct stat st;
-        if (stat(path.c_str(), &st) == 0) return path;
+        if (fileExists(path)) return path;
     }
     return prefs + "/X-Plane Joystick Settings.prf";
 }
@@ -864,14 +871,12 @@ const char* x52_xplane_profiles(void) {
     static std::string out;
     out.clear();
     std::vector<std::string> names;
-    if (DIR* d = opendir(controlProfilesDir().c_str())) {
+    std::vector<std::string> files;
+    if (listDir(controlProfilesDir(), files)) {
         const std::string tail = " - Joysticks.prf";
-        while (dirent* e = readdir(d)) {
-            std::string n = e->d_name;
+        for (const std::string& n : files)
             if (n.size() > tail.size() && n.compare(n.size() - tail.size(), tail.size(), tail) == 0)
                 names.push_back(n.substr(0, n.size() - tail.size()));
-        }
-        closedir(d);
     }
     std::sort(names.begin(), names.end());
     std::string used = x52_assignment_source();   // the aircraft's own profile goes first
@@ -912,7 +917,7 @@ int x52_import_profile(const char* xp, const char* newName) {
         importMessage = "A profile called '" + key + "' already exists. Existing profiles are never overwritten: choose another name.";
         return -1;
     }
-    std::ifstream f(xplaneProfileFile(xp ? xp : ""));
+    std::ifstream f(fsPath(xplaneProfileFile(xp ? xp : "")));
     if (xplaneDir.empty() || !f) {
         importMessage = "X-Plane's joystick settings were not found.";
         return -1;
@@ -920,7 +925,7 @@ int x52_import_profile(const char* xp, const char* newName) {
     std::stringstream ss;
     ss << f.rdbuf();
     std::map<int, std::string> assigned = parseButtonAssignments(ss.str());
-    std::ifstream mf(agent->dir() + "/xplane-map.txt");
+    std::ifstream mf(fsPath(agent->dir() + "/xplane-map.txt"));
     std::stringstream ms;
     ms << mf.rdbuf();
     std::map<int, int> slots = completeButtonMap(parseButtonMap(ms.str()));
@@ -1032,9 +1037,8 @@ void x52_set(const char* name, int value) {
 
 int x52_used_before(const char* home, int has_preferences) {
     if (has_preferences) return 1;
-    struct stat st;
-    std::string support = std::string(home ? home : "") + "/Library/Application Support/X52Pro";
-    return stat(support.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+    std::error_code ec;
+    return std::filesystem::is_directory(fsPath(supportDir(SetupPaths{home ? home : "", ""})), ec);
 }
 
 namespace {
@@ -1130,7 +1134,7 @@ const char* x52_calibration_live(void) {
 namespace {
 std::string exportMessage;
 bool readFile(const std::string& path, std::string& out) {
-    std::ifstream f(path, std::ios::binary);
+    std::ifstream f(fsPath(path), std::ios::binary);
     if (!f) return false;
     std::stringstream ss;
     ss << f.rdbuf();
@@ -1167,7 +1171,7 @@ int x52_export_manual(const char* key, const char* templatePath, const char* ico
         exportMessage = r.error;
         return 0;
     }
-    std::ofstream o(outPath, std::ios::binary);
+    std::ofstream o(fsPath(outPath), std::ios::binary);
     o << r.bytes;
     o.close();
     if (!o) {

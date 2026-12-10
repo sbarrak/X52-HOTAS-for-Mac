@@ -8,8 +8,10 @@ Program the Saitek / Logitech X52 and X52 Pro for X-Plane 12.<br>
 A plugin and a menu bar app. Free and open source.
 
 [![Download](https://img.shields.io/badge/Download%20for%20Mac-2f6fed?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-2f6fed?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)
 
-<sub>Apple Silicon · macOS 13 or newer · X-Plane 12</sub>
+<sub>Apple Silicon · macOS 13 or newer · X-Plane 12</sub><br>
+<sub>Windows 10 or 11, 64-bit · X-Plane 12</sub>
 
 <br>
 
@@ -66,6 +68,15 @@ and ready for your aircraft from the first flight. Here are 15 things to enjoy:
 3. In the setup window, check the X-Plane 12 folder and press **Install**: plugin, aircraft profiles and guides.
 4. Restart X-Plane.
 
+### On Windows
+
+1. **[Download](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)** `X52-Pro-2.1.0-Setup.exe` and run it. It needs no administrator rights. If Windows says it protected your PC, choose **More info > Run anyway** (the program is not signed with a paid certificate).
+2. The app opens. In the setup window, check the X-Plane 12 folder and press **Install**: plugin, aircraft profiles and guides.
+3. **For the stick's screen and lights**, install [libusb-win32](https://github.com/mcuee/libusb-win32/releases) and use its **Filter Wizard** to add a filter on the X52. Windows keeps its own joystick driver, so X-Plane still sees every axis and button. Without the filter, buttons, axes and macros work, but the screen and lights stay off.
+4. Restart X-Plane.
+
+The app lives in the taskbar's notification area: click its icon to open the window, right-click it for the menu. To remove it, see [Uninstall on Windows](docs/install/uninstall-windows.txt).
+
 **Updates** (from 2.1.0): when a new version is out, press **Update and restart**. The app installs it and opens setup to update the plugin, profiles and guides. Your own profiles, and guides or skins you edited, are never overwritten.
 
 ## Fly
@@ -89,7 +100,7 @@ Each of those aircraft also has a printable map of the stick. **Open guides** in
 
 **[Read the details →](DETAILS.md)**
 
-[Manual](docs/manual/X52-Pro-Manual.docx) · [Profiles](profiles/README.md) · [Changelog](CHANGELOG.md) · [Uninstall](DETAILS.md#uninstall) · [Report a bug](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues) · [Donate](https://paypal.me/sbarrak)
+[Manual](docs/manual/X52-Pro-Manual.docx) · [Profiles](profiles/README.md) · [Changelog](CHANGELOG.md) · [Uninstall](DETAILS.md#uninstall) · [Uninstall on Windows](docs/install/uninstall-windows.txt) · [Report a bug](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues) · [Donate](https://paypal.me/sbarrak)
 
 <sub>MIT License. Not affiliated with Laminar Research, Logitech or Saitek. X-Plane is a trademark of Laminar Research; Logitech, Saitek and X52 are trademarks of Logitech International S.A.</sub>
 

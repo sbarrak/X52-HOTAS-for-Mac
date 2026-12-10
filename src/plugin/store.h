@@ -67,7 +67,7 @@ std::string describeCalibration(const std::map<int, AxisCalibration>& cal);
 // while it is enabled; the menu bar app stays quiet for as long as it is held. The
 // system drops the lock by itself if the holder crashes.
 struct StickLock {
-    int fd = -1;
+    long long fd = -1;   // the open lock file (a file descriptor, or a Windows handle)
     bool held() const { return fd >= 0; }
     bool tryHold(const std::string& dir);              // true once this process holds it
     void release();

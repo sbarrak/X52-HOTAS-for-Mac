@@ -3,11 +3,12 @@
 
 #include <algorithm>
 
+#include "../core/clocktime.h"
 #include "../core/demo.h"
-
-#include <sys/stat.h>
+#include "../core/paths.h"
 
 #include <chrono>
+#include <filesystem>
 #include <ctime>
 
 namespace x52 {
@@ -21,9 +22,9 @@ double Agent::now() const {
 }
 
 std::string Agent::chooseDir(const std::string& xplaneDir, const std::string& fallbackDir) {
-    struct stat st;
     std::string prefs = xplaneDir + "/Output/preferences";
-    if (!xplaneDir.empty() && stat(prefs.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) return prefs + "/X52Pro";
+    std::error_code ec;
+    if (!xplaneDir.empty() && std::filesystem::is_directory(fsPath(prefs), ec)) return prefs + "/X52Pro";
     return fallbackDir;
 }
 
@@ -593,16 +594,15 @@ void Agent::push(double t) {
         s.blink = false;
     }
     time_t tt = time(nullptr);
-    struct tm g, local;
-    gmtime_r(&tt, &g);
-    localtime_r(&tt, &local);
+    struct tm g;
+    gmtTime(tt, g);
     ClockTime gmt;
     gmt.hour = g.tm_hour;
     gmt.minute = g.tm_min;
     gmt.day = g.tm_mday;
     gmt.month = g.tm_mon + 1;
     gmt.year2 = g.tm_year % 100;
-    int first = clock1FromGmt(profile_, (int)(local.tm_gmtoff / 60), false, 0);   // no simulator time here
+    int first = clock1FromGmt(profile_, (int)(localOffsetSeconds(tt) / 60), false, 0);   // no simulator time here
     ClockTime c1 = shiftClock(gmt, first);
     s.clockValid = true;
     s.hour = c1.hour;

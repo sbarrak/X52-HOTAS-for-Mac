@@ -1,0 +1,45 @@
+# Uninstall X52 Pro on Windows
+
+The easy way: right-click the X52 Pro icon in the taskbar's notification area and choose Uninstall X52 Pro... It removes the plugin, the ready-made profiles and the guides, asks whether to keep your own setup, turns off Start with Windows, and finally removes the program. Windows Settings > Apps > Installed apps > X52 Pro > Uninstall removes only the program; then do steps 3 to 6 below.
+
+These steps do the same without the app. Paste a folder named below into File Explorer's address bar to open it. "X-Plane 12" stands for your X-Plane folder; if you have more than one, repeat steps 3 and 4 for each.
+
+## 1. Quit
+
+Quit X-Plane. Quit X52 Pro (right-click its icon in the notification area, Quit X52 Pro).
+
+## 2. The program
+
+Settings > Apps > Installed apps: X52 Pro > Uninstall. This also takes it out of Start with Windows.
+
+## 3. The plugin
+
+Delete the folder X-Plane 12\Resources\plugins\X52Pro
+
+## 4. The profiles
+
+Folder: X-Plane 12\Output\preferences\X52Pro
+
+To remove everything, delete the folder.
+
+To keep your own setup, keep these and delete the rest:
+- your own profiles: .x52 and .x52.deleted files that do not contain the line "standard = 1"
+- profile-choices.txt (which of your profiles each aircraft uses)
+- stick-calibration.txt
+
+## 5. The app's folders
+
+Delete the ones that exist:
+- %USERPROFILE%\Documents\X52 Pro (the guides; move anything you added there first)
+- %APPDATA%\X52Pro (apply the rule of step 4: it can hold profiles)
+- %LOCALAPPDATA%\serbar\X52Pro (downloaded updates)
+
+## 6. Settings
+
+The app's settings are in the registry, under HKEY_CURRENT_USER\Software\serbar\X52Pro. To remove them, open Registry Editor (regedit) and delete that key. Keep it if you want to keep your setup.
+
+## 7. The USB filter (only if you installed it for the screen and lights)
+
+libusb-win32's filter driver is not part of X52 Pro and uninstalling X52 Pro leaves it. To remove it from the stick, run libusb-win32's Filter Wizard, choose "Remove a device filter" and pick the X52.
+
+X-Plane's own settings, such as buttons you set to Do nothing, are not changed by installing or uninstalling. Manuals and templates you exported stay where you saved them.

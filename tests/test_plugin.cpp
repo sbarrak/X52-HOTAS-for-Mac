@@ -5,6 +5,7 @@
 #include <unistd.h>
 
 #include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <thread>
@@ -236,7 +237,7 @@ TEST(a_profile_file_with_a_mistake_is_never_overwritten) {
 }
 
 TEST(unknown_command_is_reported_not_crashed_on) {
-    unlink(aircraftFile().c_str());
+    std::remove(aircraftFile().c_str());
     gApp->loadForAircraft("Cessna_172SP");
     Binding& b = gApp->profile.edit(3, kLayerAny);
     b.press.push_back({StepKind::Command, "addon/not/loaded", 0});
@@ -1063,8 +1064,7 @@ TEST(the_stick_is_calibrated_from_the_window_and_the_calibration_is_kept_beside_
     sim().frame();
     CHECK(nearTo(d[pitch], 1.0));                        // the measured end is full travel
     // Kept in its own file and read back when the plugin starts.
-    std::ifstream f(gApp->store.dir + "/stick-calibration.txt");
-    CHECK(f.good());
+    CHECK(std::ifstream(gApp->store.dir + "/stick-calibration.txt").good());   // closed again: Windows cannot delete an open file
     gApp->calibration.clear();
     gApp->loadCalibration();
     CHECK_EQ(gApp->calibration[0x31].max, 950L);
@@ -1856,20 +1856,18 @@ TEST(plugin_shuts_down_cleanly) {
 }
 
 int main() {
-    char tmpl[] = "/tmp/x52test.XXXXXX";
-    const char* scratch = getenv("TMPDIR");
-    std::string base = scratch ? std::string(scratch) + "/x52test.XXXXXX" : tmpl;
-    std::vector<char> buf(base.begin(), base.end());
-    buf.push_back(0);
-    if (!mkdtemp(buf.data())) {
-        perror("mkdtemp");
+    // A new, empty folder for the made-up X-Plane of this run.
+    namespace fs = std::filesystem;
+    fs::path base = fs::temp_directory_path() /
+                    ("x52test." + std::to_string(std::chrono::system_clock::now().time_since_epoch().count()));
+    std::error_code ec;
+    if (!fs::create_directories(base, ec)) {
+        fprintf(stderr, "cannot make %s\n", base.string().c_str());
         return 2;
     }
-    sim().root = buf.data();
-    mkdir((sim().root + "/Output").c_str(), 0755);
-    mkdir((sim().root + "/Output/preferences").c_str(), 0755);
-    mkdir((sim().root + "/Resources").c_str(), 0755);
-    mkdir((sim().root + "/Resources/plugins").c_str(), 0755);
+    sim().root = base.string();
+    fs::create_directories(sim().root + "/Output/preferences", ec);
+    fs::create_directories(sim().root + "/Resources/plugins", ec);
     {
         std::ofstream f(sim().root + "/Resources/plugins/Commands.txt");
         f << "sim/flight_controls/landing_gear_toggle            Landing gear toggle.\n"
