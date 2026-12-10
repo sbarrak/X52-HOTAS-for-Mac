@@ -15,7 +15,7 @@ Window {
     title: "X52 Pro " + Host.version + " - " + App.skin.name
     color: systemGlass && App.skin.seeThrough !== "" ? "transparent" : Look.ground
 
-    onVisibilityChanged: { App.windowVisible = visible && visibility !== Window.Minimized; App.sightChanged() }
+    onVisibilityChanged: { App.windowVisible = window.visible && window.visibility !== Window.Minimized; App.sightChanged() }
     onActiveChanged: if (active) App.sync()
 
     Component.onCompleted: {
@@ -38,6 +38,8 @@ Window {
     Dialogs {
         id: dialogs
         onOpenSkins: skinsWindow.show()
+        onOpenCalibration: calibrationWindow.open()
     }
     SkinsWindow { id: skinsWindow }
+    CalibrationWindow { id: calibrationWindow }
 }
