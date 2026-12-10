@@ -6,6 +6,7 @@ UiButton {
     text: App.demoRunning ? "Stop" : "Demo"
     iconName: App.demoRunning ? "stop" : "play"
     implicitWidth: 76
+    capsule: true
     enabled: App.demoRunning || (App.connected && !App.pluginActive)
     onClicked: { X52.demo(App.demoRunning ? 0 : 1); App.tick() }
     tip: App.pluginActive ? "The Demo is not available while X-Plane drives the stick."

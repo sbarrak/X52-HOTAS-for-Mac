@@ -295,7 +295,7 @@ QtObject {
     }
 
     // What X-Plane makes of the datarefs of the rows opened on the Live lights, Alarms or Master page.
-    function statusKey(kind, index, which) { return kind * 1000 + index * 10 + which }
+    function statusKey(kind, index, which) { return kind * 100000 + index * 10 + which }
     function statusMap() {
         const d = {}
         if (tab === 5) {

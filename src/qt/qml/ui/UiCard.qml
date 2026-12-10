@@ -1,13 +1,14 @@
-// A group of a page (SkinCard in glass.swift): on a rounded card under its title in the glass skins and Home Base,
-// plain in the others, where a line parts the groups instead.
+// A group of a page (SkinCard in glass.swift): on a rounded card, under its title, in the glass skins and Home Base;
+// plain in the others (where UiDivider parts the groups instead). `wide`: the card takes the whole width.
 import QtQuick
 import QtQuick.Layouts
 
 ColumnLayout {
     id: card
     property string title: ""
-    property bool carded: App.skin.layout !== "classic"
-    property bool flat: App.skin.layout === "home"
+    property bool wide: true
+    property bool fill: false   // the card takes the height it is given, its content too (a list that scrolls)
+    readonly property bool carded: Look.glassPages
     default property alias content: inner.data
     spacing: 6
     Text {
@@ -20,24 +21,21 @@ ColumnLayout {
         Accessible.role: Accessible.Heading
     }
     Rectangle {
-        Layout.fillWidth: true
+        Layout.fillWidth: card.wide
+        Layout.fillHeight: card.fill
+        implicitWidth: inner.implicitWidth + (card.carded ? 28 : 0)
         implicitHeight: inner.implicitHeight + (card.carded ? 28 : 0)
         radius: 12
-        color: !card.carded ? "transparent" : card.flat ? Look.fill : Qt.rgba(Look.card.r, Look.card.g, Look.card.b, 0.72)
-        border.color: card.carded ? Look.hairline : "transparent"
+        color: !card.carded ? "transparent" : Look.flatPanels ? Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.04)
+             : Qt.rgba(Look.card.r, Look.card.g, Look.card.b, 0.72 * Look.cover)
+        border.color: card.carded ? Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.09) : "transparent"
         ColumnLayout {
             id: inner
             x: card.carded ? 14 : 0
             y: card.carded ? 14 : 0
             width: parent.width - (card.carded ? 28 : 0)
+            height: card.fill ? parent.height - (card.carded ? 28 : 0) : implicitHeight
             spacing: 8
         }
-    }
-    Rectangle {   // SkinDivider: the line between two groups where there are no cards
-        visible: !card.carded
-        Layout.fillWidth: true
-        Layout.topMargin: 4
-        height: 1
-        color: Look.hairline
     }
 }

@@ -12,6 +12,11 @@ QtObject {
     readonly property bool classic: skin.layout === "classic"
     readonly property bool workbench: skin.layout === "workbench"
     readonly property bool military: skin.military
+    // The pages' own look: cards on glass in the glass skins and Home Base (Home Base's flat), plain in the others.
+    readonly property bool glassPages: skin.layout === "glass" || skin.layout === "home"
+    readonly property bool flatPanels: skin.layout === "home"
+    // How much the window's paper covers what is behind it (1 solid): set by the window when the system draws glass.
+    property real cover: 1
 
     function pick(light, darkColour) { return dark ? darkColour : light }
 

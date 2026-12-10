@@ -8,6 +8,7 @@ AbstractButton {
     property bool prominent: false
     property bool destructive: false
     property bool small: false
+    property bool capsule: false   // the glass bar's round-ended buttons
     property string iconName: ""        // one of src/qt/icons, before the words
     property string tip: ""
     implicitHeight: small ? 20 : 24
@@ -37,10 +38,10 @@ AbstractButton {
     }
     opacity: enabled ? 1 : 0.4
     background: Rectangle {
-        radius: height / 2
+        radius: b.capsule ? height / 2 : b.small ? 5 : 6
         color: b.prominent ? (b.down ? Qt.darker(Look.accent, 1.15) : Look.accent)
-             : b.down ? Look.faint : b.hovered ? Qt.tint(Look.fill, Look.hairline) : Look.fill
-        border.color: b.visualFocus ? Look.accent : b.prominent ? "transparent" : Look.hairline
+             : b.down ? Look.faint : b.hovered ? Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.12) : Qt.rgba(Look.text.r, Look.text.g, Look.text.b, 0.08)
+        border.color: b.visualFocus ? Look.accent : b.capsule && !b.prominent ? Look.hairline : "transparent"
         border.width: b.visualFocus ? 2 : 1
     }
     ToolTip.visible: tip !== "" && hovered

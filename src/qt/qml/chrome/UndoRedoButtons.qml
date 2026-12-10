@@ -5,14 +5,14 @@ import QtQuick.Controls.Basic
 Row {
     spacing: 2
     UiButton {
-        iconName: "undo"; implicitWidth: 34
+        iconName: "undo"; implicitWidth: 34; capsule: true
         enabled: App.canUndo
         onClicked: App.undo()
         tip: App.canUndo ? "Undo the last change  (Ctrl+Z)" : App.isStandard ? "Ready-made profiles are never changed" : "Nothing to undo"
         Accessible.name: "Undo"
     }
     UiButton {
-        iconName: "redo"; implicitWidth: 34
+        iconName: "redo"; implicitWidth: 34; capsule: true
         enabled: App.canRedo
         onClicked: App.redo()
         tip: App.canRedo ? "Redo  (Ctrl+Shift+Z)" : "Nothing to redo"

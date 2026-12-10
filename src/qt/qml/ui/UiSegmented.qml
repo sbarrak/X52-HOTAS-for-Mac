@@ -13,7 +13,9 @@ FocusScope {
     property real cellWidth: 0     // every choice as wide (the Mac's FixedSegments)
     signal picked(int index)
     readonly property bool glass: App.skin.layout !== "classic"
-    implicitHeight: small ? 20 : glass ? 26 : 24
+    property bool fixed: false      // the Mac's FixedSegments: a plain strip, the chosen one filled
+    readonly property bool tinted: glass && !fixed
+    implicitHeight: small ? 20 : tinted ? 26 : 24
     implicitWidth: row.implicitWidth + 4
     activeFocusOnTab: true
     Keys.onLeftPressed: if (current > 0) picked(current - 1)
@@ -22,15 +24,15 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
-        color: Look.fill
+        radius: seg.fixed ? 6 : height / 2
+        color: seg.fixed ? Qt.rgba(Look.gray.r, Look.gray.g, Look.gray.b, 0.15) : Look.fill
         border.color: seg.activeFocus ? Look.accent : Look.hairline
         border.width: seg.activeFocus ? 2 : 1
     }
     Row {
         id: row
-        x: 2; y: 2
-        height: parent.height - 4
+        x: seg.fixed ? 0 : 2; y: seg.fixed ? 0 : 2
+        height: parent.height - (seg.fixed ? 0 : 4)
         Repeater {
             model: seg.titles
             Rectangle {
@@ -38,13 +40,15 @@ FocusScope {
                 readonly property bool on: index === seg.current
                 width: seg.fill ? (seg.width - 4) / seg.titles.length : seg.cellWidth > 0 ? seg.cellWidth : label.implicitWidth + (seg.small ? 14 : 20)
                 height: row.height
-                radius: height / 2
-                color: !on ? "transparent" : seg.glass ? Qt.rgba(Look.accent.r, Look.accent.g, Look.accent.b, 0.2) : Look.accent
+                radius: seg.fixed ? (index === 0 || index === seg.titles.length - 1 ? 6 : 0) : height / 2
+                border.color: on && seg.tinted ? Look.accent : "transparent"
+                border.width: 1.5
+                color: !on ? "transparent" : seg.tinted ? Qt.rgba(Look.accent.r, Look.accent.g, Look.accent.b, 0.2) : Look.accent
                 Text {
                     id: label
                     anchors.centerIn: parent
                     text: modelData
-                    color: !cell.on ? Look.text : seg.glass ? Look.accent : Look.onAccent
+                    color: !cell.on ? Look.text : seg.tinted ? Look.accent : Look.onAccent
                     font.pixelSize: seg.small ? Look.small : Look.body
                     font.weight: cell.on ? Font.DemiBold : Font.Normal
                 }
