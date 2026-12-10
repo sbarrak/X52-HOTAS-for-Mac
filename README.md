@@ -100,6 +100,8 @@ Each of those aircraft also has a printable map of the stick. **Open guides** in
 
 **[Read the details →](DETAILS.md)**
 
+**About the Windows version:** it has been tested only in a Windows virtual machine (Windows 11 on ARM, in Parallels on a Mac). It has not yet been tested on a PC with Windows and X-Plane installed, or with a stick connected. If you try it, please [report](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues) how it went.
+
 [Manual](docs/manual/X52-Pro-Manual.docx) · [Profiles](profiles/README.md) · [Changelog](CHANGELOG.md) · [Uninstall](DETAILS.md#uninstall) · [Uninstall on Windows](docs/install/uninstall-windows.txt) · [Report a bug](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues) · [Donate](https://paypal.me/sbarrak)
 
 <sub>MIT License. Not affiliated with Laminar Research, Logitech or Saitek. X-Plane is a trademark of Laminar Research; Logitech, Saitek and X52 are trademarks of Logitech International S.A.</sub>
