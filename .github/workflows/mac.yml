@@ -1,0 +1,21 @@
+# The Mac build: `make` on a real Apple Silicon Mac, which runs the unit tests and builds the X-Plane plugin and
+# the app. The app is built only, not opened, and nothing here touches a stick or X-Plane.
+name: Mac
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    # macOS 26: the app's glass effect needs that SDK to compile.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: make
