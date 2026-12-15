@@ -587,7 +587,8 @@ Other things to know:
   an aircraft or profile, or when a button, the mouse or the autopilot moved the value, the dial does nothing until
   you turn it to X-Plane's own value, so nothing jumps; the plugin window says where to turn it. The plugin reads the dial's steady value, so its one-step flicker
   never reaches X-Plane, and acts only while you turn it: speed-brake buttons, the mouse wheel and the auto-spoilers
-  still work in between. Set the dials to None in X-Plane's Joystick settings; if X-Plane still uses one for speed
+  still work in between. If X-Plane assigns the stick or throttle while the plugin drives them, the stick's screen blinks a warning and the **Axes**
+  tab says so, until it is fixed. Set the dials to None in X-Plane's Joystick settings; if X-Plane still uses one for speed
   brakes or zoom, the plugin leaves that job to X-Plane and its window says so. Profile keys `rotary_lower`,
   `rotary_upper` (0 nothing, 1 speed brake, 2 zoom, 3 prop, 4 mixture, 5 rudder trim, 6 aileron trim, 7 cowl flaps,
   8 carb heat), `rotary_lower_invert`, `rotary_upper_invert`, `rotary_zoom_steps` and
