@@ -77,7 +77,8 @@ def profile_text(ac, acf):
     H = holds(f)
     R = releases(f)
     # Pinkie held (layers 4-6) keeps only what differs from the mode (#242): a repeated button does nothing.
-    for mode in (1, 2, 3):
+    # Not the F-14: there the pinkie changes only the trims, and every other combat action stays with it held.
+    for mode in () if f.get("f14") else (1, 2, 3):
         for button in list(set(L.get(mode + 3, {})) | set(H.get(mode + 3, {}))):
             if all(D.get(mode, {}).get(button) == D.get(mode + 3, {}).get(button) for D in (L, H, R)):
                 for D in (L, H, R):

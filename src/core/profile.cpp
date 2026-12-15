@@ -1321,7 +1321,8 @@ bool parse(const std::string& text, Profile& out, std::string* error) {
     // Before version 14 the ready-made profiles repeated each mode's buttons with the pinkie held (#242). In them, and
     // in copies of them, a pinkie binding that is the same as its mode's goes; one that differs is kept, and so is
     // every profile made from nothing.
-    if (p.version < 14 && (p.standard || !p.basedOn.empty() || (nameSeen && p.name == "default"))) {
+    if (p.version < 14 && (p.standard || !p.basedOn.empty() || (nameSeen && p.name == "default")) &&
+        p.name != "F-14D" && p.basedOn != "aircraft-F-14D") {   // the F-14 keeps its combat jobs under the pinkie
         auto same = [&](const Binding& s) {
             if (s.layer < 4 || s.layer > 6) return false;
             const Binding* m = p.exact(s.button, s.layer - 3);

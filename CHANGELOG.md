@@ -5,8 +5,8 @@
 ### Changed
 - **Pinkie no longer repeats the normal assignments (#242).** In the ready-made profiles a button with Pinkie held has
   only what differs from its mode; a repeated job is gone and the button does nothing with Pinkie. Buttons set for any
-  mode (trigger, B, E, hats, mouse) are unchanged. In the F-14, holding Pinkie in combat now leaves only the trims and
-  the any-mode buttons. Older profiles based on a ready-made one get this when read; a Pinkie job that differs from its
+  mode (trigger, B, E, hats, mouse) are unchanged. The F-14 is left as it was: in combat Pinkie
+  changes only the trims, and every other job stays with it held. Older profiles based on a ready-made one get this when read; a Pinkie job that differs from its
   mode's is kept.
 
 ## 2.1.0

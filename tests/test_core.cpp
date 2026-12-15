@@ -3104,13 +3104,19 @@ TEST(the_ready_made_profiles_light_the_throttle_and_let_the_plugin_drive_it) {
         if (n == "aircraft-F-14D.x52") {   // hat 2 is the weapon select, in every mode: up 1, right 2, down 3, left 4
             CHECK_EQ(p.shiftModes, 2);                          // the pinkie is the shift in combat only: the trims on hat 2 with it
             CHECK(p.pinkieShift);
-            // Pinkie in Combat holds only what differs from it (#242).
+            // Pinkie changes only H2: all other Combat press/hold/release actions survive.
             for (int button = 1; button <= kMaxButton; ++button) {
-                const Binding* normal = p.exact(button, 2);
-                const Binding* shifted = p.exact(button, 5);
-                if (normal && shifted)
-                    CHECK(normal->label != shifted->label || actionToText(normal->press) != actionToText(shifted->press) ||
-                          actionToText(normal->hold) != actionToText(shifted->hold));
+                if (button == 6 || (button >= 20 && button <= 23)) continue;
+                const Binding* normal = p.find(button, 2);
+                const Binding* shifted = p.find(button, 5);
+                CHECK((normal != nullptr) == (shifted != nullptr));
+                if (normal && shifted) {
+                    CHECK_EQ(actionToText(normal->press), actionToText(shifted->press));
+                    CHECK_EQ(actionToText(normal->hold), actionToText(shifted->hold));
+                    CHECK_EQ(actionToText(normal->release), actionToText(shifted->release));
+                    CHECK_EQ(normal->label, shifted->label);
+                    CHECK_EQ(normal->holdLabel, shifted->holdLabel);
+                }
             }
             CHECK_EQ(p.exact(20, 5)->press[0].text, std::string("sim/flight_controls/pitch_trim_down"));
             CHECK_EQ(p.exact(21, 5)->press[0].text, std::string("sim/flight_controls/rudder_trim_right"));
@@ -3166,7 +3172,7 @@ TEST(the_civil_profiles_share_one_layout) {
             }
             CHECK(p.find(7, layer) == nullptr || actionToText(p.find(7, layer)->press).find("brakes_regular") == std::string::npos);
         }
-        // Pinkie + mode holds only what differs from the mode (#242): nothing is repeated.
+        // Pinkie + mode holds only what differs from the mode (#242; the F-14 is the exception): nothing is repeated.
         for (int mode = 1; mode <= 3; ++mode) {
             for (int button = 1; button <= kMaxButton; ++button) {
                 const Binding* a = p.exact(button, mode);
@@ -3255,6 +3261,8 @@ TEST(an_older_ready_made_copy_loses_the_pinkie_repeats) {
     CHECK(p.exact(5, 4) != nullptr);        // made from nothing: the user's own
     CHECK(parse("x52pro-profile 14\nbased_on = aircraft-A330\n" + lines, p, &err));
     CHECK(p.exact(5, 4) != nullptr);        // programmed since
+    CHECK(parse("x52pro-profile 13\nbased_on = aircraft-F-14D\n" + lines, p, &err));
+    CHECK(p.exact(5, 4) != nullptr);        // the F-14 keeps its jobs under the pinkie
 }
 
 TEST(an_older_profile_gets_takeoff_cruise_landing_and_the_parking_brake_on_a) {
