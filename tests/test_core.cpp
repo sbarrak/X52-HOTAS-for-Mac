@@ -1245,7 +1245,7 @@ TEST(clock_and_clutch_settings_survive_save_and_load) {
     CHECK(q.clock12h[1]);
     CHECK_EQ(q.dateFormat, 2);
     CHECK(q.com833);
-    CHECK_EQ(q.version, 13);
+    CHECK_EQ(q.version, 14);
 }
 
 TEST(out_of_range_clock_settings_are_pulled_into_range) {
@@ -1269,7 +1269,7 @@ TEST(profile_from_the_older_plugin_gains_the_wheel_bindings_once) {
     CHECK(!addWheelBindings(q));
     Profile again;
     CHECK(parse(serialize(q), again, &err));
-    CHECK_EQ(again.version, 13);
+    CHECK_EQ(again.version, 14);
 }
 
 TEST(profile_from_before_pov_1_gains_the_look_around_bindings_once) {
@@ -1284,7 +1284,7 @@ TEST(profile_from_before_pov_1_gains_the_look_around_bindings_once) {
     CHECK(!addLookBindings(q));
     Profile again;
     CHECK(parse(serialize(q), again, &err));
-    CHECK_EQ(again.version, 13);
+    CHECK_EQ(again.version, 14);
     CHECK(defaultProfile().exact(40, kLayerAny) != nullptr);
     // a current profile whose owner removed the look-around binding keeps it removed
     q.edit(40, kLayerAny).press.clear();
@@ -1306,7 +1306,7 @@ TEST(profile_from_before_the_nub_gains_the_pan_bindings_once) {
     CHECK(!addNubBindings(q));
     Profile again;
     CHECK(parse(serialize(q), again, &err));
-    CHECK_EQ(again.version, 13);
+    CHECK_EQ(again.version, 14);
     CHECK(defaultProfile().exact(kNubUp, kLayerAny) != nullptr);
 }
 
@@ -3104,19 +3104,13 @@ TEST(the_ready_made_profiles_light_the_throttle_and_let_the_plugin_drive_it) {
         if (n == "aircraft-F-14D.x52") {   // hat 2 is the weapon select, in every mode: up 1, right 2, down 3, left 4
             CHECK_EQ(p.shiftModes, 2);                          // the pinkie is the shift in combat only: the trims on hat 2 with it
             CHECK(p.pinkieShift);
-            // Pinkie changes only H2: all other Combat press/hold/release actions survive.
+            // Pinkie in Combat holds only what differs from it (#242).
             for (int button = 1; button <= kMaxButton; ++button) {
-                if (button == 6 || (button >= 20 && button <= 23)) continue;
-                const Binding* normal = p.find(button, 2);
-                const Binding* shifted = p.find(button, 5);
-                CHECK((normal != nullptr) == (shifted != nullptr));
-                if (normal && shifted) {
-                    CHECK_EQ(actionToText(normal->press), actionToText(shifted->press));
-                    CHECK_EQ(actionToText(normal->hold), actionToText(shifted->hold));
-                    CHECK_EQ(actionToText(normal->release), actionToText(shifted->release));
-                    CHECK_EQ(normal->label, shifted->label);
-                    CHECK_EQ(normal->holdLabel, shifted->holdLabel);
-                }
+                const Binding* normal = p.exact(button, 2);
+                const Binding* shifted = p.exact(button, 5);
+                if (normal && shifted)
+                    CHECK(normal->label != shifted->label || actionToText(normal->press) != actionToText(shifted->press) ||
+                          actionToText(normal->hold) != actionToText(shifted->hold));
             }
             CHECK_EQ(p.exact(20, 5)->press[0].text, std::string("sim/flight_controls/pitch_trim_down"));
             CHECK_EQ(p.exact(21, 5)->press[0].text, std::string("sim/flight_controls/rudder_trim_right"));
@@ -3172,26 +3166,15 @@ TEST(the_civil_profiles_share_one_layout) {
             }
             CHECK(p.find(7, layer) == nullptr || actionToText(p.find(7, layer)->press).find("brakes_regular") == std::string::npos);
         }
-        // Pinkie + mode: the same as the mode, except the wheel (zoom), the extra lights (hat, modes 1 and 3),
-        // and in cruise C (flight director) and the throttle hat right/left (VS).
+        // Pinkie + mode holds only what differs from the mode (#242): nothing is repeated.
         for (int mode = 1; mode <= 3; ++mode) {
             for (int button = 1; button <= kMaxButton; ++button) {
-                if (button == 6 || button == 17 || button == 18 || button == 19) continue;
-                if (button >= 24 && button <= 27) continue;
-                if (mode == 2 && button == 5) continue;
-                if (mode == 3 && (button == 13 || button == 14) && p.find(13, 3) &&
-                    actionToText(p.find(13, 3)->press).find("take_off_go_around") != std::string::npos) continue;
-                const Binding* a = p.find(button, mode);
-                const Binding* b = p.find(button, mode + 3);
-                CHECK((a != nullptr) == (b != nullptr));
-                if (a && b) {
-                    CHECK_EQ(actionToText(a->press), actionToText(b->press));
-                    CHECK_EQ(actionToText(a->hold), actionToText(b->hold));
-                    CHECK_EQ(a->label, b->label);
-                }
+                const Binding* a = p.exact(button, mode);
+                const Binding* b = p.exact(button, mode + 3);
+                if (a && b)
+                    CHECK(a->label != b->label || actionToText(a->press) != actionToText(b->press) ||
+                          actionToText(a->hold) != actionToText(b->hold));
             }
-            const Binding* zoom = p.find(17, mode + 3);
-            CHECK(zoom && actionToText(zoom->press) == "cmd:sim/general/zoom_in");
             // The hat's lights are the same in modes 1 and 3.
             for (int button = 24; button <= 27; ++button) {
                 const Binding* m1 = p.find(button, 1);
@@ -3257,6 +3240,21 @@ TEST(the_civil_buttons_behave_in_the_engine) {
     e.tick(5.5);
     e.buttonEvent(3, false, 6.0);
     CHECK_EQ(h.str(), std::string("begin:sim/flight_controls/brakes_toggle_max end:sim/flight_controls/brakes_toggle_max "));
+}
+
+TEST(an_older_ready_made_copy_loses_the_pinkie_repeats) {
+    const std::string lines = "bind 5 1 press \"FD\" cmd:sim/fd\nbind 5 4 press \"FD\" cmd:sim/fd\n"
+                              "bind 9 1 press \"On\" cmd:sim/on\nbind 9 4 press \"Other\" cmd:sim/other\n";
+    Profile p;
+    std::string err;
+    CHECK(parse("x52pro-profile 13\nbased_on = aircraft-A330\n" + lines, p, &err));
+    CHECK(p.exact(5, 1) != nullptr);
+    CHECK(p.exact(5, 4) == nullptr);        // the repeat goes
+    CHECK(p.exact(9, 4) != nullptr);        // a different action stays
+    CHECK(parse("x52pro-profile 13\nname = mine\n" + lines, p, &err));
+    CHECK(p.exact(5, 4) != nullptr);        // made from nothing: the user's own
+    CHECK(parse("x52pro-profile 14\nbased_on = aircraft-A330\n" + lines, p, &err));
+    CHECK(p.exact(5, 4) != nullptr);        // programmed since
 }
 
 TEST(an_older_profile_gets_takeoff_cruise_landing_and_the_parking_brake_on_a) {
@@ -3615,7 +3613,7 @@ TEST(dial_functions_round_trip_through_the_profile) {
     std::string text = serialize(p);
     CHECK(text.find("rotary_lower = 2\n") != std::string::npos);
     CHECK(text.find("rotary_lower_invert = 1\n") != std::string::npos);
-    CHECK(text.find("x52pro-profile 13\n") == 0);
+    CHECK(text.find("x52pro-profile 14\n") == 0);
     Profile q;
     std::string err;
     CHECK(parse(text, q, &err));

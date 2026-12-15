@@ -632,7 +632,7 @@ std::string moreText(const Trigger& t) {
 
 std::string serialize(const Profile& p) {
     std::ostringstream o;
-    o << "x52pro-profile 13\n";
+    o << "x52pro-profile 14\n";
     o << "# X52 Pro button profile. Written by the X52 Pro plugin; safe to edit by hand.\n";
     o << "name = " << cleanLabel(p.name) << "\n";
     if (p.standard) o << "# standard: a ready-made profile, never changed by the app or the plugin (changes go to a copy)\nstandard = 1\n";
@@ -1317,6 +1317,23 @@ bool parse(const std::string& text, Profile& out, std::string* error) {
         p.axes.overrideXPlane = p.axes.pluginThrottle = p.axes.sliderFlaps = true;
         p.axes.throttleInHelicopters = false;
         if (p.axes.throttle.deadzone == 5 && p.axes.throttle.expo == 0) p.axes.throttle.invert = true;   // as the X52 reports it
+    }
+    // Before version 14 the ready-made profiles repeated each mode's buttons with the pinkie held (#242). In them, and
+    // in copies of them, a pinkie binding that is the same as its mode's goes; one that differs is kept, and so is
+    // every profile made from nothing.
+    if (p.version < 14 && (p.standard || !p.basedOn.empty() || (nameSeen && p.name == "default"))) {
+        auto same = [&](const Binding& s) {
+            if (s.layer < 4 || s.layer > 6) return false;
+            const Binding* m = p.exact(s.button, s.layer - 3);
+            return m && m->label == s.label && actionToText(m->press) == actionToText(s.press) &&
+                   actionToText(m->hold) == actionToText(s.hold) && actionToText(m->release) == actionToText(s.release);
+        };
+        std::vector<std::pair<int, int>> repeats;
+        for (const Binding& b : p.bindings)
+            if (same(b)) repeats.push_back({b.button, b.layer});
+        p.bindings.erase(std::remove_if(p.bindings.begin(), p.bindings.end(), [&](const Binding& b) {
+                             return std::find(repeats.begin(), repeats.end(), std::make_pair(b.button, b.layer)) != repeats.end();
+                         }), p.bindings.end());
     }
     // A file from before the pinkie lights: with the pinkie held the lights stay as the mode has them.
     for (int m = 0; m < 3; ++m)

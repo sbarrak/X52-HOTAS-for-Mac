@@ -76,6 +76,12 @@ def profile_text(ac, acf):
     L = layout(f)
     H = holds(f)
     R = releases(f)
+    # Pinkie held (layers 4-6) keeps only what differs from the mode (#242): a repeated button does nothing.
+    for mode in (1, 2, 3):
+        for button in list(set(L.get(mode + 3, {})) | set(H.get(mode + 3, {}))):
+            if all(D.get(mode, {}).get(button) == D.get(mode + 3, {}).get(button) for D in (L, H, R)):
+                for D in (L, H, R):
+                    D.get(mode + 3, {}).pop(button, None)
     for layer in range(7):   # any, modes 1-3, modes 1-3 with the pinkie held
         name = "any" if layer == ANY else str(layer)
         for button in sorted(set(L.get(layer, {})) | set(H.get(layer, {}))):
