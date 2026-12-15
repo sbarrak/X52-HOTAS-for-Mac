@@ -227,6 +227,14 @@ void updateDevice(App& a, double now) {
     }
     if (a.testMode)
         lines = a.testLines;
+    else if (a.axisConflict && !a.engine.clutch()) {
+        if (std::fmod(now - a.axisWarnSince, 2 * App::kAxisBlinkSeconds) < App::kAxisBlinkSeconds) {
+            lines.l[0] = "X-PLANE ALSO HAS";
+            lines.l[1] = a.axisConflict == App::kConflictThrottle ? "THROTTLE"
+                       : a.axisConflict == App::kConflictStick    ? "STICK" : "THROTTLE+STICK";
+            lines.l[2] = "Use empty prof.";
+        }
+    }
     else if (now < a.bannerUntil && !a.engine.clutch()) {
         lines.l[0] = "MODE " + std::to_string(a.engine.mode());
         lines.l[1] = a.banner;
@@ -356,6 +364,7 @@ float flightLoop(float elapsed, float, int, void*) {
         if (stamp && stamp != a.loadedStamp) a.reload();   // changed outside X-Plane (menu bar app, text editor)
         if (x52::calibrationStamp(a.store.dir) != a.calibrationStamp) a.loadCalibration();   // calibrated in the app
         a.readAxisAssignments();
+        a.checkAxisConflict(now);
     }
 
     bool axisNews = false;
@@ -695,6 +704,29 @@ bool App::xplaneDrives(const LeverJob& job) const {
     for (int a : job.xpAxis)
         if (a && xplaneDrives(a)) return true;
     return false;
+}
+
+void App::checkAxisConflict(double now) {
+    bool thr = profile.axes.pluginThrottle;
+    if (thr && !profile.axes.throttleInHelicopters)
+        if (XPLMDataRef r = cachedRef("sim/aircraft2/metadata/is_helicopter")) thr = XPLMGetDatai(r) == 0;
+    int found = 0;
+    if (thr && xplaneDrives(kXpAxisThrottle)) found |= kConflictThrottle;
+    if (profile.axes.overrideXPlane &&
+        (xplaneDrives(kXpAxisPitch) || xplaneDrives(kXpAxisRoll) || xplaneDrives(kXpAxisYaw)))
+        found |= kConflictStick;
+    if (found == axisConflict) return;
+    axisConflict = found;
+    axisWarnSince = now;
+    nextDeviceUpdate = 0;
+}
+
+std::string App::axisConflictText() const {
+    if (!axisConflict) return "";
+    const char* what = axisConflict == kConflictThrottle ? "throttle"
+                     : axisConflict == kConflictStick    ? "stick" : "throttle and stick";
+    return std::string("X-Plane also has the ") + what +
+           " assigned: in its Joystick settings choose \"X52 - No assignments\".";
 }
 
 void App::resetDials() {
@@ -1093,6 +1125,7 @@ void App::followInUse() {
 
 void App::reload() {
     resetDials();
+    axisConflict = 0;   // looked at again for the new profile or aircraft
     std::string err;
     Profile p;
     std::string key = profileKey();

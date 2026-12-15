@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.1
+
+### Added
+- **A warning when X-Plane also has the stick or throttle assigned (#240).** While the plugin drives an axis that the
+  loaded X-Plane joystick profile assigns too, the stick's screen blinks *X-PLANE ALSO HAS*
+  and the **Axes** tab says which profile to choose, both until it is fixed (holding the clutch shows the usual
+  screen). Twist, roll and pitch count as the stick.
+
+### Fixed
+- **The cockpit throttle lever could flicker, and the Axes tab said that was fine (#240).** Symptom: the lever jumped
+  between two positions while engine power stayed steady. Cause: an X-Plane joystick profile with the throttle axis
+  assigned writes the lever handle, and so does the plugin; the Axes tab said assignments could stay as they are.
+  Fix: that sentence is gone and the plugin warns instead (it changes no X-Plane setting). Fixed in 2.1.1.
+
 ## 2.1.0
 
 ### Added

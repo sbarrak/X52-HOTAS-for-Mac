@@ -90,6 +90,15 @@ struct App : Host {
     double labelUntil = 0;
     std::string banner;          // the mode's name, shown on the screen after the mode dial moves
     double bannerUntil = 0;
+    // X-Plane assigns an axis the plugin drives: both then write the same control (the throttle lever flickers).
+    // While it lasts it blinks on the stick's screen (kAxisBlinkSeconds on, then as long dark) and stands on the
+    // Axes tab. Holding the clutch shows the usual screen.
+    static constexpr double kAxisBlinkSeconds = 0.5;
+    int axisConflict = 0;        // bits: kConflictThrottle, kConflictStick
+    double axisWarnSince = 0;    // when the blink started
+    static constexpr int kConflictThrottle = 1, kConflictStick = 2;
+    void checkAxisConflict(double now);
+    std::string axisConflictText() const;   // the Axes tab's line ("" without a conflict)
     int lastPressed = 0;         // most recent button pressed on the stick
     long pressSerial = 0;        // bumps on every press, so the window can follow
     std::string notice;          // one-line message for the window
