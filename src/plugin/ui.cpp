@@ -1330,12 +1330,17 @@ void drawAxesTab(const Rect& area) {
         on ? "The plugin reads the stick and gives X-Plane the result. Dead zone, curve and inversion below apply."
            : "Stick off: X-Plane reads the stick itself (its Joystick settings, including its null zone).",
         a.throttleNote.empty()
-            ? "Throttle is only taken over once it has been moved. Axis assignments in X-Plane can stay as they are."
+            ? "Throttle is only taken over once it has been moved."
             : a.throttleNote.c_str(),
     };
     for (const char* n : notes) {
         r = {area.l, rc.t, area.r, rc.t - kRow};
         text(r.l, r, fit(n, area.r - area.l), kDim);
+        rc.t -= kRow - 4;
+    }
+    if (std::string warn = a.axisConflictText(); !warn.empty()) {
+        r = {area.l, rc.t, area.r, rc.t - kRow};
+        text(r.l, r, fit(warn, area.r - area.l), kAmber);
         rc.t -= kRow - 4;
     }
     rc.t -= kGap;

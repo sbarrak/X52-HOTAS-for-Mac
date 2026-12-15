@@ -96,7 +96,7 @@ The app lives in the taskbar's notification area: click its icon to open the win
 
 - **Your aircraft is ready.** Each aircraft that comes with X-Plane 12 has a profile, and X-Plane picks it by itself.
 - **Change a button** in the app, or in X-Plane under **Plugins > X52 Pro > Program buttons...**. The mode dial and the pinkie switch give a button up to six jobs.
-- **Tell X-Plane to leave those buttons alone:** setup installs an X-Plane joystick profile with nothing assigned, "X52 - No assignments". In **Settings > Joystick**, choose it as the Active Profile (setup reminds you when it finishes). Or set only the buttons you program to *Do nothing*, and the main hat and the mouse nub to *None*.
+- **Tell X-Plane to leave those buttons alone:** setup installs an X-Plane joystick profile with nothing assigned, "X52 - No assignments". In **Settings > Joystick**, choose it as the Active Profile (setup reminds you when it finishes). Or set only the buttons you program to *Do nothing*, and the main hat, the mouse nub, the stick and the throttle to *None*. If X-Plane still has the stick or throttle while the plugin drives them, the stick's screen blinks **X-PLANE ALSO HAS** until it is changed.
 - **Switch profiles from the stick:** hold the clutch (i), push the main hat up or down, then right.
 
 ## A guide for every aircraft

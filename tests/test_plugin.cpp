@@ -1848,6 +1848,54 @@ TEST(the_plugin_shares_the_profile_in_use_and_follows_the_apps_pick) {
     CHECK_EQ(gApp->store.inUse(), std::string("default"));
 }
 
+// X-Plane assigning an axis the plugin drives (1 pitch, 2 roll, 3 yaw, 4 throttle) blinks on the stick's screen.
+static void assignedAxes(std::vector<int> a) {
+    sim().axisAssignments = a;
+    gApp->nextSlowCheck = 0;
+    gApp->nextDeviceUpdate = 0;
+    sim().frame();
+}
+
+// The screen as it looks `after` seconds into the blink.
+static std::string warnLine(int line, double after) {
+    gApp->axisWarnSince = gApp->now() - after;
+    gApp->nextDeviceUpdate = 0;
+    sim().frame();
+    return gApp->screen.l[line];
+}
+
+TEST(x_plane_assigning_a_driven_axis_blinks_on_the_screen_until_it_is_changed) {
+    freshDials();
+    gApp->profile.axes.overrideXPlane = gApp->profile.axes.pluginThrottle = true;
+    assignedAxes({});
+    CHECK(gApp->axisConflictText().empty());
+    assignedAxes({2, 1, 3, 4});
+    CHECK(warnLine(0, 0.0) == "X-PLANE ALSO HAS");
+    CHECK(warnLine(1, 0.0) == "THROTTLE+STICK");
+    CHECK(warnLine(2, 0.0) == "Use empty prof.");
+    CHECK(!gApp->axisConflictText().empty());
+    CHECK(warnLine(0, 0.7).empty());                       // the dark half of the blink
+    CHECK(warnLine(0, 60.2) == "X-PLANE ALSO HAS");        // still there a minute later
+    assignedAxes({0, 0, 0, 4});
+    CHECK(warnLine(1, 0.0) == "THROTTLE");
+    assignedAxes({});
+    CHECK(warnLine(0, 0.0) != "X-PLANE ALSO HAS");
+    CHECK(!warnLine(0, 0.7).empty());                      // no conflict, no blink
+    CHECK(gApp->axisConflictText().empty());
+}
+
+TEST(an_axis_the_plugin_leaves_to_x_plane_is_no_conflict) {
+    freshDials();
+    gApp->profile.axes.overrideXPlane = gApp->profile.axes.pluginThrottle = false;
+    assignedAxes({2, 1, 3, 4});
+    CHECK(gApp->axisConflictText().empty());
+    gApp->profile.axes.overrideXPlane = true;
+    assignedAxes({0, 0, 3});
+    CHECK(warnLine(1, 0.0) == "STICK");
+    assignedAxes({});
+    gApp->profile.axes = AxisSettings();
+}
+
 TEST(plugin_shuts_down_cleanly) {
     XPluginDisable();
     XPluginStop();
