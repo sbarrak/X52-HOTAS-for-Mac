@@ -7,7 +7,7 @@ features, so all aircraft follow the same idea:
   Mode 2  Cruise    (autopilot modes and values; all the weapons for the fighters: "Combat")
   Mode 3  Landing   (flaps, speedbrake, reversers on D, autobrake, gear, approach, trim on the wheel)
 
-The pinkie switch is wheel brakes, except in F-14 Combat: it changes H2 to trim and leaves all other controls unchanged.
+The pinkie switch is wheel brakes, except in F-14 Combat: it changes H2 to trim (the written profile drops every repeated pinkie job, #242).
 Buttons marked ANY do the same thing in all three modes. The parking brake is a hold on A (tap: gear or
 landing light). The autopilot is one on/off button (B) in every mode. The Fire button drops bombs in the F-4 (the F-14 has no bombs: Fire fires its selected weapon); the F-14 trigger selects the Gun while held (the weapon comes back when let go) and Fire fires the selected weapon, the F-4 trigger is the guns.
 The gear is on A in takeoff and landing only: in cruise there is no gear button.

@@ -99,20 +99,7 @@ bind 27 2 press "Free camera" cmd:sim/view/free_camera
 bind 3 3 press "Tow release" cmd:sim/flight_controls/glider_all_release
 bind 17 3 press "Trim nose down" cmd:sim/flight_controls/pitch_trim_down
 bind 18 3 press "Trim nose up" cmd:sim/flight_controls/pitch_trim_up
-bind 3 4 press "Tow release" cmd:sim/flight_controls/glider_all_release
-bind 9 4 press "Battery on" cmd:sim/electrical/battery_1_on ; cmd:sim/electrical/battery_2_on
-bind 10 4 press "Battery off" cmd:sim/electrical/battery_1_off ; cmd:sim/electrical/battery_2_off
-bind 11 4 press "Avionics on" cmd:sim/systems/avionics_on
-bind 12 4 press "Avionics off" cmd:sim/systems/avionics_off
-bind 17 4 press "Zoom in" cmd:sim/general/zoom_in
-bind 18 4 press "Zoom out" cmd:sim/general/zoom_out
-bind 3 5 press "Tow release" cmd:sim/flight_controls/glider_all_release
 bind 17 5 press "Zoom in" cmd:sim/general/zoom_in
 bind 18 5 press "Zoom out" cmd:sim/general/zoom_out
-bind 24 5 press "Cockpit view" cmd:sim/view/3d_cockpit_cmnd_look
-bind 25 5 press "Circle view" cmd:sim/view/circle
-bind 26 5 press "Chase view" cmd:sim/view/chase
-bind 27 5 press "Free camera" cmd:sim/view/free_camera
-bind 3 6 press "Tow release" cmd:sim/flight_controls/glider_all_release
 bind 17 6 press "Zoom in" cmd:sim/general/zoom_in
 bind 18 6 press "Zoom out" cmd:sim/general/zoom_out
