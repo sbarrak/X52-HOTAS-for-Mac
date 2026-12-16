@@ -125,29 +125,7 @@ bind 19 3 press "Take-off trim" cmd:sim/flight_controls/pitch_trim_takeoff
 bind 24 3 press "Landing lights" cmd:sim/lights/landing_lights_toggle
 bind 26 3 press "Strobes" cmd:sim/lights/strobe_lights_toggle
 bind 27 3 press "Nav lights" cmd:sim/lights/nav_lights_toggle
-bind 3 4 hold "Parking brake" cmd:sim/flight_controls/brakes_toggle_max
-bind 7 4 press "Beacon" cmd:sim/lights/beacon_lights_toggle
-bind 9 4 press "Battery on" cmd:sim/electrical/battery_1_on ; cmd:sim/electrical/battery_2_on
-bind 10 4 press "Battery off" cmd:sim/electrical/battery_1_off ; cmd:sim/electrical/battery_2_off
-bind 13 4 press "Tailwheel lock" cmd:sim/flight_controls/tail_wheel_lock_toggle
-bind 17 4 press "Zoom in" cmd:sim/general/zoom_in
-bind 18 4 press "Zoom out" cmd:sim/general/zoom_out
-bind 24 4 press "Landing lights" cmd:sim/lights/landing_lights_toggle
-bind 26 4 press "Strobes" cmd:sim/lights/strobe_lights_toggle
-bind 27 4 press "Nav lights" cmd:sim/lights/nav_lights_toggle
-bind 3 5 hold "Parking brake" cmd:sim/flight_controls/brakes_toggle_max
-bind 7 5 press "Carb heat" cmd:sim/engines/carb_heat_toggle
-bind 9 5 press "Fuel tank left" cmd:sim/fuel/fuel_tank_selector_lft_one
-bind 10 5 press "Fuel tank right" cmd:sim/fuel/fuel_tank_selector_rgt_one
 bind 17 5 press "Zoom in" cmd:sim/general/zoom_in
 bind 18 5 press "Zoom out" cmd:sim/general/zoom_out
-bind 24 5 press "Cockpit view" cmd:sim/view/3d_cockpit_cmnd_look
-bind 25 5 press "Circle view" cmd:sim/view/circle
-bind 26 5 press "Chase view" cmd:sim/view/chase
-bind 27 5 press "Free camera" cmd:sim/view/free_camera
-bind 3 6 hold "Parking brake" cmd:sim/flight_controls/brakes_toggle_max
 bind 17 6 press "Zoom in" cmd:sim/general/zoom_in
 bind 18 6 press "Zoom out" cmd:sim/general/zoom_out
-bind 24 6 press "Landing lights" cmd:sim/lights/landing_lights_toggle
-bind 26 6 press "Strobes" cmd:sim/lights/strobe_lights_toggle
-bind 27 6 press "Nav lights" cmd:sim/lights/nav_lights_toggle

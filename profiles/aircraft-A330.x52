@@ -156,52 +156,16 @@ bind 26 3 press "Strobe sel up" cmd:laminar/A333/toggle_switch/strobe_pos_up
 bind 26 3 hold "Strobe sel down" cmd:laminar/A333/toggle_switch/strobe_pos_dn
 bind 27 3 press "Nav & logo up" cmd:laminar/A333/toggle_switch/nav_light_pos_up
 bind 27 3 hold "Nav & logo down" cmd:laminar/A333/toggle_switch/nav_light_pos_dn
-bind 3 4 press "Gear up/down" cmd:sim/flight_controls/landing_gear_toggle
-bind 3 4 hold "Parking brake" cmd:sim/flight_controls/brakes_toggle_max
-bind 5 4 press "Flight director" cmd:sim/autopilot/fdir_command_bars_toggle
-bind 7 4 press "Beacon" cmd:sim/lights/beacon_lights_toggle
-bind 9 4 press "Battery on" cmd:sim/electrical/battery_1_on ; cmd:sim/electrical/battery_2_on
-bind 10 4 press "Battery off" cmd:sim/electrical/battery_1_off ; cmd:sim/electrical/battery_2_off
-bind 13 4 press "APU start" cmd:laminar/A333/buttons/APU_start
-bind 14 4 press "APU master on/off" cmd:laminar/A333/buttons/APU_master
-bind 17 4 press "Zoom in" cmd:sim/general/zoom_in
-bind 18 4 press "Zoom out" cmd:sim/general/zoom_out
 bind 24 4 press "Runway turnoff" cmd:sim/lights/generic_01_light_tog
 bind 25 4 press "Wing lights" cmd:sim/lights/generic_02_light_tog
-bind 26 4 press "Strobe sel up" cmd:laminar/A333/toggle_switch/strobe_pos_up
-bind 26 4 hold "Strobe sel down" cmd:laminar/A333/toggle_switch/strobe_pos_dn
-bind 27 4 press "Nav & logo up" cmd:laminar/A333/toggle_switch/nav_light_pos_up
-bind 27 4 hold "Nav & logo down" cmd:laminar/A333/toggle_switch/nav_light_pos_dn
-bind 3 5 hold "Parking brake" cmd:sim/flight_controls/brakes_toggle_max
 bind 5 5 press "Flight director" cmd:sim/autopilot/fdir_command_bars_toggle
-bind 7 5 press "AP wing leveler" cmd:sim/autopilot/return_to_level
-bind 9 5 press "AP HDG" cmd:sim/autopilot/heading
-bind 10 5 press "AP NAV" cmd:sim/autopilot/NAV
-bind 11 5 press "AP ALT hold" cmd:sim/autopilot/altitude_hold
-bind 12 5 press "AP VS" cmd:sim/autopilot/vertical_speed
-bind 13 5 press "Autothrottle" cmd:laminar/A333/autopilot/a_thr_toggle
-bind 14 5 press "AP level change" cmd:sim/autopilot/level_change
 bind 17 5 press "Zoom in" cmd:sim/general/zoom_in
 bind 18 5 press "Zoom out" cmd:sim/general/zoom_out
-bind 24 5 press "ALT select +" cmd:sim/autopilot/altitude_up
 bind 25 5 press "VS +" cmd:sim/autopilot/vertical_speed_up
-bind 26 5 press "ALT select -" cmd:sim/autopilot/altitude_down
 bind 27 5 press "VS -" cmd:sim/autopilot/vertical_speed_down
-bind 3 6 press "Gear up/down" cmd:sim/flight_controls/landing_gear_toggle
-bind 3 6 hold "Parking brake" cmd:sim/flight_controls/brakes_toggle_max
-bind 5 6 press "AP approach" cmd:sim/autopilot/approach
-bind 7 6 press "Reverse (hold)" cmd:sim/engines/thrust_reverse_hold
-bind 9 6 press "Autobrake up" cmd:sim/flight_controls/brakes_up_auto
-bind 10 6 press "Autobrake down" cmd:sim/flight_controls/brakes_dn_auto
-bind 11 6 press "Spoilers arm" cmd:sim/flight_controls/speed_brakes_arm_toggle
-bind 12 6 press "Spoilers retract" cmd:sim/flight_controls/speed_brakes_up_all
 bind 13 6 press "Probe heat ON" save:laminar/A333/buttons/window_probe_ice ; restoreif:laminar/A333/buttons/window_probe_ice=0,0.5,laminar/A333/buttons/probe_window_heat_toggle
 bind 14 6 press "Probe heat AUTO" save:laminar/A333/buttons/window_probe_ice ; restoreif:laminar/A333/buttons/window_probe_ice=0.5,1,laminar/A333/buttons/probe_window_heat_toggle
 bind 17 6 press "Zoom in" cmd:sim/general/zoom_in
 bind 18 6 press "Zoom out" cmd:sim/general/zoom_out
 bind 24 6 press "Runway turnoff" cmd:sim/lights/generic_01_light_tog
 bind 25 6 press "Wing lights" cmd:sim/lights/generic_02_light_tog
-bind 26 6 press "Strobe sel up" cmd:laminar/A333/toggle_switch/strobe_pos_up
-bind 26 6 hold "Strobe sel down" cmd:laminar/A333/toggle_switch/strobe_pos_dn
-bind 27 6 press "Nav & logo up" cmd:laminar/A333/toggle_switch/nav_light_pos_up
-bind 27 6 hold "Nav & logo down" cmd:laminar/A333/toggle_switch/nav_light_pos_dn
