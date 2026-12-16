@@ -9,6 +9,9 @@
   screen). Twist, roll and pitch count as the stick.
 
 ### Changed
+- **Button maps laid out under their pictures (#244).** The throttle table is under the throttle and the joystick
+  table under the joystick, the Pinkie page has the pictures too, the "Pinkie: Shift" row is gone, and the Pinkie
+  tables match the profiles (a dash where nothing is repeated).
 - **Pinkie no longer repeats the normal assignments (#242).** In the ready-made profiles a button with Pinkie held has
   only what differs from its mode; a repeated job is gone and the button does nothing with Pinkie. Buttons set for any
   mode (trigger, B, E, hats, mouse) are unchanged. The F-14 is left as it was: in combat Pinkie
