@@ -1,5 +1,6 @@
 ; The Windows installer (Inno Setup 6.3 or later). Built by tools/win_package.sh in the Windows CI:
-;   ISCC /DVersion=2.1.0 /DSourceX64=<x64 app> /DSourceArm64=<ARM64 app> /DResources=<resources> /DOutDir=<folder>
+;   ISCC /DVersion=2.1.0 /DSourceX64=<x64 app> /DSourceArm64=<ARM64 app> /DResources=<resources>
+;        /DDriver=<libusb-win32 x64 files> /DOutDir=<folder>
 ;        installer\X52Pro.iss
 ; It holds the app built for x64 and for ARM64 and installs the one that matches the PC (Windows 11 on ARM gets the
 ; ARM64 one). The resources, the X-Plane plugin among them, are the same for both: X-Plane for Windows is x64 only.
@@ -19,6 +20,9 @@
 #endif
 #ifndef Resources
   #error Give the resources folder: /DResources=...
+#endif
+#ifndef Driver
+  #error Give the libusb-win32 driver folder: /DDriver=...
 #endif
 #ifndef OutDir
   #define OutDir "."
@@ -61,7 +65,14 @@ LicenseFile=..\LICENSE
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[Tasks]
+; Off by default: it asks for administrator rights and has not been tried with a real stick yet. Not offered on
+; Windows 11 on ARM (the x64 plugin cannot load libusb-win32's ARM library there), nor in a quiet update.
+Name: "driver"; Description: "Install the screen and lights driver (libusb-win32, asks for administrator rights)"; Flags: unchecked; Check: DriverStepWanted
+
 [Files]
+Source: "{#Driver}\*"; DestDir: "{app}\driver"; Flags: ignoreversion
+Source: "driver\install-driver.ps1"; DestDir: "{app}\driver"; Flags: ignoreversion
 Source: "{#SourceX64}\*"; DestDir: "{app}"; Check: not IsArm64; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceArm64}\*"; DestDir: "{app}"; Check: IsArm64; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Resources}\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -81,13 +92,33 @@ Type: filesandordirs; Name: "{app}\styles"
 Type: filesandordirs; Name: "{app}\tls"
 Type: filesandordirs; Name: "{app}\qmltooling"
 
+[UninstallDelete]
+; The driver step's log. The driver files in Windows and the filter on the stick stay: the shortcut "Remove the
+; driver filter from the stick" takes the filter off, and other programs may use libusb0.
+Type: filesandordirs; Name: "{app}\driver"
+
 [Icons]
 Name: "{autoprograms}\X52 Pro"; Filename: "{app}\X52Pro.exe"
+Name: "{autoprograms}\X52 Pro screen and lights driver\Install the driver"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\driver\install-driver.ps1"" -Pause"; Check: DriverStepWanted
+Name: "{autoprograms}\X52 Pro screen and lights driver\Remove the driver filter from the stick"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\driver\install-driver.ps1"" -Remove -Pause"; Check: DriverStepWanted
 
 [Registry]
 ; "Start with Windows" is set by the app; uninstalling takes it away, so Windows does not look for a missing program.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "X52 Pro"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
+; The script asks for administrator rights itself, shows what it does and takes the filter off again if Windows
+; does not accept the stick. Its log is {app}\driver\install-driver.log.
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\driver\install-driver.ps1"" -Pause"; \
+  Description: "Install the screen and lights driver"; Tasks: driver; Flags: waituntilterminated
 ; Also after a quiet update by the app's updater: the new version opens where the old one was.
 Filename: "{app}\X52Pro.exe"; Description: "Open X52 Pro"; Flags: nowait postinstall
+
+[Code]
+function DriverStepWanted: Boolean;
+begin
+  Result := not IsArm64;
+end;

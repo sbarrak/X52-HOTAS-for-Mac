@@ -70,23 +70,21 @@ and ready for your aircraft from the first flight. Here are 15 things to enjoy:
 
 ### On Windows
 
-1. **[Download](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)** `X52-Pro-2.1.0-Setup.exe` and run it. The same installer serves Intel and AMD PCs and Windows 11 on ARM (Snapdragon), where it installs the app built for ARM. It needs no administrator rights. If Windows says it protected your PC, choose **More info > Run anyway** (the program is not signed with a paid certificate).
+1. **[Download](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)** `X52-Pro-2.1.0-Setup.exe` and run it. The same installer serves Intel and AMD PCs and Windows 11 on ARM (Snapdragon), where it installs the app built for ARM. The app needs no administrator rights. If Windows says it protected your PC, choose **More info > Run anyway** (the program is not signed with a paid certificate).
 2. The app opens. In the setup window, check the X-Plane 12 folder and press **Install**: plugin, aircraft profiles and guides.
-3. **Optional, for the stick's screen and lights:** read the warning below first. Buttons, axes and macros work without this step; only the screen and lights stay off.
+3. **Optional, for the stick's screen and lights:** tick **Install the screen and lights driver** on the installer's last page and read the note below first. Buttons, axes and macros work without it; only the screen and lights stay off.
 4. Restart X-Plane.
 
 > [!WARNING]
-> **The screen and lights step has not been tested with a real stick.** One Windows 10 user [reports](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/235) that with the filter added, Windows no longer recognised the stick. The cause is not known yet.
+> **The screen and lights step has not been tried with a real stick on Windows yet.** One Windows 10 user [reported](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/235) that after adding libusb-win32's filter by hand, Windows no longer recognised the stick. The cause was that the filter was registered but its driver file, `libusb0.sys`, was missing. The installer's step copies the files first, adds the filter to the X52 only, and takes it off again if Windows does not accept the stick.
 >
-> **To try it anyway:**
-> 1. From the latest [libusb-win32 release](https://github.com/mcuee/libusb-win32/releases), download `libusb-win32-devel-filter-<version>.exe` and run it.
-> 2. In its **Filter Wizard**, choose **Install a device filter** and pick only the X52 (its ID starts with `vid:06a3`).
-> 3. Do **not** use **Install all class filters**, which puts the filter on many other devices too.
-> 4. Do **not** use **Zadig**, from the same download page: it replaces the joystick driver, so X-Plane loses every axis and button.
+> **What the step does:** it asks Windows for administrator rights, copies libusb-win32 1.4.0.2 (`libusb0.sys` and `libusb0.dll`) into Windows, adds the filter to the X52, and writes `install-driver.log` in the app's `driver` folder. Afterwards, unplug the stick and plug it in again. It is off unless you tick it, and quiet updates never run it. Tell us how it went in [issue #235](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/235).
 >
-> **To undo it:** open the Filter Wizard again, choose **Remove a device filter**, pick the X52, then unplug the stick and plug it back in. If Windows still does not recognise it, right-click it in **Device Manager**, choose **Uninstall device** and plug it in again.
+> **Do not** add the filter by hand with libusb-win32's own tools (the zip's `install-filter` or its Filter Wizard) and do not use **Install all class filters**: the zip's tool adds the filter without its driver file, and class filters touch many other devices. Do **not** use **Zadig**: it replaces the joystick driver, so X-Plane loses every axis and button.
 >
-> On Windows 11 on ARM, do not expect the screen and lights to work in X-Plane: libusb-win32 installs only its ARM library there, which the x64 plugin cannot load.
+> **To undo it:** Start menu > **X52 Pro screen and lights driver > Remove the driver filter from the stick**, then unplug the stick and plug it back in. If Windows still does not recognise it, right-click it in **Device Manager**, choose **Uninstall device** and plug it in again.
+>
+> On Windows 11 on ARM, do not expect the screen and lights to work in X-Plane: libusb-win32 installs only its ARM library there, which the x64 plugin cannot load. The step is not offered there.
 
 The app lives in the taskbar's notification area: click its icon to open the window, right-click it for the menu. To remove it, see [Uninstall on Windows](docs/install/uninstall-windows.txt).
 

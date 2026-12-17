@@ -96,6 +96,7 @@ jobs:
           update: true
           install: >-
             make
+            unzip
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-binutils
             mingw-w64-x86_64-zlib
@@ -113,10 +114,21 @@ jobs:
         shell: pwsh
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: libusb-win32 driver files
+        run: sh tools/win_package.sh driver build/driver
+      - name: The driver step script parses, and the driver's signature
+        shell: pwsh
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/installer/driver/install-driver.ps1", [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          # Only reported: whether Windows 10 will load libusb0.sys depends on this signature.
+          Get-AuthenticodeSignature build/driver/libusb0.sys | Format-List Status, StatusMessage, SignerCertificate
+          Get-AuthenticodeSignature build/driver/install-filter.exe | Format-List Status, SignerCertificate
       - name: Make the installer
         run: |
           sh tools/win_package.sh resources bin/win/X52Pro/win_x64/X52Pro.xpl build/resources
-          sh tools/win_package.sh installer build/app-x64 build/app-arm64 build/resources build/installer
+          sh tools/win_package.sh installer build/app-x64 build/app-arm64 build/resources build/driver build/installer
       - uses: actions/upload-artifact@v4
         with:
           name: X52Pro-windows-installer

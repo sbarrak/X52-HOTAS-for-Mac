@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.2
+
+### Added
+- **The Windows installer can install the screen and lights driver (#247).** An optional, unticked step on the
+  installer's last page (not offered on Windows 11 on ARM, never run by a quiet update). It asks for administrator
+  rights, copies libusb-win32 1.4.0.2 into Windows, adds the filter to the X52 only and takes it off again if Windows
+  does not accept the stick. Start menu entries run it again or remove the filter. Not tried with a real stick yet.
+
+### Fixed
+- **The stick vanished from Windows after adding the libusb-win32 filter by hand (#235).** Symptom: after adding the
+  filter with libusb-win32's own `install-filter-win.exe`, Windows and the app no longer recognised the X52 (error
+  "driver failed to load"). Cause: that tool registers the filter but does not copy `libusb0.sys` and `libusb0.dll`
+  into Windows, so the filter pointed at a file that did not exist. Fix: the installer's driver step (#247) copies the
+  files first, and the README says not to use the zip's tool. Running the new step also repairs a stick left in
+  that state. Fixed in 2.1.2.
+
 ## 2.1.1
 
 ### Added
