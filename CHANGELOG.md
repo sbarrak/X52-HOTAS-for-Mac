@@ -1,6 +1,9 @@
 # Changelog
 
-## 2.1.2
+## 2.1.2 (Windows only)
+
+The Mac app stays at 2.1.1. This release has the Windows installer only and is not marked as GitHub's latest
+release, so the Mac app's update check does not offer it.
 
 ### Added
 - **The Windows installer can install the screen and lights driver (#247).** An optional, unticked step on the
