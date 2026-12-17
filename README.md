@@ -8,7 +8,7 @@ Program the Saitek / Logitech X52 and X52 Pro for X-Plane 12.<br>
 A plugin and a menu bar app. Free and open source.
 
 [![Download](https://img.shields.io/badge/Download%20for%20Mac-2f6fed?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)
-[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-2f6fed?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-2f6fed?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/tag/v2.1.2)
 
 <sub>Apple Silicon · macOS 13 or newer · X-Plane 12</sub><br>
 <sub>Windows 10 or 11, 64-bit (Intel and AMD), or Windows 11 on ARM · X-Plane 12</sub>
@@ -70,7 +70,7 @@ and ready for your aircraft from the first flight. Here are 15 things to enjoy:
 
 ### On Windows
 
-1. **[Download](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)** `X52-Pro-2.1.0-Setup.exe` and run it. The same installer serves Intel and AMD PCs and Windows 11 on ARM (Snapdragon), where it installs the app built for ARM. The app needs no administrator rights. If Windows says it protected your PC, choose **More info > Run anyway** (the program is not signed with a paid certificate).
+1. **[Download](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/tag/v2.1.2)** `X52-Pro-2.1.2-Setup.exe` and run it. The same installer serves Intel and AMD PCs and Windows 11 on ARM (Snapdragon), where it installs the app built for ARM. The app needs no administrator rights. If Windows says it protected your PC, choose **More info > Run anyway** (the program is not signed with a paid certificate).
 2. The app opens. In the setup window, check the X-Plane 12 folder and press **Install**: plugin, aircraft profiles and guides.
 3. **Optional, for the stick's screen and lights:** tick **Install the screen and lights driver** on the installer's last page and read the note below first. Buttons, axes and macros work without it; only the screen and lights stay off.
 4. Restart X-Plane.
