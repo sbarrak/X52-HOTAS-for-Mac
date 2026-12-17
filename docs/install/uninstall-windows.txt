@@ -40,6 +40,6 @@ The app's settings are in the registry, under HKEY_CURRENT_USER\Software\serbar\
 
 ## 7. The USB filter (only if you installed it for the screen and lights)
 
-libusb-win32's filter driver is not part of X52 Pro and uninstalling X52 Pro leaves it. To remove it from the stick, run libusb-win32's Filter Wizard, choose "Remove a device filter" and pick the X52.
+libusb-win32's filter driver stays after X52 Pro is removed. Before step 2, take it off the stick with Start menu > X52 Pro screen and lights driver > Remove the driver filter from the stick, then unplug the stick and plug it in again. If you already removed the program, run libusb-win32's Filter Wizard, choose "Remove a device filter" and pick the X52. The files libusb0.sys (Windows\System32\drivers) and libusb0.dll (Windows\System32) can stay: other programs may use them.
 
 X-Plane's own settings, such as buttons you set to Do nothing, are not changed by installing or uninstalling. Manuals and templates you exported stay where you saved them.

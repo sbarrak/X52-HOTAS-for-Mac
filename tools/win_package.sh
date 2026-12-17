@@ -6,7 +6,11 @@
 #   sh tools/win_package.sh resources <Windows plugin .xpl> <resources folder>
 #       What the app installs (the plugin, ready-made profiles, guides, skins), as the Mac app carries them in its
 #       bundle. The same for both machines: the plugin is always x64, as X-Plane for Windows is.
-#   sh tools/win_package.sh installer <x64 pack> <arm64 pack> <resources folder> <out folder>
+#   sh tools/win_package.sh driver <driver folder>
+#       libusb-win32's x64 driver files for the installer's optional screen-and-lights step: libusb0.sys,
+#       libusb0.dll, the console filter tool and the licences. Fetched from the project's release by version and
+#       checked against its SHA-256 (the files are not kept in this repository). Needs curl, unzip, sha256sum.
+#   sh tools/win_package.sh installer <x64 pack> <arm64 pack> <resources folder> <driver folder> <out folder>
 #       One installer holding both packs; it installs the one that matches the PC (installer/X52Pro.iss).
 set -eu
 mode=$1
@@ -31,6 +35,11 @@ copy_runtime() {
         [ $added = 1 ] || break
     done
 }
+
+# The libusb-win32 release the driver step carries. To move to another, change the version and the SHA-256 that
+# GitHub shows for the release's libusb-win32-bin-<version>.zip, and look at the signature report in the CI log.
+LIBUSB_VERSION=1.4.0.2
+LIBUSB_SHA256=00004c92cdb99be36e17fb2377165eb97e63b48ba895bfc04a642ea9c3e26d94
 
 case $mode in
 app)
@@ -62,17 +71,43 @@ resources)
     cp templates/X52-Manual-Template.docx "$res/"
     cp -R templates/light-icons "$res/light-icons"
     ;;
+driver)
+    dest=$1
+    tmp=$(mktemp -d)
+    zip=$tmp/libusb-win32-bin-$LIBUSB_VERSION.zip
+    curl -fsSL -o "$zip" \
+        "https://github.com/mcuee/libusb-win32/releases/download/release_$LIBUSB_VERSION/libusb-win32-bin-$LIBUSB_VERSION.zip"
+    echo "$LIBUSB_SHA256  $zip" | sha256sum -c - || { echo "libusb-win32 $LIBUSB_VERSION does not match its SHA-256" >&2; exit 1; }
+    unzip -q "$zip" -d "$tmp/x"
+    rm -rf "$dest" && mkdir -p "$dest"
+    # The x64 files, wherever the zip keeps its amd64 folder.
+    for f in libusb0.sys libusb0.dll install-filter.exe; do
+        src=$(find "$tmp/x" -ipath '*amd64*' -iname "$f" | head -n 1)
+        [ -n "$src" ] || { echo "No $f for amd64 in libusb-win32 $LIBUSB_VERSION" >&2; find "$tmp/x" | head -80 >&2; exit 1; }
+        cp "$src" "$dest/$f"
+    done
+    for f in COPYING_LGPL.txt COPYING_GPL.txt AUTHORS.txt; do
+        src=$(find "$tmp/x" -iname "$f" | head -n 1)
+        [ -n "$src" ] && cp "$src" "$dest/$f"
+    done
+    [ -f "$dest/COPYING_LGPL.txt" ] || { echo "The libusb-win32 licence is missing from the zip" >&2; exit 1; }
+    rm -rf "$tmp"
+    echo "libusb-win32 $LIBUSB_VERSION in $dest:"
+    ls -l "$dest"
+    ;;
 installer)
     x64=$1
     arm64=$2
     res=$3
-    out=$4
+    driver=$4
+    out=$5
     version=$(tr -d ' \r\n' < VERSION)
     mkdir -p "$out"
     for p in "$x64" "$arm64"; do
         [ -f "$p/X52Pro.exe" ] || { echo "No X52Pro.exe in $p" >&2; exit 1; }
     done
     [ -f "$res/X52Pro.xpl" ] || { echo "No plugin in $res" >&2; exit 1; }
+    [ -f "$driver/libusb0.sys" ] || { echo "No libusb-win32 driver in $driver (run the driver step first)" >&2; exit 1; }
     iscc=""
     for c in "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/c/Program Files/Inno Setup 6/ISCC.exe"; do
         [ -f "$c" ] && iscc=$c
@@ -81,11 +116,12 @@ installer)
     # MSYS2 would turn the /Q and /D switches into paths: leave every argument as written, with Windows paths.
     MSYS2_ARG_CONV_EXCL='*' "$iscc" /Q "/DVersion=$version" "/DSourceX64=$(cygpath -w "$PWD/$x64")" \
         "/DSourceArm64=$(cygpath -w "$PWD/$arm64")" "/DResources=$(cygpath -w "$PWD/$res")" \
+        "/DDriver=$(cygpath -w "$PWD/$driver")" \
         "/DOutDir=$(cygpath -w "$PWD/$out")" "$(cygpath -w "$PWD/installer/X52Pro.iss")"
     ls -la "$out"
     ;;
 *)
-    echo "usage: win_package.sh app|resources|installer ..." >&2
+    echo "usage: win_package.sh app|resources|driver|installer ..." >&2
     exit 1
     ;;
 esac
