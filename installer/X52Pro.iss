@@ -66,7 +66,7 @@ LicenseFile=..\LICENSE
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-; Off by default: it asks for administrator rights and has not been tried with a real stick yet. Not offered on
+; Off by default: it asks for administrator rights and has been tried on one Windows 10 stick. Not offered on
 ; Windows 11 on ARM (the x64 plugin cannot load libusb-win32's ARM library there), nor in a quiet update.
 Name: "driver"; Description: "Install the screen and lights driver (libusb-win32, asks for administrator rights)"; Flags: unchecked; Check: DriverStepWanted
 
