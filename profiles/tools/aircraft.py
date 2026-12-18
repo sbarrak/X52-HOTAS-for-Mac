@@ -947,13 +947,13 @@ def axes(f):
     at the aircraft's detents, in every aircraft that has flaps (slider pushed away = flaps deployed)."""
     # X-Plane's own axis assignment did not reach the controls (seen live in the Citation X: the stick and the
     # throttle moved in X-Plane's joystick values, the yoke and throttle stayed at 0), so the plugin drives the
-    # stick and twist everywhere and the throttle (in the helicopters the handle only, so the governor keeps working).
+    # stick and twist everywhere and the throttle (in the helicopters the lever is the collective, the slider the throttle).
     if f["kind"] == "fighter":
         dial_i, dial_e = (1 if f["speedbrake"] else 0), 2
     else:
         c = CIVIL[f["name"]]
         dial_i, dial_e = DIAL_USE[c.get("dial_i")], DIAL_USE[c.get("dial_e", "zoom")]
-    # In a helicopter the lever is the throttle handle, as in X-Plane's own axis list (the plugin writes the handle only,
+    # In a helicopter the lever is the collective and the slider the throttle handle (the plugin writes the handle only,
     # so the governor keeps working); the profile is the whole set of controls, so X-Plane's own joystick settings can
     # stay empty (#257).
     return ["axis_override = 1", "throttle_plugin = 1", "throttle_helicopters = 1",

@@ -4,14 +4,15 @@
 
 ### Fixed
 - **The helicopters could not be flown from the X52 alone (#257).** Symptom: with the "X52 - No assignments" profile
-  active in X-Plane, the Robinson R22 and the Sikorsky S-76C did not react to the throttle lever, and the maps printed
-  "Throttle: X-Plane" and "Collective: X-Plane", which told the pilot nothing about the X52. Cause: the helicopters'
-  profiles left the lever to X-Plane (`throttle_plugin = 0`), which had nothing assigned. Fix: in a helicopter the
-  plugin now writes the lever as the throttle handle (`throttle_helicopters = 1`), the same value X-Plane's own
-  throttle axis writes. Only the handle is written (the engine's throttle is not overridden), so the governor and the
-  rotor model keep working. The common profile does the same for helicopters without a profile of their own. A new
-  dial job, **Throttle**, is also available for aircraft whose lever does something else. Profile files older than this
-  version get the change when read, unless the pilot changed those axes.
+  active in X-Plane, the Robinson R22 and the Sikorsky S-76C had no collective and no throttle on the X52: the lever
+  did nothing useful and the collective stayed at its lowest. The maps printed "Throttle: X-Plane" and "Collective:
+  X-Plane", which told the pilot nothing about the X52. Cause: the helicopters' profiles left the lever to X-Plane
+  (`throttle_plugin = 0`), which had nothing assigned, and nothing else was the throttle. Fix: in a helicopter the lever
+  is the collective (the plugin writes X-Plane's prop handle, `throttle_helicopters = 1`) and the slider on the throttle
+  is the throttle (only the throttle handle is written, not the engine's throttle, so the governor and the rotor model
+  keep working). The common profile does the same for helicopters without a profile of their own. A new dial job,
+  **Throttle**, is also available. Profile files older than this version get the change when read, unless the pilot
+  changed those axes.
 - **No ready-made profile could start the engines (#257).** Symptom: apart from the Aerolite, L-5 and PA-18, an
   aircraft's engines could only be started with the mouse. Fix: **Pinkie + D** starts the engines (X-Plane's
   auto-start; held, it shuts them down) in every aircraft with an engine; in the F-4 and F-14, where the pinkie is

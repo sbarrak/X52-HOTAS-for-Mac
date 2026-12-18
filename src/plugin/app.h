@@ -188,6 +188,9 @@ public:
     std::string throttleNote;              // what the window says about it ("" when the lever drives)
     double flapWritten = -1;               // the flap handle the slider last set (-1: not since the aircraft loaded)
     void applySliderFlaps();
+    void applySliderThrottle();            // helicopters: the slider is the throttle handle
+    bool sliderIsHelicopterThrottle();
+    double sliderThrottleWritten = -9;
     // The throttle's dials (speed brake in steps, zoom), driven from their steady values. The speed brake is written
     // only when the dial reaches another step and only after it moved since resetDials(); zoom steps go from where the
     // dial was when it was first seen after resetDials(). A job X-Plane drives itself (its own axis assignment) is

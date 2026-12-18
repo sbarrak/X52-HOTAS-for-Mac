@@ -28,7 +28,7 @@ ScrollView {
                 UiCheck { text: "The plugin drives the throttle (engine power and the cockpit levers)"
                           checked: page.get("throttle_plugin") !== 0; onToggled: App.set("throttle_plugin", checked ? 1 : 0)
                           tip: "Engine power and the cockpit levers follow the X52 lever whatever X-Plane's own axis assignment is. The stick and twist stay X-Plane's." }
-                InfoButton { topic: "the throttle"; info: "In a helicopter the lever is the throttle handle (the governor keeps working). The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls." }
+                InfoButton { topic: "the throttle"; info: "In a helicopter the lever is the collective and the slider is the throttle (the governor keeps working). The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls." }
             }
         }
         UiCard {
