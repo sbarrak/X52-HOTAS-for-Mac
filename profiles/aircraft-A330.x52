@@ -28,6 +28,7 @@ date_format = 0
 com_833 = 0
 axis_override = 1
 throttle_plugin = 1
+throttle_helicopters = 1
 axis_roll = 5 0 0
 axis_pitch = 5 0 0
 axis_yaw = 5 0 0
@@ -156,6 +157,8 @@ bind 26 3 press "Strobe sel up" cmd:laminar/A333/toggle_switch/strobe_pos_up
 bind 26 3 hold "Strobe sel down" cmd:laminar/A333/toggle_switch/strobe_pos_dn
 bind 27 3 press "Nav & logo up" cmd:laminar/A333/toggle_switch/nav_light_pos_up
 bind 27 3 hold "Nav & logo down" cmd:laminar/A333/toggle_switch/nav_light_pos_dn
+bind 7 4 press "Auto-start engines" cmd:sim/operation/auto_start
+bind 7 4 hold "Shut down engines" cmd:sim/starters/shut_down
 bind 24 4 press "Runway turnoff" cmd:sim/lights/generic_01_light_tog
 bind 25 4 press "Wing lights" cmd:sim/lights/generic_02_light_tog
 bind 5 5 press "Flight director" cmd:sim/autopilot/fdir_command_bars_toggle

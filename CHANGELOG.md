@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.1.4
+
+### Fixed
+- **The helicopters could not be flown from the X52 alone (#257).** Symptom: with the "X52 - No assignments" profile
+  active in X-Plane, the Robinson R22 and the Sikorsky S-76C had no collective and no engine throttle: the throttle
+  lever did nothing and no dial controlled the engine. The maps printed "Collective: X-Plane" and "Throttle:
+  X-Plane", which told the pilot nothing about the X52. Cause: the helicopters' profiles left the lever to X-Plane
+  (`throttle_plugin = 0`) and the dials had no throttle job. Fix: in a helicopter the lever is the collective (the
+  plugin writes X-Plane's prop handle, `throttle_helicopters = 1`) and the lower dial (i) is the engine throttle (a
+  new dial job, **Throttle**, `rotary_lower = 9`). The common profile does the same for helicopters without a
+  profile of their own (set a dial to Throttle for the engine). Profile files older than this version get the
+  change when read, unless the pilot changed those axes.
+- **No ready-made profile could start the engines (#257).** Symptom: apart from the Aerolite, L-5 and PA-18, an
+  aircraft's engines could only be started with the mouse. Fix: **Pinkie + D** starts the engines (X-Plane's
+  auto-start; held, it shuts them down) in every aircraft with an engine; in the F-4 and F-14, where the pinkie is
+  the wheel brakes, D held in Takeoff starts them and D held in Landing shuts them down. A button the pilot
+  programmed is never replaced. Fixed in 2.1.4.
+
+### Changed
+- The button maps, the manual and the in-app help say what the lever and the dials do instead of "X-Plane".
+
 ## 2.1.3 (Windows only)
 
 The Mac app stays at 2.1.1. This release has the Windows installer only and is not marked as GitHub's latest

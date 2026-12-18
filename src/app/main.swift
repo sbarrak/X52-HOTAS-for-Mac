@@ -2958,7 +2958,7 @@ struct AxesTab: View {
             HStack(spacing: 6) {
                 Toggle("The plugin drives the throttle (engine power and the cockpit levers)", isOn: Binding(get: { m.get("throttle_plugin") != 0 }, set: { m.set("throttle_plugin", $0 ? 1 : 0) }))
                     .help("Engine power and the cockpit levers follow the X52 lever whatever X-Plane's own axis assignment is. The stick and twist stay X-Plane's.")
-                InfoButton(topic: "the throttle", text: "The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls.")
+                InfoButton(topic: "the throttle", text: "In a helicopter the lever is the collective and a dial (Throttle) is the engine throttle. The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls.")
             }
             }
             .skinCard()
@@ -3009,7 +3009,7 @@ struct AxesTab: View {
             }
             HelpLine(topic: "the dial jobs", short: "Set a dial used here to None in X-Plane's Joystick settings.", long: "The lower dial (i) and the E dial can set the speed brake in four steps (Armed, Retracted, Half, Full) or zoom the view. The plugin only acts while you turn the dial, so buttons, the mouse and the auto-spoilers still work. Set the dial to None in X-Plane's Joystick settings if X-Plane uses it too.")
             if m.advanced {
-                HelpLine(topic: "smooth dial jobs", short: "Smooth jobs", long: "Smooth jobs (prop, mixture, trims, cowl flaps, carb heat) cover the game's range for this aircraft (From/To narrow it). The plugin waits until you turn the dial to X-Plane's own value, so nothing jumps.")
+                HelpLine(topic: "smooth dial jobs", short: "Smooth jobs", long: "Smooth jobs (prop, mixture, trims, cowl flaps, carb heat, throttle) cover the game's range for this aircraft (From/To narrow it). The plugin waits until you turn the dial to X-Plane's own value, so nothing jumps.")
             }
             if m.advanced { DialSteadyRow(m: m, title: "Slider", key: "slider", usage: 0x36) }
             HStack(spacing: 16) {

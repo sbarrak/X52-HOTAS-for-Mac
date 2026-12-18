@@ -632,7 +632,7 @@ std::string moreText(const Trigger& t) {
 
 std::string serialize(const Profile& p) {
     std::ostringstream o;
-    o << "x52pro-profile 14\n";
+    o << "x52pro-profile 15\n";
     o << "# X52 Pro button profile. Written by the X52 Pro plugin; safe to edit by hand.\n";
     o << "name = " << cleanLabel(p.name) << "\n";
     if (p.standard) o << "# standard: a ready-made profile, never changed by the app or the plugin (changes go to a copy)\nstandard = 1\n";
@@ -665,7 +665,7 @@ std::string serialize(const Profile& p) {
     o << "axis_override = " << (p.axes.overrideXPlane ? 1 : 0) << "\n";
     o << "# axis_override = 1: the plugin drives the stick and twist. throttle_plugin = 1: it drives the throttle (engine power and levers)\n";
     o << "throttle_plugin = " << (p.axes.pluginThrottle ? 1 : 0) << "\n";
-    o << "# throttle_helicopters = 0: in a helicopter the lever (the collective there) is left to X-Plane\n";
+    o << "# throttle_helicopters = 1: in a helicopter the lever is the collective (the engine throttle is a dial's job); 0: left to X-Plane\n";
     o << "throttle_helicopters = " << (p.axes.throttleInHelicopters ? 1 : 0) << "\n";
     o << "# axis_<name> = dead zone %, expo %, inverted (1/0)\n";
     for (int u : {0x30, 0x31, 0x35, 0x32}) {
@@ -1335,6 +1335,44 @@ bool parse(const std::string& text, Profile& out, std::string* error) {
         p.bindings.erase(std::remove_if(p.bindings.begin(), p.bindings.end(), [&](const Binding& b) {
                              return std::find(repeats.begin(), repeats.end(), std::make_pair(b.button, b.layer)) != repeats.end();
                          }), p.bindings.end());
+    }
+    // Before version 15 (#257) the helicopters' lever was left to X-Plane, so with an empty X-Plane joystick profile nothing
+    // flew them: now it is the collective, a dial is the engine throttle, and every aircraft can start its engines from
+    // the stick (Auto-start on the pinkie + D, or on a long press of D in the fighters). Only the ready-made profiles and
+    // their untouched copies change; a button the pilot programmed is never replaced.
+    if (p.version < 15 && (p.standard || !p.basedOn.empty() || (nameSeen && p.name == "default"))) {
+        auto isName = [&](const char* n) {
+            std::string a = n, b = std::string("aircraft-") + n;
+            return p.name == a || p.basedOn == a || p.basedOn == b;
+        };
+        bool heli = isName("Robinson R22 Beta II") || isName("Robinson R22 Beta II_mariner") || isName("S-76C");
+        if (heli && !p.axes.pluginThrottle && p.axes.lowerUse == DialUse::None) {
+            p.axes.pluginThrottle = true;
+            p.axes.throttleInHelicopters = true;
+            p.axes.lowerUse = DialUse::Throttle;
+        }
+        bool common = (nameSeen && p.name == "default") || p.basedOn == "default";
+        if (common && p.axes.pluginThrottle && !p.axes.throttleInHelicopters) p.axes.throttleInHelicopters = true;
+        bool fighter = isName("F-4") || isName("F-14D");
+        auto startStop = [&](int button, int layer, bool press, const char* label, const char* cmd) {
+            Binding& b = p.edit(button, layer);
+            if (press) {
+                if (!b.press.empty()) return;
+                b.label = label;
+                b.press = {{StepKind::Command, cmd, 0}};
+            } else {
+                if (!b.hold.empty()) return;
+                b.holdLabel = label;
+                b.hold = {{StepKind::Command, cmd, 0}};
+            }
+        };
+        if (fighter) {   // D: tap keeps its light; a long press in Takeoff starts the engines, in Landing stops them
+            startStop(7, 1, false, "Auto-start engines", "sim/operation/auto_start");
+            startStop(7, 3, false, "Shut down engines", "sim/starters/shut_down");
+        } else if (!isName("ASK21") && (p.exact(7, 4) == nullptr || p.exact(7, 4)->empty())) {   // pinkie + D in Takeoff (a glider has no engine)
+            startStop(7, 4, true, "Auto-start engines", "sim/operation/auto_start");
+            startStop(7, 4, false, "Shut down engines", "sim/starters/shut_down");
+        }
     }
     // A file from before the pinkie lights: with the pinkie held the lights stay as the mode has them.
     for (int m = 0; m < 3; ++m)

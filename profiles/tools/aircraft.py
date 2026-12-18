@@ -277,11 +277,12 @@ CIVIL = {
                                   "Probe heat knob +", "Probe heat knob -")),
     # No electric fuel pump (nor in the PA-18, L-5 and Aerolite: fuel_pumps=False); X-Plane's trim does nothing
     # in the R22 (its only trim handle freezes the cyclic), so hat 2 stays empty (hat_trim=False).
-    "Robinson R22 Beta II": dict(lights=_lights(drop=("right", "beacon")), park=None, dial_e="carb",
+    "Robinson R22 Beta II": dict(lights=_lights(drop=("right", "beacon")), park=None, dial_i="throttle", dial_e="carb",
                                  fuel_pumps=False, hat_trim=False),
     # X-Plane's pitch trim does nothing in the S-76 (tested with the stick, #125): hat 2 up/down stay empty.
     "Sikorsky S-76C": dict(lights=_lights(up=_landing_group(2, 3), x_right=_tog("Search light", "generic_01_light_tog")),
-                           park="sim/flight_controls/brakes_toggle_max", avionics=True, hat_pitch=False),
+                           park="sim/flight_controls/brakes_toggle_max", avionics=True, hat_pitch=False,
+                           dial_i="throttle"),
     # A glider: no lights, no parking brake; the airbrake handle is the speed brake.
     "Schleicher ASK 21": dict(lights={}, park=None, avionics=True, dial_i="speedbrake"),
 }
@@ -291,7 +292,7 @@ GENERIC = dict(name="Any aircraft", kind="airliner", gear=True, flaps=True, ap=T
                speedbrake=True)
 CIVIL["Any aircraft"] = dict(lights=_lights(), park="sim/flight_controls/brakes_toggle_max", avionics=True)
 
-DIAL_USE = {None: 0, "speedbrake": 1, "zoom": 2, "prop": 3, "mixture": 4, "rudder": 5, "carb": 8}
+DIAL_USE = {None: 0, "speedbrake": 1, "zoom": 2, "prop": 3, "mixture": 4, "rudder": 5, "carb": 8, "throttle": 9}
 
 DEFAULTS = dict(engines=1, gear=False, flaps=False, ap=False, at=False, mixture=False, prop=False, carb=False,
                 tailwheel=False, rev=False, speedbrake=False, apu=False, autobrake=False, caution=False,
@@ -568,6 +569,9 @@ def civil(f):
             if airliner:
                 L[5][THAT_R] = ("VS +", S("autopilot/vertical_speed_up"))
                 L[5][THAT_L] = ("VS -", S("autopilot/vertical_speed_down"))
+    if k != "glider":   # engines, on every aircraft that has them: X-Plane's own auto-start, and its shut down (#257)
+        L[4][D] = ("Auto-start engines", S("operation/auto_start"))
+        H[4][D] = ("Shut down engines", S("starters/shut_down"))
     if airliner:   # TOGA took T3 in landing: the pitot heat that was there is on the pinkie
         on, off, lon, loff = c.get("pitot", ("sim/ice/pitot_heat0_on", "sim/ice/pitot_heat0_off",
                                              "Pitot heat on", "Pitot heat off"))
@@ -897,7 +901,11 @@ def holds(f):
     A: the parking brake, in every mode (its tap is the gear or the landing light)."""
     if f["kind"] != "fighter":
         return civil(f)[1]
-    return {m: {A: ("Parking brake", S("flight_controls/brakes_toggle_max"))} for m in ((1, 2, 3, 5) if f.get("f14") else (1, 2, 3))}
+    h = {m: {A: ("Parking brake", S("flight_controls/brakes_toggle_max"))} for m in ((1, 2, 3, 5) if f.get("f14") else (1, 2, 3))}
+    # D held: the engines (the pinkie is the wheel brakes here, so no pinkie shift as in the civil aircraft).
+    h[1][D] = ("Auto-start engines", S("operation/auto_start"))
+    h[3][D] = ("Shut down engines", S("starters/shut_down"))
+    return h
 
 
 # ---------------------------------------------------------------- lights, alarms, screen
@@ -940,13 +948,15 @@ def axes(f):
     at the aircraft's detents, in every aircraft that has flaps (slider pushed away = flaps deployed)."""
     # X-Plane's own axis assignment did not reach the controls (seen live in the Citation X: the stick and the
     # throttle moved in X-Plane's joystick values, the yoke and throttle stayed at 0), so the plugin drives the
-    # stick and twist everywhere, and the throttle in every aircraft but the helicopters (their lever is the collective).
+    # stick and twist everywhere and the throttle (in the helicopters the lever is the collective, a dial the throttle).
     if f["kind"] == "fighter":
         dial_i, dial_e = (1 if f["speedbrake"] else 0), 2
     else:
         c = CIVIL[f["name"]]
         dial_i, dial_e = DIAL_USE[c.get("dial_i")], DIAL_USE[c.get("dial_e", "zoom")]
-    return ["axis_override = 1", "throttle_plugin = %d" % (0 if f["kind"] == "heli" else 1),
+    # In a helicopter the lever is the collective (the plugin writes X-Plane's prop handle) and a dial the engine
+    # throttle; the profile is the whole set of controls, so X-Plane's own joystick settings can stay empty (#257).
+    return ["axis_override = 1", "throttle_plugin = 1", "throttle_helicopters = 1",
             "axis_roll = 5 0 0", "axis_pitch = 5 0 0", "axis_yaw = 5 0 0", "axis_throttle = 5 0 1",
             "slider_flaps = %d" % (1 if f["flaps"] else 0),
             # Invert flaps off: the X52 slider pushed away from you deploys the flaps, towards you retracts them

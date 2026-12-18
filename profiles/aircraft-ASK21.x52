@@ -28,6 +28,7 @@ date_format = 0
 com_833 = 0
 axis_override = 1
 throttle_plugin = 1
+throttle_helicopters = 1
 axis_roll = 5 0 0
 axis_pitch = 5 0 0
 axis_yaw = 5 0 0
