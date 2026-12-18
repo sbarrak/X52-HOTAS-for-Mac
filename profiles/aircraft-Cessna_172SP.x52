@@ -28,6 +28,7 @@ date_format = 0
 com_833 = 0
 axis_override = 1
 throttle_plugin = 1
+throttle_helicopters = 1
 axis_roll = 5 0 0
 axis_pitch = 5 0 0
 axis_yaw = 5 0 0
@@ -140,6 +141,8 @@ bind 24 3 press "Landing lights" cmd:sim/lights/landing_lights_toggle
 bind 25 3 press "Taxi light" cmd:sim/lights/taxi_lights_toggle
 bind 26 3 press "Strobes" cmd:sim/lights/strobe_lights_toggle
 bind 27 3 press "Nav lights" cmd:sim/lights/nav_lights_toggle
+bind 7 4 press "Auto-start engines" cmd:sim/operation/auto_start
+bind 7 4 hold "Shut down engines" cmd:sim/starters/shut_down
 bind 5 5 press "Flight director" cmd:sim/autopilot/fdir_toggle
 bind 17 5 press "Zoom in" cmd:sim/general/zoom_in
 bind 18 5 press "Zoom out" cmd:sim/general/zoom_out

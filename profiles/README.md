@@ -48,6 +48,7 @@ aircraft does not have it, the button is left empty rather than given something 
 |---|---|---|
 | Throttle hat | extra lights where the aircraft has them: up runway turnoff (or search light), right wing / ice light, down recognition, left logo | airliners: right / left = VS + / - |
 | C | | flight director |
+| D | engines: tap = auto-start, hold = shut down (not in the glider; fighters: D held in Takeoff starts, in Landing shuts down) | |
 | T3 | airliners: pitot heat (landing) | |
 
 - **The dials** do the same in every mode. The lower dial (i, by the clutch) is the prop (RV-10, Baron, King Air,
@@ -82,13 +83,13 @@ live in the Citation X: X-Plane saw the stick and throttle move, but the yoke an
 - Stick and twist (`axis_override = 1`, 5 % dead zone) in every aircraft.
 - Throttle (`throttle_plugin = 1`): engine power and the cockpit levers follow the X52 lever, set the way the
   X52 reports it (`axis_throttle = 5 0 1`: inverted, 5 % dead zone), taken over once it has moved. The
-  helicopters leave the lever to X-Plane (`throttle_plugin = 0`): there it is the collective.
+  helicopters use it as the collective (`throttle_helicopters = 1`: the plugin writes X-Plane's prop handle) and the slider on the throttle is their throttle (only the throttle handle is written, so the governor and the rotor model keep working), so X-Plane's own joystick settings can stay empty.
 - `default.x52` (any aircraft without its own profile) has the same axes. As it also serves other helicopters, it
-  has `throttle_helicopters = 0`: in an aircraft X-Plane marks as a helicopter the lever is not driven.
+  drives the lever as the collective and the slider as the throttle in an aircraft X-Plane marks as a helicopter.
 - The slider is the flaps (above). If X-Plane also uses the slider for something, set it to None in X-Plane's
   Joystick settings. **The dials** (see the table above): the speed brake goes in four steps (Armed,
   Retracted, Half, Full; `rotary_<lower|upper> = 1`), zoom is `2` (`rotary_zoom_steps = 96`: zoom steps per full
-  turn), and the smooth levers (prop, mixture, rudder and aileron trim, cowl flaps, carb heat: `3` to `8`) cover the
+  turn), and the smooth levers (prop, mixture, rudder and aileron trim, cowl flaps, carb heat, throttle: `3` to `9`) cover the
   part of the game's range set by `rotary_<lower|upper>_range` (the mixture `5 100`). Set both dials to None in X-Plane's
   Joystick settings. **POV 1** (the main hat on top of the stick) looks around in every mode (buttons 40 to 43, X-Plane's rotate-view commands: the same as the Q, E, R and F keys); set that hat to None in X-Plane's Joystick settings, and hold the clutch to use it as the profile picker instead. The **mouse nub** on the throttle pans the view in every mode (X-Plane's pan commands, the same as the arrow keys; pushed all the way, the fast pan, the same as Shift + arrow keys; buttons 44 to 51).
 

@@ -42,10 +42,10 @@ rule a == 0.5 amber green sim/flightmodel2/engines/thrust_reverser_deploy_ratio
 # master <screen|lights> [not] <op> <number> <dataref> [and|or [not] <op> <number> <dataref>]
 #   the screen (or every light) is on only while this is true, e.g. avionics power. No master line: always on.
 # Flight axes (#220), as in the aircraft profiles: the plugin drives the stick and twist and the throttle, and the slider
-# sets the flaps. throttle_helicopters = 0: in a helicopter the lever (the collective there) is left to X-Plane.
+# sets the flaps. throttle_helicopters = 1: in a helicopter the lever is the collective and the slider the throttle (the governor keeps working).
 axis_override = 1
 throttle_plugin = 1
-throttle_helicopters = 0
+throttle_helicopters = 1
 axis_roll = 5 0 0
 axis_pitch = 5 0 0
 axis_yaw = 5 0 0
@@ -129,6 +129,8 @@ bind 25 3 press "Taxi light" cmd:sim/lights/taxi_lights_toggle
 bind 26 3 press "Strobes" cmd:sim/lights/strobe_lights_toggle
 bind 27 3 press "Nav lights" cmd:sim/lights/nav_lights_toggle
 bind 5 5 press "Flight director" cmd:sim/autopilot/fdir_toggle
+bind 7 4 press "Auto-start engines" cmd:sim/operation/auto_start
+bind 7 4 hold "Shut down engines" cmd:sim/starters/shut_down
 bind 17 5 press "Zoom in" cmd:sim/general/zoom_in
 bind 18 5 press "Zoom out" cmd:sim/general/zoom_out
 bind 17 6 press "Zoom in" cmd:sim/general/zoom_in

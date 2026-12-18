@@ -28,6 +28,7 @@ date_format = 0
 com_833 = 0
 axis_override = 1
 throttle_plugin = 1
+throttle_helicopters = 1
 axis_roll = 5 0 0
 axis_pitch = 5 0 0
 axis_yaw = 5 0 0
@@ -108,6 +109,7 @@ bind 51 any press "Pan left fast" cmd:sim/general/left_fast
 bind 3 1 press "Gear up/down" cmd:sim/flight_controls/landing_gear_toggle
 bind 3 1 hold "Parking brake" cmd:sim/flight_controls/brakes_toggle_max
 bind 7 1 press "Landing lights" cmd:sim/lights/landing_lights_toggle
+bind 7 1 hold "Auto-start engines" cmd:sim/operation/auto_start
 bind 8 1 press "Strobes" cmd:sim/lights/strobe_lights_toggle
 bind 9 1 press "Battery on" cmd:sim/electrical/battery_1_on
 bind 10 1 press "Battery off" cmd:sim/electrical/battery_1_off
@@ -142,6 +144,7 @@ bind 27 2 press "Chase view" cmd:sim/view/chase
 bind 3 3 press "Gear up/down" cmd:sim/flight_controls/landing_gear_toggle
 bind 3 3 hold "Parking brake" cmd:sim/flight_controls/brakes_toggle_max
 bind 7 3 press "Speedbrake" cmd:sim/flight_controls/speed_brakes_toggle
+bind 7 3 hold "Shut down engines" cmd:sim/starters/shut_down
 bind 8 3 press "Tail hook" cmd:sim/flight_controls/tailhook_toggle
 bind 9 3 press "Landing lt on" cmd:sim/lights/landing_lights_on
 bind 10 3 press "Landing lt off" cmd:sim/lights/landing_lights_off

@@ -745,9 +745,9 @@ TEST(the_window_cycles_a_dials_job_and_saves_it) {
     sim().frame();
     CHECK(gApp->profile.axes.lowerUse == DialUse::Zoom);
     CHECK(has(slurp(gApp->store.pathFor(gApp->profileKey())), "rotary_lower = 2"));
-    const char* next[] = {"Zoom", "Prop", "Mixture", "Rudder trim", "Aileron trim", "Cowl flaps", "Carb heat"};
-    for (int i = 0; i < 7; ++i) {                           // every job in turn...
-        CHECK(sim().clickText(next[i], 0, true));
+    const char* next[] = {"Zoom", "Prop", "Mixture", "Rudder trim", "Aileron trim", "Cowl flaps", "Carb heat", "Throttle"};
+    for (int i = 0; i < 8; ++i) {                           // every job in turn...
+        CHECK(sim().clickText(next[i], i == 7 ? 1 : 0, true));   // "Throttle" is also the lever's row: the dial's is the second
         sim().frame();
         CHECK_EQ((int)gApp->profile.axes.lowerUse, (i + 3) % kDialUseCount);
     }
@@ -915,9 +915,21 @@ TEST(a_profile_can_leave_a_helicopters_lever_to_x_plane) {
     d[heli] = 1.0;                              // back in a helicopter: handed back
     sim().frame();
     CHECK_EQ((int)d[ovr], 0);
-    gApp->profile.axes.throttleInHelicopters = true;   // a profile that drives it there too
+    const char* coll = "sim/cockpit2/engine/actuators/prop_ratio";
+    const char* handle = "sim/cockpit2/engine/actuators/throttle_ratio";
+    d[coll] = 0.0;
+    d[handle] = 0.0;
+    gApp->profile.axes.throttleInHelicopters = true;   // a profile that drives it there too: the lever is the collective (#257)
+    gApp->input.pushAxis({0x01, 0x32, 255, 0, 255});
     sim().frame();
-    CHECK_EQ((int)d[ovr], 1);
+    CHECK_EQ((int)d[ovr], 0);                   // the engine's throttle is not overridden: the governor keeps working
+    CHECK(nearTo(d[std::string(coll) + "[0]"], 1.0));   // the lever is the collective
+    gApp->input.pushAxis({0x01, 0x36, 0, 0, 255});       // the slider is the throttle handle: nothing until it moves
+    sim().frame();
+    gApp->input.pushAxis({0x01, 0x36, 255, 0, 255});
+    sim().frame();
+    CHECK(nearTo(d[std::string(handle) + "[0]"], 1.0));
+    CHECK_EQ((int)d[ovr], 0);
     d[heli] = 0.0;
     gApp->profile.axes = AxisSettings();
     sim().frame();
@@ -1230,7 +1242,7 @@ TEST(a_profile_from_the_older_plugin_gets_the_wheel_bindings) {
     }
     gApp->reload();
     CHECK(has(slurp(defaultFile()), "cmd:x52pro/mfd_select"));
-    CHECK(has(slurp(defaultFile()), "x52pro-profile 14"));
+    CHECK(has(slurp(defaultFile()), "x52pro-profile 15"));
     CHECK(has(slurp(defaultFile()), std::string("cmd:") + kGear));
 }
 

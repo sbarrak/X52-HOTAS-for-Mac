@@ -224,6 +224,7 @@ const LeverJob kLevers[] = {
      "sim/aircraft/controls/acf_min_trim_ailn", "sim/aircraft/controls/acf_max_trim_ailn", false, {18}},
     {DialUse::CowlFlaps, "Cowl flaps", "sim/cockpit2/engine/actuators/cowl_flap_ratio", true, 0, 1, nullptr, nullptr, false, {39}},
     {DialUse::CarbHeat, "Carb heat", "sim/cockpit2/engine/actuators/carb_heat_ratio", true, 0, 1, nullptr, nullptr, false, {10}},
+    {DialUse::Throttle, "Throttle", "sim/cockpit2/engine/actuators/throttle_ratio", true, 0, 1, nullptr, nullptr, false, {kXpAxisThrottle}},
 };
 }  // namespace
 

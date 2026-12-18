@@ -28,6 +28,7 @@ date_format = 0
 com_833 = 0
 axis_override = 1
 throttle_plugin = 1
+throttle_helicopters = 1
 axis_roll = 5 0 0
 axis_pitch = 5 0 0
 axis_yaw = 5 0 0
@@ -104,6 +105,8 @@ bind 25 2 press "Circle view" cmd:sim/view/circle
 bind 26 2 press "Chase view" cmd:sim/view/chase
 bind 27 2 press "Free camera" cmd:sim/view/free_camera
 bind 3 3 hold "Parking brake" cmd:sim/flight_controls/brakes_toggle_max
+bind 7 4 press "Auto-start engines" cmd:sim/operation/auto_start
+bind 7 4 hold "Shut down engines" cmd:sim/starters/shut_down
 bind 17 5 press "Zoom in" cmd:sim/general/zoom_in
 bind 18 5 press "Zoom out" cmd:sim/general/zoom_out
 bind 17 6 press "Zoom in" cmd:sim/general/zoom_in

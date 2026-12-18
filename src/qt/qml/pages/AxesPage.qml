@@ -28,7 +28,7 @@ ScrollView {
                 UiCheck { text: "The plugin drives the throttle (engine power and the cockpit levers)"
                           checked: page.get("throttle_plugin") !== 0; onToggled: App.set("throttle_plugin", checked ? 1 : 0)
                           tip: "Engine power and the cockpit levers follow the X52 lever whatever X-Plane's own axis assignment is. The stick and twist stay X-Plane's." }
-                InfoButton { topic: "the throttle"; info: "The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls." }
+                InfoButton { topic: "the throttle"; info: "In a helicopter the lever is the collective and the slider is the throttle (the governor keeps working). The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls." }
             }
         }
         UiCard {
@@ -79,7 +79,7 @@ ScrollView {
             HelpLine { topic: "the dial jobs"; short: "Set a dial used here to None in X-Plane's Joystick settings."
                        info: "The lower dial (i) and the E dial can set the speed brake in four steps (Armed, Retracted, Half, Full) or zoom the view. The plugin only acts while you turn the dial, so buttons, the mouse and the auto-spoilers still work. Set the dial to None in X-Plane's Joystick settings if X-Plane uses it too." }
             HelpLine { visible: App.advanced; topic: "smooth dial jobs"; short: "Smooth jobs"
-                       info: "Smooth jobs (prop, mixture, trims, cowl flaps, carb heat) cover the game's range for this aircraft (From/To narrow it). The plugin waits until you turn the dial to X-Plane's own value, so nothing jumps." }
+                       info: "Smooth jobs (prop, mixture, trims, cowl flaps, carb heat, throttle) cover the game's range for this aircraft (From/To narrow it). The plugin waits until you turn the dial to X-Plane's own value, so nothing jumps." }
             DialSteadyRow { visible: App.advanced; title: "Slider"; key: "slider"; usage: 0x36 }
             RowLayout {
                 spacing: 16
