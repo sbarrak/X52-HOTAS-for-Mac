@@ -84,7 +84,8 @@ Item {
             Tray.setUpdateLine(flow.newRelease ? "Update available: " + flow.newRelease.version + "..." : "Check for updates...", true)
             if (result.outcome !== "failed") Host.setSetting("lastUpdateCheck", flow.now())
             if (result.outcome === "newer") flow.setNewRelease({ version: result.version, page: result.page,
-                                                                 installer: result.installer, signature: result.signature })
+                                                                 installer: result.installer, signature: result.signature,
+                                                                 summary: result.summary })
             if (result.outcome === "current") flow.clearNewRelease()
             if (!flow.byHand) { flow.prompt(); return }
             flow.byHand = false
@@ -114,10 +115,11 @@ Item {
         property var release: null
         property bool inPlace: false
         title: release ? "A new version is available: " + release.version : ""
-        message: "Due to the app being in the initial development stages, constant updates and feature additions have been going on. Stay tuned to what is changing.\n\n"
+        message: "There is a new update." + (release && release.summary ? " " + release.summary : "") + "\n\n"
                  + "You have " + Host.version + ". " + (inPlace
                     ? "Update and restart downloads the new version, checks it and opens it. Later keeps the one you have."
                     : "The release page has the download and what changed.")
+                 + "\n\nThank you for using X52 Pro."
         link: release ? release.page : ""
         linkText: release ? "See what is new in " + release.version : ""
         main: inPlace ? "Update and restart" : "Open release page"

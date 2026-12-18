@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.5
+
+### Changed
+- **The new-version window says what is new and thanks the user (#258).** It no longer says the app is in its initial
+  development stages with constant updates. It now says there is a new update, gives a short description of the
+  changes (the first sentence of the release notes, so nothing in the app has to be edited for each release) and thanks
+  the user for using X52 Pro. The version numbers in the window already come from the release. Mac and Windows.
+
 ## 2.1.4
 
 ### Fixed

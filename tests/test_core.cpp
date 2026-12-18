@@ -1744,6 +1744,17 @@ TEST(see_through_stays_between_0_and_70) {
     CHECK_EQ(seeThroughPercent(100), 70);
 }
 
+TEST(a_release_summary_is_the_first_sentence_of_the_notes_without_markdown) {
+    CHECK_EQ(releaseSummary(""), std::string(""));
+    CHECK_EQ(releaseSummary("# X52 Pro 2.1.4\n\n"), std::string(""));
+    CHECK_EQ(releaseSummary("## Notes\n\nThe **helicopters** now fly from the stick (#257). More text here.\n"),
+             std::string("The helicopters now fly from the stick (#257)."));
+    CHECK_EQ(releaseSummary("- Fixed [the lever](https://example.org/x) and `the dial`\r\n- second"), std::string("Fixed the lever and the dial"));
+    std::string longer = releaseSummary("This sentence keeps going and going without a full stop so it has to be cut at a word boundary somewhere near the end of the limit that the window allows for it", 60);
+    CHECK(longer.size() <= 63);
+    CHECK_EQ(longer.substr(longer.size() - 3), std::string("..."));
+}
+
 TEST(the_feedback_address_carries_only_the_versions) {
     const std::string url = feedbackUrl("2.0.0", "27.0.1");
     const std::string start = "https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/new?body=";

@@ -3628,7 +3628,7 @@ enum UpdateCheck {
     static let shownKey = "lastUpdatePrompt"       // when the new-version window was last shown
     static let foundKey = "updateFound"            // the newer release last found: [tag, page, disk image, signature]
 
-    struct Release { let version: String; let page: URL; var dmg: URL? = nil; var signature: URL? = nil }
+    struct Release { let version: String; let page: URL; var dmg: URL? = nil; var signature: URL? = nil; var summary: String = "" }
     enum Outcome { case newer(Release), current, failed(String) }
 
     static var automatic: Bool {
@@ -3652,13 +3652,13 @@ enum UpdateCheck {
         get {
             guard let f = UserDefaults.standard.stringArray(forKey: foundKey), f.count >= 2,
                   x52_version_newer(appVersion, f[0]) != 0, let page = releasePage(f[1]) else { return nil }
-            return Release(version: f[0], page: page, dmg: f.count == 4 ? fileURL(f[2]) : nil,
-                           signature: f.count == 4 ? fileURL(f[3]) : nil)
+            return Release(version: f[0], page: page, dmg: f.count >= 4 ? fileURL(f[2]) : nil,
+                           signature: f.count >= 4 ? fileURL(f[3]) : nil, summary: f.count >= 5 ? f[4] : "")
         }
         set {
             if let r = newValue {
                 UserDefaults.standard.set([r.version, r.page.absoluteString, r.dmg?.absoluteString ?? "",
-                                           r.signature?.absoluteString ?? ""], forKey: foundKey)
+                                           r.signature?.absoluteString ?? "", r.summary], forKey: foundKey)
             }
             else { UserDefaults.standard.removeObject(forKey: foundKey) }
         }
@@ -3699,7 +3699,8 @@ enum UpdateCheck {
                 UserDefaults.standard.set(Date(), forKey: lastKey)
                 let name = "X52-Pro-\(tag.hasPrefix("v") ? String(tag.dropFirst()) : tag).dmg"   // as make release names it
                 outcome = x52_version_newer(appVersion, tag) != 0
-                    ? .newer(Release(version: tag, page: page, dmg: asset(name, in: json), signature: asset(name + ".sig", in: json)))
+                    ? .newer(Release(version: tag, page: page, dmg: asset(name, in: json), signature: asset(name + ".sig", in: json),
+                                     summary: str(x52_release_summary((json["body"] as? String) ?? ""))))
                     : .current
             } else {
                 outcome = .failed("Could not read GitHub's answer.")
@@ -4118,10 +4119,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let inPlace = Updater.canUpdate(r)
         let a = NSAlert()
         a.messageText = "A new version is available: \(r.version)"
-        a.informativeText = "Due to the app being in the initial development stages, constant updates and feature additions have been going on. Stay tuned to what is changing.\n\n"
+        a.informativeText = "There is a new update." + (r.summary.isEmpty ? "" : " " + r.summary) + "\n\n"
             + "You have \(appVersion). " + (inPlace
                 ? "Update and restart downloads the new version, checks it and opens it. Later keeps the one you have."
                 : "The release page has the download and what changed.")
+            + "\n\nThank you for using X52 Pro."
         a.accessoryView = whatIsNewLink(r)
         a.addButton(withTitle: inPlace ? "Update and restart" : "Open release page")
         a.addButton(withTitle: "Later")
