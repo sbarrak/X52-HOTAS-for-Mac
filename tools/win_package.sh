@@ -1,5 +1,5 @@
 #!/bin/sh
-# Packs the Windows app and makes its installer, in the Windows CI, in an MSYS2 shell (MINGW64 for x64, CLANGARM64
+# Packs the Windows app and makes its installer, in the Windows CI, in an MSYS2 shell (UCRT64 for x64, CLANGARM64
 # for ARM64). Three steps:
 #   sh tools/win_package.sh app <Qt app build folder> <pack folder>
 #       X52Pro.exe with the Qt and runtime libraries it needs, for the machine it was built on.
@@ -20,7 +20,7 @@ shift
 # read from their import tables (nothing is run, so it works the same for x64 and ARM64).
 copy_runtime() {
     dir=$1
-    bindir=${MINGW_PREFIX:?run this in an MSYS2 MINGW64 or CLANGARM64 shell}/bin
+    bindir=${MINGW_PREFIX:?run this in an MSYS2 UCRT64 or CLANGARM64 shell}/bin
     dump=$(command -v llvm-objdump || command -v objdump)
     while :; do
         added=0
