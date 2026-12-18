@@ -71,6 +71,7 @@ try {
     }
 
     $sticks = @(Get-Sticks)
+    $replugNeeded = $false
 
     if ($Remove) {
         if (-not $sticks) { Say 'No X52 is plugged in. Plug it in and run this again.'; Finish 1 }
@@ -104,7 +105,13 @@ try {
         if (Has-Filter $d) { Say "$id already has the filter"; continue }
         Say "Adding the filter to $id"
         $code = Run-Tool @('install', "--device=$id")
-        if ($code -ne 0) { throw "The filter tool stopped with code $code." }
+        if ($code -ne 0) {
+            # The tool registers the filter first and only then asks Windows to restart the stick. That last
+            # call can fail with the filter already in place (#251), so look before calling it a failure.
+            if (-not (Has-Filter $d)) { throw "The filter tool stopped with code $code." }
+            Say "The filter is in place, but Windows could not restart the stick by itself (tool code $code)."
+            $replugNeeded = $true
+        }
     }
 
     # 4. Is the stick still fine? Windows needs a moment to load the driver again.
@@ -116,6 +123,7 @@ try {
         Say 'The stick was put back as it was. Unplug it and plug it in again. Tell us at github.com/sbarrak/X52-HOTAS-for-Mac/issues and attach install-driver.log.'
         Finish 1
     }
+    if ($replugNeeded) { Say 'Done. Windows could not restart the stick for you, so unplug it and plug it in again now, then open X52 Pro: the screen and lights should answer.'; Finish 0 }
     Say 'Done. Unplug the stick and plug it in again, then open X52 Pro: the screen and lights should answer.'
     Finish 0
 } catch {

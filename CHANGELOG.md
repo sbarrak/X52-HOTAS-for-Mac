@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.3 (Windows only)
+
+The Mac app stays at 2.1.1. This release has the Windows installer only and is not marked as GitHub's latest
+release, so the Mac app's update check does not offer it.
+
+### Fixed
+- **The driver step said "Stopped" although the filter had been added (#251).** Symptom: the PowerShell window of
+  the installer's screen and lights driver step ended with `install-filter:err [set_device_state] calling class
+  installer failed`, and the step exited with an error, although the stick, screen and lights worked. Cause:
+  libusb-win32's filter tool registers the filter first and only then asks Windows to restart the stick; that last
+  call can fail with the filter already in place, and the script took any error from the tool as a failure. Fix: after
+  an error the script checks whether the stick has the filter. If it has, it says the filter is in place and that the
+  stick must be unplugged and plugged in again, runs its usual check and ends as done; only a missing filter
+  stops it. Fixed in 2.1.3.
+
 ## 2.1.2 (Windows only)
 
 The Mac app stays at 2.1.1. This release has the Windows installer only and is not marked as GitHub's latest
