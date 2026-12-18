@@ -873,12 +873,39 @@ TEST(an_older_common_profile_gets_the_flight_axes) {
         CHECK(p.axes.pluginThrottle);
         CHECK(p.axes.sliderFlaps);
         CHECK(p.axes.throttle.invert);
-        CHECK(!p.axes.throttleInHelicopters);
+        CHECK(p.axes.throttleInHelicopters);              // the lever is the collective in a helicopter (#257)
         Profile q;                                        // saved and read again: the same
         CHECK(parse(serialize(p), q, &err));
         CHECK(q.axes.overrideXPlane && q.axes.pluginThrottle && q.axes.sliderFlaps && q.axes.throttle.invert);
-        CHECK(!q.axes.throttleInHelicopters);
+        CHECK(q.axes.throttleInHelicopters);
     }
+}
+
+// The helicopters' ready-made profiles left the lever to X-Plane (#257): read again, the lever is the collective, the lower
+// dial is the engine throttle, and the profile can start the engines (pinkie + D). A profile the pilot changed is left alone.
+TEST(an_older_helicopter_profile_gets_the_throttle_lever_and_the_engine_start) {
+    std::string err;
+    Profile p;
+    CHECK(parse("x52pro-profile 3\nname = S-76C\nstandard = 1\naxis_override = 1\nthrottle_plugin = 0\nrotary_lower = 0\n", p, &err));
+    CHECK(p.axes.pluginThrottle && p.axes.throttleInHelicopters);
+    CHECK(p.axes.lowerUse == DialUse::None);   // the dials stay as they were
+    const Binding* b = p.exact(7, 4);
+    CHECK(b != nullptr);
+    if (b) {
+        CHECK(actionToText(b->press).find("sim/operation/auto_start") != std::string::npos);
+        CHECK(actionToText(b->hold).find("sim/starters/shut_down") != std::string::npos);
+    }
+    Profile mine;   // the pilot gave the lower dial a job and pinkie + D a button: both stay (the lever is the throttle too)
+    CHECK(parse("x52pro-profile 10\nname = My S-76\nbased_on = aircraft-S-76C\nthrottle_plugin = 0\nrotary_lower = 3\n"
+                "bind 7 4 press \"Mine\" cmd:sim/lights/beacon_lights_toggle\n", mine, &err));
+    CHECK(mine.axes.pluginThrottle);
+    CHECK(mine.axes.lowerUse == DialUse::Prop);
+    CHECK_EQ(mine.exact(7, 4)->label, std::string("Mine"));
+    Profile fighter;   // the fighters have no pinkie shift: a long press of D
+    CHECK(parse("x52pro-profile 3\nname = F-4\nstandard = 1\nbind 7 1 press \"Landing lights\" cmd:sim/lights/landing_lights_toggle\n", fighter, &err));
+    CHECK(actionToText(fighter.exact(7, 1)->hold).find("sim/operation/auto_start") != std::string::npos);
+    CHECK_EQ(fighter.exact(7, 1)->label, std::string("Landing lights"));
+    CHECK(fighter.exact(7, 4) == nullptr || fighter.exact(7, 4)->empty());
 }
 
 TEST(the_flight_axes_are_added_only_to_an_untouched_common_profile) {
@@ -1245,7 +1272,7 @@ TEST(clock_and_clutch_settings_survive_save_and_load) {
     CHECK(q.clock12h[1]);
     CHECK_EQ(q.dateFormat, 2);
     CHECK(q.com833);
-    CHECK_EQ(q.version, 14);
+    CHECK_EQ(q.version, 15);
 }
 
 TEST(out_of_range_clock_settings_are_pulled_into_range) {
@@ -1269,7 +1296,7 @@ TEST(profile_from_the_older_plugin_gains_the_wheel_bindings_once) {
     CHECK(!addWheelBindings(q));
     Profile again;
     CHECK(parse(serialize(q), again, &err));
-    CHECK_EQ(again.version, 14);
+    CHECK_EQ(again.version, 15);
 }
 
 TEST(profile_from_before_pov_1_gains_the_look_around_bindings_once) {
@@ -1284,7 +1311,7 @@ TEST(profile_from_before_pov_1_gains_the_look_around_bindings_once) {
     CHECK(!addLookBindings(q));
     Profile again;
     CHECK(parse(serialize(q), again, &err));
-    CHECK_EQ(again.version, 14);
+    CHECK_EQ(again.version, 15);
     CHECK(defaultProfile().exact(40, kLayerAny) != nullptr);
     // a current profile whose owner removed the look-around binding keeps it removed
     q.edit(40, kLayerAny).press.clear();
@@ -1306,7 +1333,7 @@ TEST(profile_from_before_the_nub_gains_the_pan_bindings_once) {
     CHECK(!addNubBindings(q));
     Profile again;
     CHECK(parse(serialize(q), again, &err));
-    CHECK_EQ(again.version, 14);
+    CHECK_EQ(again.version, 15);
     CHECK(defaultProfile().exact(kNubUp, kLayerAny) != nullptr);
 }
 
@@ -3052,13 +3079,19 @@ TEST(the_ready_made_profiles_light_the_throttle_and_let_the_plugin_drive_it) {
         ++checked;
         for (const LightRule& r : p.rules) CHECK(r.led != LedThrottle);
         bool heli = std::find(helis.begin(), helis.end(), n.substr(0, n.size() - 4)) != helis.end();
-        // X-Plane's own axis assignment did not reach the controls: the plugin drives the stick and twist, and the
-        // throttle except the helicopters' (their lever is the collective). That includes default (#220), which also
-        // serves helicopters without a profile of their own and leaves their lever alone.
+        // X-Plane's own axis assignment did not reach the controls: the plugin drives the stick, twist and lever, in the
+        // helicopters too (there the lever is the throttle handle, #257). That includes
+        // default (#220), which also serves helicopters without a profile of their own.
         CHECK(p.axes.overrideXPlane);
-        CHECK_EQ(p.axes.pluginThrottle, !heli);
+        CHECK(p.axes.pluginThrottle);
         CHECK(p.axes.throttle.invert);                    // ready for the override: the X52 lever reads 0 at full power
-        CHECK_EQ(p.axes.throttleInHelicopters, n != "default.x52");
+        CHECK(p.axes.throttleInHelicopters);
+        if (n != "aircraft-ASK21.x52" && n != "default.x52") {   // every aircraft with an engine can start it from the stick
+            const Binding* b = p.exact(7, n == "aircraft-F-4.x52" || n == "aircraft-F-14D.x52" ? 1 : 4);
+            CHECK(b != nullptr);
+            if (b) CHECK(actionToText(b->hold).find("sim/operation/auto_start") != std::string::npos ||
+                         actionToText(b->hold).find("sim/starters/shut_down") != std::string::npos);
+        }
         if (n == "default.x52") {
             CHECK(p.axes.sliderFlaps);
             CHECK(!p.axes.slider.invert);
@@ -3632,7 +3665,7 @@ TEST(dial_functions_round_trip_through_the_profile) {
     std::string text = serialize(p);
     CHECK(text.find("rotary_lower = 2\n") != std::string::npos);
     CHECK(text.find("rotary_lower_invert = 1\n") != std::string::npos);
-    CHECK(text.find("x52pro-profile 14\n") == 0);
+    CHECK(text.find("x52pro-profile 15\n") == 0);
     Profile q;
     std::string err;
     CHECK(parse(text, q, &err));
@@ -3679,7 +3712,7 @@ TEST(zoom_strength_is_kept_in_the_profile) {
 TEST(an_unknown_dial_function_reads_as_nothing) {
     Profile q;
     std::string err;
-    CHECK(parse("x52pro-profile 8\nrotary_upper = 9\nrotary_lower = -1\n", q, &err));
+    CHECK(parse("x52pro-profile 8\nrotary_upper = 10\nrotary_lower = -1\n", q, &err));
     CHECK(q.axes.upperUse == DialUse::None);
     CHECK(q.axes.lowerUse == DialUse::None);
 }
@@ -3768,7 +3801,8 @@ TEST(lever_jobs_have_names_and_settings) {
     CHECK_EQ(std::string(prop->dataref), std::string("sim/cockpit2/engine/actuators/prop_rotation_speed_rad_sec"));
     CHECK(prop->limAbsolute);
     CHECK(!leverJob(DialUse::RudderTrim)->limAbsolute);
-    CHECK_EQ(kDialUseCount, 9);
+    CHECK_EQ(kDialUseCount, 10);
+    CHECK(leverJob(DialUse::Throttle) != nullptr && leverJob(DialUse::Throttle)->perEngine);   // the engine throttle (#257)
 }
 
 TEST(lever_jobs_know_x_planes_own_axis_numbers) {

@@ -60,7 +60,7 @@ std::string joinDistinct(const std::vector<std::string>& v, const char* sep) {
 
 std::string dialText(DialUse use) {
     switch (use) {
-        case DialUse::None: return "X-Plane joystick setup";
+        case DialUse::None: return "Not assigned";
         case DialUse::Zoom: return "View zoom";
         default: return dialUseName(use);
     }
@@ -115,9 +115,14 @@ std::string controlText(const Profile& p, const Control& c, int mode, bool pinki
         case Kind::Fixed: text = pinkie ? "" : c.fixed; break;
         case Kind::DialUpper: text = pinkie ? "" : dialText(p.axes.upperUse); break;
         case Kind::DialLower: text = pinkie ? "" : dialText(p.axes.lowerUse); break;
-        case Kind::Lever: text = pinkie ? "" : (p.axes.pluginThrottle ? "Engine power" : "X-Plane"); break;
-        case Kind::Slider: text = pinkie ? "" : (p.axes.sliderFlaps ? "Flap detents" : "X-Plane"); break;
-        case Kind::StickAxes: text = pinkie ? "" : (p.axes.overrideXPlane ? "Plugin axes" : "X-Plane"); break;
+        case Kind::Lever: text = pinkie ? "" : (p.axes.pluginThrottle ? (p.axes.throttleInHelicopters ? "Engine power (helicopters: collective)" : "Engine power") : "Not assigned"); break;
+        case Kind::Slider: {
+            bool heliThrottle = p.axes.pluginThrottle && p.axes.throttleInHelicopters;
+            text = pinkie ? "" : p.axes.sliderFlaps ? (heliThrottle ? "Flap detents (helicopters: throttle)" : "Flap detents")
+                                                    : (heliThrottle ? "Throttle (helicopters)" : "Not assigned");
+            break;
+        }
+        case Kind::StickAxes: text = pinkie ? "" : (p.axes.overrideXPlane ? "Plugin axes" : "Not assigned"); break;
         case Kind::Clutch:
             if (pinkie) break;
             if (p.clutchSafe) text = "Safe mode / picker";

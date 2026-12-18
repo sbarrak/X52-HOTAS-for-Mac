@@ -382,6 +382,7 @@ float flightLoop(float elapsed, float, int, void*) {
     a.trackAxes(now);
     a.applyAxes(elapsed);
     a.applySliderFlaps();
+    a.applySliderThrottle();
     a.applyDials(now);
     if (a.testMode) {
         for (const AxisEvent& m : moves) {
@@ -576,8 +577,15 @@ void App::trackAxes(double t) {
 
 void App::applyAxes(double dt) {
     bool wantJoy = profile.axes.overrideXPlane, wantThr = profile.axes.pluginThrottle;
-    if (wantThr && !profile.axes.throttleInHelicopters)   // the collective stays X-Plane's
-        if (XPLMDataRef r = cachedRef("sim/aircraft2/metadata/is_helicopter")) wantThr = XPLMGetDatai(r) == 0;
+    // In a helicopter the lever is the collective (X-Plane keeps it in the prop handle; the slider is the throttle, see
+    // applySliderThrottle). A file from before 2.1.4 may leave the lever to X-Plane there.
+    bool heli = false, handleOnly = false;
+    if (wantThr)
+        if (XPLMDataRef r = cachedRef("sim/aircraft2/metadata/is_helicopter")) heli = XPLMGetDatai(r) != 0;
+    if (heli) {
+        handleOnly = profile.axes.throttleInHelicopters;
+        wantThr = handleOnly;
+    }
     if (!wantJoy && !wantThr) {
         if (axesOverridden) releaseAxes();
         return;
@@ -595,7 +603,7 @@ void App::applyAxes(double dt) {
     auto readInt = [](const char* n) { XPLMDataRef r = cachedRef(n); return r ? XPLMGetDatai(r) : 0; };
     bool damp = wantJoy && profile.axes.damping > 0 && !readInt("sim/flightmodel/failures/onground_any") &&
                 !readInt("sim/cockpit2/autopilot/servos_on");
-    bool joy = false, thr = false;
+    bool joy = false, thr = false, coll = false;
     for (const auto& key : kFlightAxes) {
         const AxisTarget* t = axisTarget(key.first, key.second);
         auto it = axisLive.find(key);
@@ -619,6 +627,16 @@ void App::applyAxes(double dt) {
             if (damp && rate)
                 if (XPLMDataRef r = cachedRef(rate)) v = dampStick(v, XPLMGetDataf(r), profile.axes.damping);
             stickOut[t->usage] = v;
+        } else if (handleOnly) {
+            if (XPLMDataRef r = cachedRef("sim/cockpit2/engine/actuators/prop_ratio")) {   // the collective
+                int n = 1;
+                if (XPLMDataRef e = cachedRef("sim/aircraft/engine/acf_num_engines")) n = XPLMGetDatai(e);
+                n = std::max(1, std::min(n, 16));
+                std::vector<float> all((size_t)n, (float)v);
+                XPLMSetDatavf(r, all.data(), 0, n);
+            }
+            coll = true;
+            continue;
         } else {
             // X-Plane's autothrottle drives the power while it works; afterwards the lever takes over where it left it.
             bool autothrottle = readInt("sim/cockpit2/autopilot/autothrottle_on") != 0;
@@ -652,13 +670,40 @@ void App::applyAxes(double dt) {
         if (XPLMDataRef r = cachedRef("sim/operation/override/override_throttles")) XPLMSetDatai(r, 0);
     thrOverridden = thr;
     joyOverridden = joyOverridden || joy;
-    axesOverridden = axesOverridden || joy || thr;
+    axesOverridden = axesOverridden || joy || thr || coll;
 }
 
 // The slider sets the flap handle at the aircraft's detents, written only when the stop changes, so flap
 // commands from buttons or the mouse still work in between. Nothing happens until the slider has moved.
+// The helicopters' throttle: the slider on the throttle sets the throttle handle (the governor and the rotor model keep
+// working; the engine's throttle is not overridden), written only when the slider moves so the keys still work in
+// between. The lever is the collective there. True when it is the slider's job (flaps are not wanted in a helicopter).
+bool App::sliderIsHelicopterThrottle() {
+    if (!profile.axes.pluginThrottle || !profile.axes.throttleInHelicopters) return false;
+    XPLMDataRef r = cachedRef("sim/aircraft2/metadata/is_helicopter");
+    return r && XPLMGetDatai(r) != 0;
+}
+
+void App::applySliderThrottle() {
+    if (!sliderIsHelicopterThrottle()) {
+        sliderThrottleWritten = -9;
+        return;
+    }
+    auto it = axisLive.find({0x01, 0x36});
+    if (it == axisLive.end() || it->second.changedAt <= 0) return;
+    const AxisLive& l = it->second;
+    double x = normalizeAxis(l.value, l.min, l.max, false);   // away from you = more power
+    if (profile.axes.slider.invert) x = 1.0 - x;
+    if (std::fabs(x - sliderThrottleWritten) < 1e-3) return;
+    if (XPLMDataRef r = cachedRef("sim/cockpit2/engine/actuators/throttle_ratio")) {
+        std::vector<float> all(16, (float)x);
+        XPLMSetDatavf(r, all.data(), 0, 16);
+    }
+    sliderThrottleWritten = x;
+}
+
 void App::applySliderFlaps() {
-    if (!profile.axes.sliderFlaps) return;
+    if (!profile.axes.sliderFlaps || sliderIsHelicopterThrottle()) return;
     auto it = axisLive.find({0x01, 0x36});
     if (it == axisLive.end() || it->second.changedAt <= 0) return;
     const AxisLive& l = it->second;
@@ -707,11 +752,12 @@ bool App::xplaneDrives(const LeverJob& job) const {
 }
 
 void App::checkAxisConflict(double now) {
-    bool thr = profile.axes.pluginThrottle;
-    if (thr && !profile.axes.throttleInHelicopters)
-        if (XPLMDataRef r = cachedRef("sim/aircraft2/metadata/is_helicopter")) thr = XPLMGetDatai(r) == 0;
+    bool thr = profile.axes.pluginThrottle, heli = false;
+    if (thr)
+        if (XPLMDataRef r = cachedRef("sim/aircraft2/metadata/is_helicopter")) heli = XPLMGetDatai(r) != 0;
+    if (heli && !profile.axes.throttleInHelicopters) thr = false;   // an older file leaves the lever to X-Plane
     int found = 0;
-    if (thr && xplaneDrives(kXpAxisThrottle)) found |= kConflictThrottle;
+    if (thr && (xplaneDrives(kXpAxisThrottle) || (heli && xplaneDrives(kXpAxisCollective)))) found |= kConflictThrottle;
     if (profile.axes.overrideXPlane &&
         (xplaneDrives(kXpAxisPitch) || xplaneDrives(kXpAxisRoll) || xplaneDrives(kXpAxisYaw)))
         found |= kConflictStick;

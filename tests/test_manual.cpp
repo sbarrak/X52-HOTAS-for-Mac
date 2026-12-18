@@ -426,10 +426,10 @@ TEST(manual_fixed_tables_show_taps_holds_hats_and_the_fixed_functions) {
     CHECK_EQ(d.value("pinkie_stick.h2_up.m2"), std::string("Trim"));
     CHECK_EQ(d.value("pinkie_stick.h2_up.m1"), std::string("\xE2\x80\x94"));
     CHECK_EQ(d.value("stick.roll_pitch_twist.m1"), std::string("Plugin axes"));
-    CHECK_EQ(d.value("throttle.ax_lever.m1"), std::string("Engine power"));
-    CHECK_EQ(d.value("throttle.sl_slider.m2"), std::string("Flap detents"));
+    CHECK_EQ(d.value("throttle.ax_lever.m1"), std::string("Engine power (helicopters: collective)"));
+    CHECK_EQ(d.value("throttle.sl_slider.m2"), std::string("Flap detents (helicopters: throttle)"));
     CHECK_EQ(d.value("throttle.e_upper_ring.m1"), std::string("View zoom"));
-    CHECK_EQ(d.value("throttle.i_lower_ring.m1"), std::string("X-Plane joystick setup"));
+    CHECK_EQ(d.value("throttle.i_lower_ring.m1"), std::string("Not assigned"));
     CHECK_EQ(d.value("throttle.l_turn.m1"), std::string("Change page"));
     CHECK_EQ(d.value("throttle.r_turn_press.m3"), std::string("Cursor / select"));
     CHECK_EQ(d.value("throttle.i_press.m1"), std::string("Safe mode / picker"));
