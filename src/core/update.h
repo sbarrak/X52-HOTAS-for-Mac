@@ -23,6 +23,11 @@ bool onNewDay(std::time_t last, std::time_t now);
 bool acceptableUpdate(const std::string& current, const std::string& tag, const std::string& myId,
                       const std::string& bundleId, const std::string& bundleVersion);
 
+// A short description of a release for the new-version window: the first sentence of its notes (the GitHub release
+// body, Markdown). Headings, quotes and empty lines are skipped; a list marker, links, bold, italics and code marks
+// are removed; at most `maxChars` characters, cut at a word with "...". Empty when the notes have nothing to say.
+std::string releaseSummary(const std::string& notes, size_t maxChars = 160);
+
 // The address that opens a new issue on GitHub, for a bug report or feedback, with the two versions written in and
 // nothing else about the person or the Mac. Nothing is sent until the person submits the page.
 std::string feedbackUrl(const std::string& app, const std::string& macos);   // a system name starting "Windows" is given as it is

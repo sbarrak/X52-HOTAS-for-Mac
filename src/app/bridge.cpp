@@ -209,6 +209,11 @@ const char* x52_feedback_url(const char* app, const char* macos) {
     s = feedbackUrl(app ? app : "", macos ? macos : "");
     return s.c_str();
 }
+const char* x52_release_summary(const char* notes) {
+    static std::string s;
+    s = releaseSummary(notes ? notes : "");
+    return s.c_str();
+}
 int x52_see_through(int saved) { return seeThroughPercent(saved); }
 const char* x52_first_skin(const char* saved, int used_before) {
     static std::string s;

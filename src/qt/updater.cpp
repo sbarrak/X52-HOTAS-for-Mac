@@ -137,6 +137,7 @@ void Updater::check() {
             out["page"] = page;
             out["installer"] = installer;
             out["signature"] = signature;
+            out["summary"] = QString::fromStdString(x52::releaseSummary(r.value("body").toString().toStdString()));
             break;
         }
         emit checked(out);

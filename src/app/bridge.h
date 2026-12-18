@@ -332,6 +332,8 @@ const char* x52_search_all(int layer);   // everything findable, in the same lin
 const char* x52_skins(int glass_available);
 // The address of a new issue on GitHub with the app and macOS versions written in (core/update.h).
 const char* x52_feedback_url(const char* app, const char* macos);
+// A short description of a release from its notes (the first sentence, Markdown removed); "" when there is none.
+const char* x52_release_summary(const char* notes);
 // The see-through of a see-through skin in percent: `saved` -1 when never chosen.
 int x52_see_through(int saved);
 // The skin to open with: `saved` ("" when none was ever chosen), else Glass Cockpit for a new user.
