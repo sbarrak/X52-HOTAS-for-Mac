@@ -277,12 +277,11 @@ CIVIL = {
                                   "Probe heat knob +", "Probe heat knob -")),
     # No electric fuel pump (nor in the PA-18, L-5 and Aerolite: fuel_pumps=False); X-Plane's trim does nothing
     # in the R22 (its only trim handle freezes the cyclic), so hat 2 stays empty (hat_trim=False).
-    "Robinson R22 Beta II": dict(lights=_lights(drop=("right", "beacon")), park=None, dial_i="throttle", dial_e="carb",
+    "Robinson R22 Beta II": dict(lights=_lights(drop=("right", "beacon")), park=None, dial_e="carb",
                                  fuel_pumps=False, hat_trim=False),
     # X-Plane's pitch trim does nothing in the S-76 (tested with the stick, #125): hat 2 up/down stay empty.
     "Sikorsky S-76C": dict(lights=_lights(up=_landing_group(2, 3), x_right=_tog("Search light", "generic_01_light_tog")),
-                           park="sim/flight_controls/brakes_toggle_max", avionics=True, hat_pitch=False,
-                           dial_i="throttle"),
+                           park="sim/flight_controls/brakes_toggle_max", avionics=True, hat_pitch=False),
     # A glider: no lights, no parking brake; the airbrake handle is the speed brake.
     "Schleicher ASK 21": dict(lights={}, park=None, avionics=True, dial_i="speedbrake"),
 }
@@ -948,14 +947,15 @@ def axes(f):
     at the aircraft's detents, in every aircraft that has flaps (slider pushed away = flaps deployed)."""
     # X-Plane's own axis assignment did not reach the controls (seen live in the Citation X: the stick and the
     # throttle moved in X-Plane's joystick values, the yoke and throttle stayed at 0), so the plugin drives the
-    # stick and twist everywhere and the throttle (in the helicopters the lever is the collective, a dial the throttle).
+    # stick and twist everywhere and the throttle (in the helicopters the handle only, so the governor keeps working).
     if f["kind"] == "fighter":
         dial_i, dial_e = (1 if f["speedbrake"] else 0), 2
     else:
         c = CIVIL[f["name"]]
         dial_i, dial_e = DIAL_USE[c.get("dial_i")], DIAL_USE[c.get("dial_e", "zoom")]
-    # In a helicopter the lever is the collective (the plugin writes X-Plane's prop handle) and a dial the engine
-    # throttle; the profile is the whole set of controls, so X-Plane's own joystick settings can stay empty (#257).
+    # In a helicopter the lever is the throttle handle, as in X-Plane's own axis list (the plugin writes the handle only,
+    # so the governor keeps working); the profile is the whole set of controls, so X-Plane's own joystick settings can
+    # stay empty (#257).
     return ["axis_override = 1", "throttle_plugin = 1", "throttle_helicopters = 1",
             "axis_roll = 5 0 0", "axis_pitch = 5 0 0", "axis_yaw = 5 0 0", "axis_throttle = 5 0 1",
             "slider_flaps = %d" % (1 if f["flaps"] else 0),

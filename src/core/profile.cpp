@@ -665,7 +665,7 @@ std::string serialize(const Profile& p) {
     o << "axis_override = " << (p.axes.overrideXPlane ? 1 : 0) << "\n";
     o << "# axis_override = 1: the plugin drives the stick and twist. throttle_plugin = 1: it drives the throttle (engine power and levers)\n";
     o << "throttle_plugin = " << (p.axes.pluginThrottle ? 1 : 0) << "\n";
-    o << "# throttle_helicopters = 1: in a helicopter the lever is the collective (the engine throttle is a dial's job); 0: left to X-Plane\n";
+    o << "# throttle_helicopters = 1: in a helicopter the lever is the throttle handle (the governor keeps working); 0: left to X-Plane\n";
     o << "throttle_helicopters = " << (p.axes.throttleInHelicopters ? 1 : 0) << "\n";
     o << "# axis_<name> = dead zone %, expo %, inverted (1/0)\n";
     for (int u : {0x30, 0x31, 0x35, 0x32}) {
@@ -1337,7 +1337,7 @@ bool parse(const std::string& text, Profile& out, std::string* error) {
                          }), p.bindings.end());
     }
     // Before version 15 (#257) the helicopters' lever was left to X-Plane, so with an empty X-Plane joystick profile nothing
-    // flew them: now it is the collective, a dial is the engine throttle, and every aircraft can start its engines from
+    // flew them: now it is their throttle handle, and every aircraft can start its engines from
     // the stick (Auto-start on the pinkie + D, or on a long press of D in the fighters). Only the ready-made profiles and
     // their untouched copies change; a button the pilot programmed is never replaced.
     if (p.version < 15 && (p.standard || !p.basedOn.empty() || (nameSeen && p.name == "default"))) {
@@ -1346,10 +1346,9 @@ bool parse(const std::string& text, Profile& out, std::string* error) {
             return p.name == a || p.basedOn == a || p.basedOn == b;
         };
         bool heli = isName("Robinson R22 Beta II") || isName("Robinson R22 Beta II_mariner") || isName("S-76C");
-        if (heli && !p.axes.pluginThrottle && p.axes.lowerUse == DialUse::None) {
+        if (heli && !p.axes.pluginThrottle) {
             p.axes.pluginThrottle = true;
             p.axes.throttleInHelicopters = true;
-            p.axes.lowerUse = DialUse::Throttle;
         }
         bool common = (nameSeen && p.name == "default") || p.basedOn == "default";
         if (common && p.axes.pluginThrottle && !p.axes.throttleInHelicopters) p.axes.throttleInHelicopters = true;

@@ -26,8 +26,9 @@ struct AxisSettings {
     // assignment does. Separate from the stick, so a helicopter's lever (the collective) can stay X-Plane's.
     // A file without its own line takes the value of axis_override (older files drove both with that one switch).
     bool pluginThrottle = false;
-    // true: in a helicopter the lever (with pluginThrottle on) is the collective (X-Plane's prop handle) and the engine
-    // throttle is a dial's job (DialUse::Throttle). false: the lever is left to X-Plane there (older files).
+    // true: in a helicopter the lever (with pluginThrottle on) is the throttle handle, as X-Plane's own throttle axis
+    // has it (the engine's throttle is not overridden, so the governor keeps working). false: the lever is left to
+    // X-Plane there (older files).
     bool throttleInHelicopters = true;
     // The stick starts soft around the centre (X-Plane's own default curve is not linear either); the X52's
     // short, light-sprung stick is far too twitchy for the elevator with a straight line. The throttle stays linear.
@@ -147,7 +148,7 @@ double dampStick(double cmd, double rateDegS, int strength);
 // own axis assignments (sim/joystick/joystick_axis_assignments) for the same jobs: with one of them in use, X-Plane
 // drives that job itself and the plugin leaves it alone.
 constexpr int kZoomClicksPerTravel = 24;
-constexpr int kXpAxisPitch = 1, kXpAxisRoll = 2, kXpAxisYaw = 3, kXpAxisThrottle = 4, kXpAxisCollective = 5;
+constexpr int kXpAxisPitch = 1, kXpAxisRoll = 2, kXpAxisYaw = 3, kXpAxisThrottle = 4;
 constexpr int kXpAxisSpeedbrakes = 14, kXpAxisViewZoom = 43;
 // The speed-brake handle for a dial position 0..1 (after Invert), in four equal steps: -0.5 armed, 0 retracted,
 // 0.5 half, 1 full (X-Plane's sim/cockpit2/controls/speedbrake_ratio).

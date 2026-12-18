@@ -915,12 +915,13 @@ TEST(a_profile_can_leave_a_helicopters_lever_to_x_plane) {
     d[heli] = 1.0;                              // back in a helicopter: handed back
     sim().frame();
     CHECK_EQ((int)d[ovr], 0);
-    d["sim/cockpit2/engine/actuators/prop_ratio"] = 0.0;
-    gApp->profile.axes.throttleInHelicopters = true;   // a profile that drives it there too: the lever is the collective (#257)
+    const char* handle = "sim/cockpit2/engine/actuators/throttle_ratio";
+    d[handle] = 0.0;
+    gApp->profile.axes.throttleInHelicopters = true;   // a profile that drives it there too: the lever is the throttle handle (#257)
     gApp->input.pushAxis({0x01, 0x32, 255, 0, 255});
     sim().frame();
-    CHECK_EQ((int)d[ovr], 0);                   // the engine throttle stays X-Plane's (a dial's job)
-    CHECK(nearTo(d["sim/cockpit2/engine/actuators/prop_ratio[0]"], 1.0));   // X-Plane's collective
+    CHECK_EQ((int)d[ovr], 0);                   // the engine's throttle is not overridden: the governor keeps working
+    CHECK(nearTo(d[std::string(handle) + "[0]"], 1.0));   // only the handle follows the lever
     d[heli] = 0.0;
     gApp->profile.axes = AxisSettings();
     sim().frame();

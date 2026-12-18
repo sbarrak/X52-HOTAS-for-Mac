@@ -576,14 +576,15 @@ void App::trackAxes(double t) {
 
 void App::applyAxes(double dt) {
     bool wantJoy = profile.axes.overrideXPlane, wantThr = profile.axes.pluginThrottle;
-    // In a helicopter the lever is the collective: X-Plane keeps it in the prop handle, so that is what is written
-    // (the engine throttle is a dial's job). A file from before 2.1.4 may leave the lever to X-Plane there.
-    bool heli = false, collective = false;
+    // In a helicopter the lever is the throttle handle, as X-Plane's own throttle axis has it: only the handle is
+    // written, so the governor and the rotor model keep working (the engine's throttle is not overridden). A file from
+    // before 2.1.4 may leave the lever to X-Plane there.
+    bool heli = false, handleOnly = false;
     if (wantThr)
         if (XPLMDataRef r = cachedRef("sim/aircraft2/metadata/is_helicopter")) heli = XPLMGetDatai(r) != 0;
     if (heli) {
-        collective = profile.axes.throttleInHelicopters;
-        wantThr = collective;
+        handleOnly = profile.axes.throttleInHelicopters;
+        wantThr = handleOnly;
     }
     if (!wantJoy && !wantThr) {
         if (axesOverridden) releaseAxes();
@@ -626,9 +627,8 @@ void App::applyAxes(double dt) {
             if (damp && rate)
                 if (XPLMDataRef r = cachedRef(rate)) v = dampStick(v, XPLMGetDataf(r), profile.axes.damping);
             stickOut[t->usage] = v;
-        } else if (collective) {
-            // The collective: the prop handle of every engine (X-Plane's note on prop_ratio: also used for the collective).
-            if (XPLMDataRef r = cachedRef("sim/cockpit2/engine/actuators/prop_ratio")) {
+        } else if (handleOnly) {
+            if (XPLMDataRef r = cachedRef("sim/cockpit2/engine/actuators/throttle_ratio")) {
                 std::vector<float> all(16, (float)v);
                 XPLMSetDatavf(r, all.data(), 0, 16);
             }
@@ -727,7 +727,7 @@ void App::checkAxisConflict(double now) {
         if (XPLMDataRef r = cachedRef("sim/aircraft2/metadata/is_helicopter")) heli = XPLMGetDatai(r) != 0;
     if (heli && !profile.axes.throttleInHelicopters) thr = false;   // an older file leaves the lever to X-Plane
     int found = 0;
-    if (thr && xplaneDrives(heli ? kXpAxisCollective : kXpAxisThrottle)) found |= kConflictThrottle;
+    if (thr && xplaneDrives(kXpAxisThrottle)) found |= kConflictThrottle;
     if (profile.axes.overrideXPlane &&
         (xplaneDrives(kXpAxisPitch) || xplaneDrives(kXpAxisRoll) || xplaneDrives(kXpAxisYaw)))
         found |= kConflictStick;

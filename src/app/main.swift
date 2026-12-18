@@ -2958,7 +2958,7 @@ struct AxesTab: View {
             HStack(spacing: 6) {
                 Toggle("The plugin drives the throttle (engine power and the cockpit levers)", isOn: Binding(get: { m.get("throttle_plugin") != 0 }, set: { m.set("throttle_plugin", $0 ? 1 : 0) }))
                     .help("Engine power and the cockpit levers follow the X52 lever whatever X-Plane's own axis assignment is. The stick and twist stay X-Plane's.")
-                InfoButton(topic: "the throttle", text: "In a helicopter the lever is the collective and a dial (Throttle) is the engine throttle. The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls.")
+                InfoButton(topic: "the throttle", text: "In a helicopter the lever is the throttle handle (the governor keeps working). The throttle is only taken over once it has moved. While X-Plane's autothrottle is on it drives the power; afterwards the lever takes over when it reaches that power. This works inside X-Plane only: the app itself never moves the controls.")
             }
             }
             .skinCard()

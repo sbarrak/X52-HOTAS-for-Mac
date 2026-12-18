@@ -267,7 +267,7 @@ class Sheet:
         self.box(rx, 440, bw, "BUTTON E", [("p", E)], mode, (cx + 18, 396, 7), side="r")
         self.box(rx, 398, bw, "BUTTON D", [("p", D)], mode, (cx + 20, 364, 7), side="r")
         self.box(rx, 356, bw, "CLUTCH (i)", [("p", "Hold: safe mode / pick profile")], mode, (cx + 20, 332, 7), side="r")
-        lever = "Collective: lever; throttle: dial i" if self.f["kind"] == "heli" else ("Throttle: lever; flaps: slider" if self.f["flaps"] else "Throttle: lever")
+        lever = "Throttle (rotor speed): lever; no flaps" if self.f["kind"] == "heli" else ("Throttle: lever; flaps: slider" if self.f["flaps"] else "Throttle: lever")
         self.box(rx, 250, bw, "THROTTLE LEVER", [("", lever)], mode, (cx + 34, 260), side="r")
         # ---- stick (right half)
         x0 = W / 2 + 7
@@ -287,7 +287,7 @@ class Sheet:
         self.box(rx, y, bw, "T3", [("u", T3U), ("d", T3D)], mode, (cx + 36, 124), side="r")
         self.footer([
             "Bold = this mode only.  Regular = the same in every mode.  -  = not used.  Mode dial: 1 / 2 / 3.  Pinkie is a normal button (not a shift).",
-            "Set every button used here to 'Do nothing' in X-Plane > Settings > Joystick.  The plugin drives the stick, lever, slider and rotaries (E: zoom; i: speed brake where fitted; helicopters: i is the engine throttle). Engines: pinkie + D starts them (held: shut down; fighters: D held in mode 1 starts, in mode 3 shuts down). The main hat looks around (POV 1: Q, E, R, F); the throttle's mouse nub pans (arrows; all the way: Shift + arrows).",
+            "Set every button used here to 'Do nothing' in X-Plane > Settings > Joystick.  The plugin drives the stick, lever, slider and rotaries (E: zoom; i: speed brake where fitted)  Engines: pinkie + D starts them (held: shut down; fighters: D held in mode 1 starts, in mode 3 shuts down). The main hat looks around (POV 1: Q, E, R, F); the throttle's mouse nub pans (arrows; all the way: Shift + arrows).",
         ])
         c.showPage()
 

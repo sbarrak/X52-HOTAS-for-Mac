@@ -51,7 +51,7 @@ aircraft does not have it, the button is left empty rather than given something 
 | D | engines: tap = auto-start, hold = shut down (not in the glider; fighters: D held in Takeoff starts, in Landing shuts down) | |
 | T3 | airliners: pitot heat (landing) | |
 
-- **The dials** do the same in every mode. The lower dial (i, by the clutch) is the engine throttle (R22, S-76C: the lever is their collective), the prop (RV-10, Baron, King Air,
+- **The dials** do the same in every mode. The lower dial (i, by the clutch) is the prop (RV-10, Baron, King Air,
   Lancair), the speed brake (Citation X, 737, A330, MD-82, F-4, F-14), the airbrakes (ASK 21) or the carb heat
   (PA-18, L-5). The E dial is the mixture (Skyhawk, PA-18, L-5, RV-10, SR22, Baron, Aerolite; it stops at 5 %, so a
   dial turned right down does not cut the engine), the rudder trim (King Air, Citation X, 737, A330, MD-82) or the
@@ -83,9 +83,9 @@ live in the Citation X: X-Plane saw the stick and throttle move, but the yoke an
 - Stick and twist (`axis_override = 1`, 5 % dead zone) in every aircraft.
 - Throttle (`throttle_plugin = 1`): engine power and the cockpit levers follow the X52 lever, set the way the
   X52 reports it (`axis_throttle = 5 0 1`: inverted, 5 % dead zone), taken over once it has moved. The
-  helicopters use it as the collective (`throttle_helicopters = 1`: the plugin writes X-Plane's prop handle, the collective), and the lower dial (i) is their engine throttle (`rotary_lower = 9`), so X-Plane's own joystick settings can stay empty.
+  helicopters use it as their throttle handle too (`throttle_helicopters = 1`: only the handle is written, so the governor and the rotor model keep working), so X-Plane's own joystick settings can stay empty.
 - `default.x52` (any aircraft without its own profile) has the same axes. As it also serves other helicopters, it
-  drives the lever as the collective in an aircraft X-Plane marks as a helicopter; set a dial to **Throttle** in the app for the engine there.
+  drives the lever as the throttle handle in an aircraft X-Plane marks as a helicopter.
 - The slider is the flaps (above). If X-Plane also uses the slider for something, set it to None in X-Plane's
   Joystick settings. **The dials** (see the table above): the speed brake goes in four steps (Armed,
   Retracted, Half, Full; `rotary_<lower|upper> = 1`), zoom is `2` (`rotary_zoom_steps = 96`: zoom steps per full

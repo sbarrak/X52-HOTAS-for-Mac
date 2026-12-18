@@ -42,7 +42,7 @@ rule a == 0.5 amber green sim/flightmodel2/engines/thrust_reverser_deploy_ratio
 # master <screen|lights> [not] <op> <number> <dataref> [and|or [not] <op> <number> <dataref>]
 #   the screen (or every light) is on only while this is true, e.g. avionics power. No master line: always on.
 # Flight axes (#220), as in the aircraft profiles: the plugin drives the stick and twist and the throttle, and the slider
-# sets the flaps. throttle_helicopters = 1: in a helicopter the lever is the collective (set a dial to Throttle for the engine).
+# sets the flaps. throttle_helicopters = 1: in a helicopter the lever is the throttle handle (the governor keeps working).
 axis_override = 1
 throttle_plugin = 1
 throttle_helicopters = 1

@@ -883,22 +883,22 @@ TEST(an_older_common_profile_gets_the_flight_axes) {
 
 // The helicopters' ready-made profiles left the lever to X-Plane (#257): read again, the lever is the collective, the lower
 // dial is the engine throttle, and the profile can start the engines (pinkie + D). A profile the pilot changed is left alone.
-TEST(an_older_helicopter_profile_gets_the_collective_the_throttle_dial_and_the_engine_start) {
+TEST(an_older_helicopter_profile_gets_the_throttle_lever_and_the_engine_start) {
     std::string err;
     Profile p;
     CHECK(parse("x52pro-profile 3\nname = S-76C\nstandard = 1\naxis_override = 1\nthrottle_plugin = 0\nrotary_lower = 0\n", p, &err));
     CHECK(p.axes.pluginThrottle && p.axes.throttleInHelicopters);
-    CHECK(p.axes.lowerUse == DialUse::Throttle);
+    CHECK(p.axes.lowerUse == DialUse::None);   // the dials stay as they were
     const Binding* b = p.exact(7, 4);
     CHECK(b != nullptr);
     if (b) {
         CHECK(actionToText(b->press).find("sim/operation/auto_start") != std::string::npos);
         CHECK(actionToText(b->hold).find("sim/starters/shut_down") != std::string::npos);
     }
-    Profile mine;   // the pilot gave the lower dial a job and pinkie + D a button: both stay
+    Profile mine;   // the pilot gave the lower dial a job and pinkie + D a button: both stay (the lever is the throttle too)
     CHECK(parse("x52pro-profile 10\nname = My S-76\nbased_on = aircraft-S-76C\nthrottle_plugin = 0\nrotary_lower = 3\n"
                 "bind 7 4 press \"Mine\" cmd:sim/lights/beacon_lights_toggle\n", mine, &err));
-    CHECK(!mine.axes.pluginThrottle);
+    CHECK(mine.axes.pluginThrottle);
     CHECK(mine.axes.lowerUse == DialUse::Prop);
     CHECK_EQ(mine.exact(7, 4)->label, std::string("Mine"));
     Profile fighter;   // the fighters have no pinkie shift: a long press of D
@@ -3069,13 +3069,12 @@ TEST(the_ready_made_profiles_light_the_throttle_and_let_the_plugin_drive_it) {
         for (const LightRule& r : p.rules) CHECK(r.led != LedThrottle);
         bool heli = std::find(helis.begin(), helis.end(), n.substr(0, n.size() - 4)) != helis.end();
         // X-Plane's own axis assignment did not reach the controls: the plugin drives the stick, twist and lever, in the
-        // helicopters too (there the lever is the collective and a dial the engine throttle, #257). That includes
+        // helicopters too (there the lever is the throttle handle, #257). That includes
         // default (#220), which also serves helicopters without a profile of their own.
         CHECK(p.axes.overrideXPlane);
         CHECK(p.axes.pluginThrottle);
         CHECK(p.axes.throttle.invert);                    // ready for the override: the X52 lever reads 0 at full power
         CHECK(p.axes.throttleInHelicopters);
-        if (heli) CHECK(p.axes.lowerUse == DialUse::Throttle);
         if (n != "aircraft-ASK21.x52" && n != "default.x52") {   // every aircraft with an engine can start it from the stick
             const Binding* b = p.exact(7, n == "aircraft-F-4.x52" || n == "aircraft-F-14D.x52" ? 1 : 4);
             CHECK(b != nullptr);
