@@ -8,7 +8,7 @@ Program the Saitek / Logitech X52 and X52 Pro for X-Plane 12.<br>
 A plugin and a menu bar app. Free and open source.
 
 [![Download](https://img.shields.io/badge/Download%20for%20Mac-2f6fed?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/latest)
-[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-2f6fed?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/tag/v2.1.2)
+[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-2f6fed?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/tag/v2.1.3)
 
 <sub>Apple Silicon · macOS 13 or newer · X-Plane 12</sub><br>
 <sub>Windows 10 or 11, 64-bit (Intel and AMD), or Windows 11 on ARM · X-Plane 12</sub>
@@ -70,15 +70,15 @@ and ready for your aircraft from the first flight. Here are 15 things to enjoy:
 
 ### On Windows
 
-1. **[Download](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/tag/v2.1.2)** `X52-Pro-2.1.2-Setup.exe` and run it. The same installer serves Intel and AMD PCs and Windows 11 on ARM (Snapdragon), where it installs the app built for ARM. The app needs no administrator rights. If Windows says it protected your PC, choose **More info > Run anyway** (the program is not signed with a paid certificate).
+1. **[Download](https://github.com/sbarrak/X52-HOTAS-for-Mac/releases/tag/v2.1.3)** `X52-Pro-2.1.3-Setup.exe` and run it. The same installer serves Intel and AMD PCs and Windows 11 on ARM (Snapdragon), where it installs the app built for ARM. The app needs no administrator rights. If Windows says it protected your PC, choose **More info > Run anyway** (the program is not signed with a paid certificate).
 2. The app opens. In the setup window, check the X-Plane 12 folder and press **Install**: plugin, aircraft profiles and guides.
 3. **Optional, for the stick's screen and lights:** tick **Install the screen and lights driver** on the installer's last page and read the note below first. Buttons, axes and macros work without it; only the screen and lights stay off.
 4. Restart X-Plane.
 
 > [!WARNING]
-> **The screen and lights step has not been tried with a real stick on Windows yet.** One Windows 10 user [reported](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/235) that after adding libusb-win32's filter by hand, Windows no longer recognised the stick. The cause was that the filter was registered but its driver file, `libusb0.sys`, was missing. The installer's step copies the files first, adds the filter to the X52 only, and takes it off again if Windows does not accept the stick.
+> **The screen and lights step has been tried on one Windows 10 stick, where the screen and lights work.** An earlier user had lost the stick in Windows after adding libusb-win32's filter by hand ([issue #235](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/235)): the filter was registered but its driver file, `libusb0.sys`, was missing. The installer's step copies the files first, adds the filter to the X52 only, and takes it off again if Windows does not accept the stick.
 >
-> **What the step does:** it asks Windows for administrator rights, copies libusb-win32 1.4.0.2 (`libusb0.sys` and `libusb0.dll`) into Windows, adds the filter to the X52, and writes `install-driver.log` in the app's `driver` folder. Afterwards, unplug the stick and plug it in again. It is off unless you tick it, and quiet updates never run it. Tell us how it went in [issue #235](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/235).
+> **What the step does:** it asks Windows for administrator rights, copies libusb-win32 1.4.0.2 (`libusb0.sys` and `libusb0.dll`) into Windows, adds the filter to the X52, and writes `install-driver.log` in the app's `driver` folder. Afterwards, unplug the stick and plug it in again (the step's window asks for this if Windows could not restart the stick by itself). It is off unless you tick it, and quiet updates never run it. Tell us how it went in the [issues](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues).
 >
 > **Do not** add the filter by hand with libusb-win32's own tools (the zip's `install-filter` or its Filter Wizard) and do not use **Install all class filters**: the zip's tool adds the filter without its driver file, and class filters touch many other devices. Do **not** use **Zadig**: it replaces the joystick driver, so X-Plane loses every axis and button.
 >
