@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0
+
+Helicopters can be flown from the X52 alone, every aircraft with an engine can start it from the stick, and the update window now says what is new. This release gathers 2.1.4 and 2.1.5, which were not released on their own.
+
+### Fixed
+- The Robinson R22 and the Sikorsky S-76C had no collective and no throttle on the X52 (#257): the lever is now the collective and the slider the throttle. Details under 2.1.4.
+- No ready-made profile could start the engines (#257): Pinkie + D starts them (held, shuts them down); on the F-4 and F-14, D held. Details under 2.1.4.
+
+### Changed
+- The new-version window says there is a new update, gives a short description and thanks the user (#258). Details under 2.1.5.
+- The button maps (Word and PDF), the manual and the in-app help are rebuilt for these changes and no longer say "X-Plane" for the lever and the dials (#261).
+
 ## 2.1.5
 
 ### Changed
