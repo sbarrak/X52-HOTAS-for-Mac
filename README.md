@@ -75,17 +75,6 @@ and ready for your aircraft from the first flight. Here are 15 things to enjoy:
 3. **Optional, for the stick's screen and lights:** tick **Install the screen and lights driver** on the installer's last page and read the note below first. Buttons, axes and macros work without it; only the screen and lights stay off.
 4. Restart X-Plane.
 
-> [!WARNING]
-> **The screen and lights step has been tried on one Windows 10 stick, where the screen and lights work.** An earlier user had lost the stick in Windows after adding libusb-win32's filter by hand ([issue #235](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues/235)): the filter was registered but its driver file, `libusb0.sys`, was missing. The installer's step copies the files first, adds the filter to the X52 only, and takes it off again if Windows does not accept the stick.
->
-> **What the step does:** it asks Windows for administrator rights, copies libusb-win32 1.4.0.2 (`libusb0.sys` and `libusb0.dll`) into Windows, adds the filter to the X52, and writes `install-driver.log` in the app's `driver` folder. Afterwards, unplug the stick and plug it in again (the step's window asks for this if Windows could not restart the stick by itself). It is off unless you tick it, and quiet updates never run it. Tell us how it went in the [issues](https://github.com/sbarrak/X52-HOTAS-for-Mac/issues).
->
-> **Do not** add the filter by hand with libusb-win32's own tools (the zip's `install-filter` or its Filter Wizard) and do not use **Install all class filters**: the zip's tool adds the filter without its driver file, and class filters touch many other devices. Do **not** use **Zadig**: it replaces the joystick driver, so X-Plane loses every axis and button.
->
-> **To undo it:** Start menu > **X52 Pro screen and lights driver > Remove the driver filter from the stick**, then unplug the stick and plug it back in. If Windows still does not recognise it, right-click it in **Device Manager**, choose **Uninstall device** and plug it in again.
->
-> On Windows 11 on ARM, do not expect the screen and lights to work in X-Plane: libusb-win32 installs only its ARM library there, which the x64 plugin cannot load. The step is not offered there.
-
 The app lives in the taskbar's notification area: click its icon to open the window, right-click it for the menu. To remove it, see [Uninstall on Windows](docs/install/uninstall-windows.txt).
 
 **Updates** (from 2.1.0): when a new version is out, press **Update and restart**. The app installs it and opens setup to update the plugin, profiles and guides. Your own profiles, and guides or skins you edited, are never overwritten.
